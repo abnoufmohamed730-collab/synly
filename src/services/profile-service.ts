@@ -1,15 +1,46 @@
 import { supabase } from "../integrations/supabase/client";
 import type { RegisterData, Role, User } from "../context/auth-types";
 
+type ProfileRow = {
+  role: string;
+  display_name: string;
+  phone_e164: string | null;
+};
+type VehicleRow = {
+  id: string;
+  model: string | null;
+  plate_number: string | null;
+  year: number | null;
+  transmission: string | null;
+  fuel_type: string | null;
+};
+type EmergencyContactRow = { id: string; name: string | null; phone_e164: string | null };
+type ServiceCenterRow = {
+  id: string;
+  name: string | null;
+  service_type: string | null;
+  description: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  phone_e164: string | null;
+  emergency_phone_e164: string | null;
+  is_online: boolean | null;
+  verification_status: string | null;
+};
+type HoursRow = { hours_text: string | null };
+type PaymentMethodRow = { method: string };
+type SocialLinkRow = { platform: string; url: string };
+
 export interface ProfileSnapshot {
-  profile: Record<string, any>;
-  preferences: Record<string, any> | null;
-  vehicles: Record<string, any>[];
-  emergencyContacts: Record<string, any>[];
-  serviceCenter: Record<string, any> | null;
-  hours: Record<string, any>[];
-  paymentMethods: Record<string, any>[];
-  socialLinks: Record<string, any>[];
+  profile: ProfileRow;
+  preferences: { alert_radius_km: number; notifications_enabled: boolean } | null;
+  vehicles: VehicleRow[];
+  emergencyContacts: EmergencyContactRow[];
+  serviceCenter: ServiceCenterRow | null;
+  hours: HoursRow[];
+  paymentMethods: PaymentMethodRow[];
+  socialLinks: SocialLinkRow[];
 }
 
 async function getRows<T>(query: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
@@ -28,19 +59,19 @@ export async function fetchProfileSnapshot(userId: string): Promise<ProfileSnaps
 
   const [preferencesResult, vehicles, emergencyContacts, centers] = await Promise.all([
     supabase.from("user_preferences").select("*").eq("user_id", userId).maybeSingle(),
-    getRows<Record<string, any>[]>(supabase.from("vehicles").select("*").eq("owner_id", userId).order("created_at")),
-    getRows<Record<string, any>[]>(supabase.from("emergency_contacts").select("*").eq("owner_id", userId).order("created_at")),
-    getRows<Record<string, any>[]>(supabase.from("service_centers").select("*").eq("owner_id", userId).limit(1)),
+    getRows<VehicleRow[]>(supabase.from("vehicles").select("*").eq("owner_id", userId).order("created_at")),
+    getRows<EmergencyContactRow[]>(supabase.from("emergency_contacts").select("*").eq("owner_id", userId).order("created_at")),
+    getRows<ServiceCenterRow[]>(supabase.from("service_centers").select("*").eq("owner_id", userId).limit(1)),
   ]);
 
   if (preferencesResult.error) throw new Error(preferencesResult.error.message);
   const preferences = preferencesResult.data;
   const serviceCenter = centers[0] ?? null;
-  const [hours, paymentMethods, socialLinks] = serviceCenter
+  const [hours, paymentMethods, socialLinks]: [HoursRow[], PaymentMethodRow[], SocialLinkRow[]] = serviceCenter
     ? await Promise.all([
-        getRows<Record<string, any>[]>(supabase.from("service_center_hours").select("*").eq("service_center_id", serviceCenter.id).order("weekday")),
-        getRows<Record<string, any>[]>(supabase.from("service_center_payment_methods").select("*").eq("service_center_id", serviceCenter.id)),
-        getRows<Record<string, any>[]>(supabase.from("service_center_social_links").select("*").eq("service_center_id", serviceCenter.id)),
+        getRows<HoursRow[]>(supabase.from("service_center_hours").select("*").eq("service_center_id", serviceCenter.id).order("weekday")),
+        getRows<PaymentMethodRow[]>(supabase.from("service_center_payment_methods").select("*").eq("service_center_id", serviceCenter.id)),
+        getRows<SocialLinkRow[]>(supabase.from("service_center_social_links").select("*").eq("service_center_id", serviceCenter.id)),
       ])
     : [[], [], []];
 
@@ -66,13 +97,13 @@ export function mapSnapshotToUser(snapshot: ProfileSnapshot, authUser: { id: str
     role,
     username: profile.display_name,
     phone: profile.phone_e164 ?? "",
-    carModel: vehicle?.model,
-    plateNumber: vehicle?.plate_number,
+    carModel: vehicle?.model ?? undefined,
+    plateNumber: vehicle?.plate_number ?? undefined,
     yearOfManufacture: vehicle?.year ? String(vehicle.year) : undefined,
     transmission: vehicle?.transmission ?? undefined,
     fuelType: vehicle?.fuel_type ?? undefined,
-    emergencyContactName: contact?.name,
-    emergencyContactPhone: contact?.phone_e164,
+    emergencyContactName: contact?.name ?? undefined,
+    emergencyContactPhone: contact?.phone_e164 ?? undefined,
     phoneNumbers: center?.phone_e164 ?? "",
     emergencyLine: center?.emergency_phone_e164 ?? "",
     paymentMethods: snapshot.paymentMethods.map((item) => item.method),
