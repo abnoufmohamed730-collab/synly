@@ -5,6 +5,7 @@ type ProfileRow = {
   role: string;
   display_name: string;
   phone_e164: string | null;
+  locale: string | null;
 };
 type VehicleRow = {
   id: string;
