@@ -28,9 +28,15 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const isVendor = mode === "vendor";
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      // The auth provider clears local state even if remote sign-out fails.
+    } finally {
+      setMenuOpen(false);
+      navigate("/login", { replace: true });
+    }
   };
 
   return (

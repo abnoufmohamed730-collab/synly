@@ -23,7 +23,14 @@ function getInitialLanguage(): Lang {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setCurrentLang] = useState<Lang>(getInitialLanguage);
-  const applyLang = useCallback((next: Lang) => setCurrentLang(next), []);
+  const applyLang = useCallback((next: Lang) => {
+    setCurrentLang(next);
+    try {
+      localStorage.setItem("synly-locale", next);
+    } catch {
+      // Persisting the locale is best-effort when storage is unavailable.
+    }
+  }, []);
 
   const setLang = useCallback((next: Lang) => {
     setCurrentLang(next);

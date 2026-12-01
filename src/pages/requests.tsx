@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../context/auth-context";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -62,24 +62,29 @@ export function RequestsPage() {
   const [arrival, setArrival] = useState("");
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const requestPage = useRef(0);
+  const requestStatus = selectedStatus === "all" ? undefined : selectedStatus as ServiceRequest["status"];
 
   const refresh = useCallback(async (currentCenterId?: string) => {
     if (!user) return;
-    const [nextRequests, center] = await Promise.all([
-      getVendorRequests(),
+    const [pages, center] = await Promise.all([
+      Promise.all(Array.from({ length: requestPage.current + 1 }, (_, page) => getVendorRequests(page, 50, requestStatus))),
       currentCenterId ? Promise.resolve(null) : getOwnCenter(user.id),
     ]);
+    const nextRequests = pages.flat();
     const id = currentCenterId ?? center?.id;
+    setRequests(nextRequests);
+    setHasMore((pages[pages.length - 1]?.length ?? 0) === 50);
     if (!id) {
-      setRequests(nextRequests);
       setLoading(false);
       return;
     }
     setCenterId(id);
-    setRequests(nextRequests);
     setOffers(await getVendorOffers(id));
     setLoading(false);
-  }, [user?.id, user?.verified]);
+  }, [user?.id, requestStatus]);
 
   useEffect(() => {
     if (!user) return;
@@ -87,11 +92,11 @@ export function RequestsPage() {
     const load = async () => {
       try {
         const center = await getOwnCenter(user.id);
-        const [nextRequests, nextOffers] = await Promise.all([
-          getVendorRequests(),
-          center ? getVendorOffers(center.id) : Promise.resolve([]),
-        ]);
+        const nextRequests = await getVendorRequests(0, 50, requestStatus);
+        const nextOffers = center ? await getVendorOffers(center.id) : [];
         if (!active) return;
+        requestPage.current = 0;
+        setHasMore(nextRequests.length === 50);
         setCenterId(center?.id ?? null);
         setRequests(nextRequests);
         setOffers(nextOffers);
@@ -103,7 +108,7 @@ export function RequestsPage() {
     };
     void load();
     return () => { active = false; };
-  }, [user?.id, user?.verified, t]);
+  }, [user?.id, user?.verified, requestStatus, t]);
 
   useEffect(() => {
     if (!centerId) return;
@@ -112,8 +117,32 @@ export function RequestsPage() {
     });
   }, [centerId, refresh]);
 
+  const changeStatus = (status: string) => {
+    requestPage.current = 0;
+    setRequests([]);
+    setHasMore(true);
+    setLoading(true);
+    setSelectedStatus(status);
+  };
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const nextPage = requestPage.current + 1;
+      const rows = await getVendorRequests(nextPage, 50, requestStatus);
+      requestPage.current = nextPage;
+      setRequests((current) => [...current, ...rows]);
+      setHasMore(rows.length === 50);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("ops.requestFailed"));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   const selectedRequest = requests.find((request) => request.id === selectedRequestId) ?? null;
-  const filteredRequests = useMemo(() => requests.filter((request) => selectedStatus === "all" || request.status === selectedStatus), [requests, selectedStatus]);
+  const filteredRequests = requests;
   const ownOfferByRequest = useMemo(() => new Map(offers.map((offer) => [offer.request_id, offer])), [offers]);
 
   if (user && !user.verified) return <Card className="glass-card border-amber-500/20"><CardContent className="p-6"><h1 className="text-2xl font-bold text-amber-200">{t("requests.pendingVerification")}</h1><p className="mt-2 text-sm text-muted-foreground">{t("requests.pendingVerificationDesc")}</p><Button className="mt-4" variant="outline" onClick={() => window.location.assign("/dashboard/verification")}>{t("requests.uploadDocuments")}</Button></CardContent></Card>;
@@ -167,7 +196,7 @@ export function RequestsPage() {
         <Badge variant="outline" className="w-fit border-blue-400/20 bg-blue-400/10 text-blue-300"><span className="me-2 h-2 w-2 animate-pulse rounded-full bg-blue-400" />{t("requests.liveQueue")}</Badge>
       </div>
 
-      <Tabs value={selectedStatus} onValueChange={setSelectedStatus}>
+      <Tabs value={selectedStatus} onValueChange={changeStatus}>
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
           {statusTabs.map((tab) => <TabsTrigger key={tab.value} value={tab.value} className="rounded-xl">{t(tab.labelKey)}</TabsTrigger>)}
         </TabsList>
@@ -190,6 +219,7 @@ export function RequestsPage() {
               </div>
             </CardContent></Card>;
           })}</div>}
+          {!loading && hasMore && <div className="flex justify-center pt-4"><Button variant="outline" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore && <LoaderCircle className="me-2 h-4 w-4 animate-spin" />}{t("requests.loadMore")}</Button></div>}
         </TabsContent>
       </Tabs>
 

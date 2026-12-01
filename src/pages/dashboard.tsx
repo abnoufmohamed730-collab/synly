@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/auth-context";
 import { useLanguage } from "../context/language-context";
@@ -9,7 +9,7 @@ import { Switch } from "../components/ui/switch";
 import { Label } from "../components/ui/label";
 import { Users, CheckCircle, DollarSign, Wifi, WifiOff, Clock, Car, AlertTriangle, TrendingUp, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
-import { getOwnCenter, getVendorOffers, getVendorRequests, subscribeToCenterRequestChanges, type RequestOffer, type ServiceRequest } from "../services/request-service";
+import { getOwnCenter, getVendorDashboardStats, getVendorRequests, subscribeToCenterRequestChanges, type ServiceRequest, type VendorDashboardStats } from "../services/request-service";
 
 export function DashboardPage() {
   const { user, updateUser } = useAuth();
@@ -18,7 +18,10 @@ export function DashboardPage() {
   const [centerId, setCenterId] = useState<string | null>(null);
   const [status, setStatus] = useState(user?.status || "offline");
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
-  const [offers, setOffers] = useState<RequestOffer[]>([]);
+  const [stats, setStats] = useState<VendorDashboardStats | null>(null);
+  const [requestPage, setRequestPage] = useState(0);
+  const [hasMoreRequests, setHasMoreRequests] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async (currentCenterId?: string | null) => {
@@ -28,7 +31,7 @@ export function DashboardPage() {
     if (!id) {
       setCenterId(null);
       setRequests([]);
-      setOffers([]);
+      setStats(null);
       setLoading(false);
       return;
     }
@@ -38,13 +41,15 @@ export function DashboardPage() {
     }
     if (!user.verified) {
       setRequests([]);
-      setOffers([]);
+      setStats(null);
       setLoading(false);
       return;
     }
-    const [nextRequests, nextOffers] = await Promise.all([getVendorRequests(), getVendorOffers(id)]);
+    const [nextRequests, nextStats] = await Promise.all([getVendorRequests(), getVendorDashboardStats(id)]);
     setRequests(nextRequests);
-    setOffers(nextOffers);
+    setStats(nextStats);
+    setRequestPage(0);
+    setHasMoreRequests(nextRequests.length === 50);
     setLoading(false);
   }, [user?.id, user?.verified]);
 
@@ -63,13 +68,15 @@ export function DashboardPage() {
         setStatus(center.is_online ? "online" : "offline");
         if (!user.verified) {
           setRequests([]);
-          setOffers([]);
+          setStats(null);
           return;
         }
-        const [nextRequests, nextOffers] = await Promise.all([getVendorRequests(), getVendorOffers(center.id)]);
+        const [nextRequests, nextStats] = await Promise.all([getVendorRequests(), getVendorDashboardStats(center.id)]);
         if (active) {
           setRequests(nextRequests);
-          setOffers(nextOffers);
+          setStats(nextStats);
+          setRequestPage(0);
+          setHasMoreRequests(nextRequests.length === 50);
         }
       } catch (error) {
         if (active) toast.error(error instanceof Error ? error.message : t("common.dashboardLoadFailed"));
@@ -88,11 +95,23 @@ export function DashboardPage() {
     });
   }, [centerId, refresh]);
 
-  const activeRequests = requests.filter((request) => ["pending", "offered", "accepted", "in_progress"].includes(request.status));
   const incomingRequests = requests.filter((request) => ["pending", "offered"].includes(request.status));
-  const completedRequests = requests.filter((request) => request.status === "completed");
-  const completedOfferIds = new Set(completedRequests.map((request) => request.accepted_offer_id).filter(Boolean));
-  const totalEarnings = useMemo(() => offers.filter((offer) => completedOfferIds.has(offer.id)).reduce((sum, offer) => sum + Number(offer.price), 0), [offers, requests]);
+
+  const loadMoreRequests = async () => {
+    if (!centerId || loadingMore || !hasMoreRequests) return;
+    setLoadingMore(true);
+    try {
+      const nextPage = requestPage + 1;
+      const rows = await getVendorRequests(nextPage);
+      setRequests((current) => [...current, ...rows]);
+      setRequestPage(nextPage);
+      setHasMoreRequests(rows.length === 50);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("common.dashboardLoadFailed"));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handleStatusChange = async (checked: boolean) => {
     if (!user) return;
@@ -128,9 +147,9 @@ export function DashboardPage() {
       {user && !user.verified && <Card className="glass-card border-amber-500/20"><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-amber-200">{t("ops.pendingVerification")}</p><p className="text-sm text-muted-foreground">{t("ops.pendingVendorDesc")}</p></div><Button variant="outline" onClick={() => navigate("/dashboard/verification")}>{t("ops.uploadDocuments")}</Button></CardContent></Card>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard title={t("ops.activeRequests")} value={loading ? "—" : activeRequests.length} caption={t("ops.activeRequestsCaption")} icon={<Users className="h-5 w-5 text-orange-400" />} />
-        <MetricCard title={t("ops.completedJobs")} value={loading ? "—" : completedRequests.length} caption={t("ops.completedJobsCaption")} icon={<CheckCircle className="h-5 w-5 text-green-400" />} />
-        <MetricCard title={t("ops.totalEarnings")} value={loading ? "—" : `${t("common.egp")} ${totalEarnings.toLocaleString()}`} caption={t("ops.earningsCaption")} icon={<DollarSign className="h-5 w-5 text-amber-400" />} />
+        <MetricCard title={t("ops.activeRequests")} value={loading || !stats ? "—" : stats.active_requests} caption={t("ops.activeRequestsCaption")} icon={<Users className="h-5 w-5 text-orange-400" />} />
+        <MetricCard title={t("ops.completedJobs")} value={loading || !stats ? "—" : stats.completed_jobs} caption={t("ops.completedJobsCaption")} icon={<CheckCircle className="h-5 w-5 text-green-400" />} />
+        <MetricCard title={t("ops.totalEarnings")} value={loading || !stats ? "—" : `${t("common.egp")} ${Number(stats.total_earnings).toLocaleString()}`} caption={t("ops.earningsCaption")} icon={<DollarSign className="h-5 w-5 text-amber-400" />} />
         <MetricCard title={t("ops.availability")} value={status === "online" ? t("ops.online") : t("ops.offline")} caption={t("ops.availabilityCaption")} icon={<TrendingUp className="h-5 w-5 text-blue-400" />} />
       </div>
 
@@ -141,7 +160,8 @@ export function DashboardPage() {
         </div>
         {loading ? <div className="glass-card rounded-2xl p-8 text-center text-muted-foreground">{t("ops.loadingRequests")}</div> : incomingRequests.length === 0 ? (
           <Card className="glass-card"><CardContent className="py-12 text-center"><Car className="mx-auto mb-4 h-12 w-12 text-muted-foreground" /><h3 className="mb-2 text-lg font-medium text-foreground">{t("ops.noIncoming")}</h3><p className="text-muted-foreground">{t("ops.noIncomingDesc")}</p></CardContent></Card>
-        ) : <div className="space-y-3">{incomingRequests.slice(0, 5).map((request) => <RequestFeedCard key={request.id} request={request} onOpen={() => navigate("/dashboard/requests")} />)}</div>}
+        ) : <div className="space-y-3">{incomingRequests.map((request) => <RequestFeedCard key={request.id} request={request} onOpen={() => navigate("/dashboard/requests")} />)}</div>}
+        {!loading && hasMoreRequests && <div className="flex justify-center"><Button variant="outline" onClick={() => void loadMoreRequests()} disabled={loadingMore}>{loadingMore && <span className="me-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}{t("requests.loadMore")}</Button></div>}
       </div>
     </div>
   );

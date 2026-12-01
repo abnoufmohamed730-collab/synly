@@ -70,6 +70,7 @@ const screens: TranslationModule = {
     "screens.vehicleSaved": "Vehicle and emergency contact saved.",
     "screens.saveVehicleFailed": "Could not save vehicle details.",
     "screens.emergencyPhone": "Emergency Phone",
+    "screens.invalidEmergencyPhone": "Enter a valid emergency phone number.",
     "screens.emergencyNamePlaceholder": "Contact name",
     "screens.profileUpdated": "Profile updated successfully.",
     
@@ -177,6 +178,7 @@ const screens: TranslationModule = {
     "screens.vehicleSaved": "تم حفظ المركبة وجهة الاتصال الطارئة.",
     "screens.saveVehicleFailed": "تعذر حفظ تفاصيل المركبة.",
     "screens.emergencyPhone": "هاتف الطوارئ",
+    "screens.invalidEmergencyPhone": "أدخل رقم هاتف طوارئ صالحًا.",
     "screens.emergencyNamePlaceholder": "اسم جهة الاتصال",
     "screens.profileUpdated": "تم تحديث الملف بنجاح.",
     

@@ -77,6 +77,7 @@ const user: TranslationModule = {
     "userRequests.waitingOffers": "بانتظار رد مراكز الخدمة القريبة.",
     "userRequests.cancelRequest": "إلغاء",
     "userRequests.acceptOffer": "قبول العرض",
+    "userRequests.offerAccepted": "تم قبول العرض وتعيين مركز الخدمة.",
 
     // Request types
     "userRequests.towing": "سحب / مساعدة على الطريق",

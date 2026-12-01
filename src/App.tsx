@@ -57,7 +57,6 @@ export default function App() {
                           <Route path="catalog" element={<UserCatalogPage />} />
                           <Route path="orders" element={<CustomerOrdersPage />} />
                           <Route path="profile" element={<ProfilePage />} />
-                          <Route path="verification" element={<VendorVerificationPage />} />
                         </Route>
                       </Route>
                     </Route>

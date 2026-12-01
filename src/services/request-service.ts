@@ -101,10 +101,20 @@ export async function getCustomerRequests(customerId: string) {
   return requests.map((request) => ({ ...request, offers: offers.filter((offer) => offer.request_id === request.id) }));
 }
 
-export async function getVendorRequests(page = 0, pageSize = 50) {
-  const from = Math.max(0, page) * Math.min(100, Math.max(1, pageSize));
-  const to = from + Math.min(100, Math.max(1, pageSize)) - 1;
-  return unwrap<ServiceRequest[]>(supabase.from("service_requests").select("*").in("status", ["pending", "offered", "accepted", "in_progress", "completed", "cancelled"]).order("created_at", { ascending: false }).range(from, to));
+export async function getVendorRequests(page = 0, pageSize = 50, status?: RequestStatus) {
+  const size = Math.min(100, Math.max(1, pageSize));
+  const from = Math.max(0, page) * size;
+  const to = from + size - 1;
+  let query = supabase.from("service_requests").select("*").order("created_at", { ascending: false }).range(from, to);
+  query = status ? query.eq("status", status) : query.in("status", ["pending", "offered", "accepted", "in_progress"]);
+  return unwrap<ServiceRequest[]>(query);
+}
+
+export type VendorDashboardStats = { active_requests: number; completed_jobs: number; total_earnings: number };
+
+export async function getVendorDashboardStats(centerId: string) {
+  const rows = await unwrap<VendorDashboardStats[]>(supabase.rpc("get_service_center_dashboard_stats", { p_service_center_id: centerId }));
+  return rows[0] ?? { active_requests: 0, completed_jobs: 0, total_earnings: 0 };
 }
 
 export async function getVendorOffers(centerId: string) {

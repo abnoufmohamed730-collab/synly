@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#090A0F" />
     <meta name="description" content="Synly connects drivers with trusted automotive service centers for roadside assistance, repairs, and parts." />
+    <script>
+      try {
+        const storedLocale = localStorage.getItem("synly-locale");
+        const locale = storedLocale === "ar" || storedLocale === "en"
+          ? storedLocale
+          : navigator.language.toLowerCase().startsWith("ar") ? "ar" : "en";
+        document.documentElement.lang = locale;
+        document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+      } catch {
+        const locale = navigator.language.toLowerCase().startsWith("ar") ? "ar" : "en";
+        document.documentElement.lang = locale;
+        document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+      }
+    </script>
     <title>Synly — Automotive Help, Nearby</title>
     <link rel="icon" href="/favicon.ico" />
   </head>

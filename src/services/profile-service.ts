@@ -1,4 +1,5 @@
 import { supabase } from "../integrations/supabase/client";
+import { normalizeE164 } from "../lib/phone";
 import type { RegisterData, Role, User } from "../context/auth-types";
 
 type ProfileRow = {
@@ -161,6 +162,8 @@ export async function saveVehicleAndContact(userId: string, values: {
   emergencyName: string;
   emergencyPhone: string;
 }) {
+  const emergencyPhone = normalizeE164(values.emergencyPhone);
+  if (!emergencyPhone) throw new Error("Enter a valid emergency phone number.");
   const { data: vehicle, error: vehicleError } = await supabase
     .from("vehicles")
     .select("id")
@@ -186,8 +189,8 @@ export async function saveVehicleAndContact(userId: string, values: {
   if (contactError) throw new Error(contactError.message);
 
   const contactQuery = contact
-    ? supabase.from("emergency_contacts").update({ name: values.emergencyName, phone_e164: values.emergencyPhone }).eq("id", contact.id)
-    : supabase.from("emergency_contacts").insert({ owner_id: userId, name: values.emergencyName, phone_e164: values.emergencyPhone });
+    ? supabase.from("emergency_contacts").update({ name: values.emergencyName, phone_e164: emergencyPhone }).eq("id", contact.id)
+    : supabase.from("emergency_contacts").insert({ owner_id: userId, name: values.emergencyName, phone_e164: emergencyPhone });
   const { error: saveContactError } = await contactQuery;
   if (saveContactError) throw new Error(saveContactError.message);
 }

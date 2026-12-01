@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../context/auth-context";
 import { useLanguage } from "../../context/language-context";
 import { supabase } from "../../integrations/supabase/client";
+import { normalizeE164 } from "../../lib/phone";
 import { fetchProfileSnapshot, savePreferences, saveVehicleAndContact } from "../../services/profile-service";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
@@ -19,6 +20,7 @@ export function UserProfileForm() {
   const [notifications, setNotifications] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [emergencyPhoneError, setEmergencyPhoneError] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -69,13 +71,20 @@ export function UserProfileForm() {
 
   const saveVehicle = async () => {
     if (!user) return;
+    const emergencyPhone = normalizeE164(form.emergencyPhone);
+    if (!emergencyPhone) {
+      setEmergencyPhoneError(t("screens.invalidEmergencyPhone"));
+      toast.error(t("screens.invalidEmergencyPhone"));
+      return;
+    }
+    setEmergencyPhoneError("");
     setSaving(true);
     try {
       await saveVehicleAndContact(user.id, {
         model: form.carModel,
         plateNumber: form.plate,
         emergencyName: form.emergencyName,
-        emergencyPhone: form.emergencyPhone,
+        emergencyPhone,
       });
       toast.success(t("screens.vehicleSaved"));
     } catch (error) {
@@ -129,7 +138,7 @@ export function UserProfileForm() {
                 <div className="space-y-2"><Label htmlFor="vehicleModel">{t("profile.carModel")}</Label><Input id="vehicleModel" value={form.carModel} onChange={(e) => setForm({ ...form, carModel: e.target.value })} /></div>
                 <div className="space-y-2"><Label htmlFor="plateNumber">{t("profile.plateNumber")}</Label><Input id="plateNumber" value={form.plate} onChange={(e) => setForm({ ...form, plate: e.target.value })} /></div>
                 <div className="space-y-2"><Label htmlFor="emergencyContact">{t("register.emergencyContact")}</Label><Input id="emergencyContact" value={form.emergencyName} onChange={(e) => setForm({ ...form, emergencyName: e.target.value })} placeholder={t("screens.emergencyNamePlaceholder")} /></div>
-                <div className="space-y-2"><Label htmlFor="emergencyPhone">{t("screens.emergencyPhone")}</Label><Input id="emergencyPhone" value={form.emergencyPhone} onChange={(e) => setForm({ ...form, emergencyPhone: e.target.value })} /></div>
+                <div className="space-y-2"><Label htmlFor="emergencyPhone">{t("screens.emergencyPhone")}</Label><Input id="emergencyPhone" type="tel" value={form.emergencyPhone} aria-invalid={Boolean(emergencyPhoneError)} onChange={(e) => { setForm({ ...form, emergencyPhone: e.target.value }); setEmergencyPhoneError(""); }} />{emergencyPhoneError && <p role="alert" className="text-sm text-red-400">{emergencyPhoneError}</p>}</div>
                 <Button variant="outline" className="w-full" disabled={saving} onClick={saveVehicle}><Save className="h-4 w-4 me-2" />{saving ? t("screens.saving") : t("profile.saveVehicle")}</Button>
               </CardContent>
             </Card>

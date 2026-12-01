@@ -45,7 +45,6 @@ export function Sidebar({ open, onClose, forceDrawer = false }: { open: boolean;
         { to: "/user/shops", label: t("sidebar.nearbyCenters"), icon: MapPin, end: false },
         { to: "/user/catalog", label: t("screens.servicesParts"), icon: ShoppingBag, end: false },
         { to: "/user/orders", label: t("orders.customerTitle"), icon: ClipboardList, end: false },
-        { to: "/user/verification", label: t("screens.documents"), icon: ShieldCheck, end: false },
         { to: "/user/profile", label: t("common.profile"), icon: Settings, end: false },
       ];
 
@@ -56,6 +55,17 @@ export function Sidebar({ open, onClose, forceDrawer = false }: { open: boolean;
     } else {
       setMode("vendor");
       navigate("/dashboard");
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      // The auth provider clears local state even if remote sign-out fails.
+    } finally {
+      onClose();
+      navigate("/login", { replace: true });
     }
   };
 
@@ -160,10 +170,7 @@ export function Sidebar({ open, onClose, forceDrawer = false }: { open: boolean;
         </div>
 
         <button
-          onClick={() => {
-            logout();
-            navigate("/login");
-          }}
+          onClick={() => void handleLogout()}
           className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-400 transition-colors hover:bg-red-500/10 hover:text-red-400 border border-transparent hover:border-red-500/20"
         >
           <LogOut className="h-5 w-5 rtl:-scale-x-100" />
