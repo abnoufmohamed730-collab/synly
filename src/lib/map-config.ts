@@ -6,7 +6,7 @@
 const publicOsmTiles = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const publicOsmAttribution = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export const mapTileUrl = import.meta.env.VITE_MAP_TILE_URL || publicOsmTiles;
+export const mapTileUrl = import.meta.env.VITE_MAP_TILE_URL || (import.meta.env.PROD ? "" : publicOsmTiles);
 export const mapTileAttribution = import.meta.env.VITE_MAP_TILE_ATTRIBUTION || publicOsmAttribution;
 
 // Without VITE_MAP_TILE_URL the public OSM servers are used as a development fallback.

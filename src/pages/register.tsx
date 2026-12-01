@@ -10,7 +10,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Checkbox } from "../components/ui/checkbox";
-import { FileUpload } from "../components/FileUpload";
 import { LocationPicker } from "../components/LocationPicker";
 import { motion, AnimatePresence } from "framer-motion";
 import { stepVariants } from "../lib/register-constants";
@@ -91,8 +90,6 @@ export function RegisterPage() {
   const [fuelType, setFuelType] = useState("");
   const [emergencyName, setEmergencyName] = useState("");
   const [emergencyPhone, setEmergencyPhone] = useState("");
-  const [carLicenseFile, setCarLicenseFile] = useState<File | null>(null);
-  const [personalIdFile, setPersonalIdFile] = useState<File | null>(null);
 
   // Vendor fields
   const [businessName, setBusinessName] = useState("");
@@ -134,15 +131,14 @@ export function RegisterPage() {
         if (!transmission) newErrors.transmission = t("register.errorRequired");
         if (!fuelType) newErrors.fuelType = t("register.errorRequired");
         if (!emergencyName.trim()) newErrors.emergencyName = t("register.errorRequired");
-        if (!emergencyPhone.trim() || emergencyPhone.replace(/\D/g, "").length < 8)
-          newErrors.emergencyPhone = t("register.errorPhone");
+        if (!normalizeE164(emergencyPhone)) newErrors.emergencyPhone = t("register.errorPhone");
         if (!carLicenseFile) newErrors.carLicenseFile = t("register.errorFile");
         if (!personalIdFile) newErrors.personalIdFile = t("register.errorFile");
       } else {
         if (!businessName.trim()) newErrors.businessName = t("register.errorRequired");
         if (!serviceType) newErrors.serviceType = t("register.errorRequired");
-        if (!phoneNumbers.trim()) newErrors.phoneNumbers = t("register.errorRequired");
-        if (!emergencyLine.trim()) newErrors.emergencyLine = t("register.errorRequired");
+        if (!normalizeE164(phoneNumbers.split(/[;,]/)[0] ?? "")) newErrors.phoneNumbers = t("register.errorPhone");
+        if (!normalizeE164(emergencyLine)) newErrors.emergencyLine = t("register.errorPhone");
         if (!coordinates) newErrors.coordinates = t("register.errorRequired");
         if (!commercialRegisterFile) newErrors.commercialRegisterFile = t("register.errorFile");
         if (!taxIdFile) newErrors.taxIdFile = t("register.errorFile");
@@ -723,22 +719,6 @@ export function RegisterPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FileUpload
-                        label={t("register.carLicense")}
-                        description={t("register.carLicenseDesc")}
-                        value={carLicenseFile}
-                        onChange={setCarLicenseFile}
-                        error={errors.carLicenseFile}
-                      />
-                      <FileUpload
-                        label={t("register.personalId")}
-                        description={t("register.personalIdDesc")}
-                        value={personalIdFile}
-                        onChange={setPersonalIdFile}
-                        error={errors.personalIdFile}
-                      />
-                    </div>
                   </motion.div>
                 )}
 
@@ -867,25 +847,6 @@ export function RegisterPage() {
                           {errors.coordinates}
                         </p>
                       )}
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FileUpload
-                        label={t("register.commercialRegister")}
-                        description={t("register.commercialRegisterPlaceholder")}
-                        value={commercialRegisterFile}
-                        onChange={setCommercialRegisterFile}
-                        accept=".pdf,image/*"
-                        error={errors.commercialRegisterFile}
-                      />
-                      <FileUpload
-                        label={t("register.taxId")}
-                        description={t("register.taxIdPlaceholder")}
-                        value={taxIdFile}
-                        onChange={setTaxIdFile}
-                        accept=".pdf,image/*"
-                        error={errors.taxIdFile}
-                      />
                     </div>
 
                     <div className="space-y-2">
@@ -1047,14 +1008,6 @@ export function RegisterPage() {
                           <ReviewItem label={t("register.emergencyName")} value={emergencyName} />
                           <ReviewItem label={t("register.emergencyPhone")} value={emergencyPhone} />
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-slate-400 pt-1">
-                          <FileText className="h-3.5 w-3.5 text-green-400" />
-                          <span>{t("register.carLicense")}: {carLicenseFile?.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
-                          <FileText className="h-3.5 w-3.5 text-green-400" />
-                          <span>{t("register.personalId")}: {personalIdFile?.name}</span>
-                        </div>
                       </div>
                     ) : (
                       <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3">
@@ -1088,14 +1041,6 @@ export function RegisterPage() {
                               {m}
                             </span>
                           ))}
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-slate-400 pt-1">
-                          <FileText className="h-3.5 w-3.5 text-green-400" />
-                          <span>{t("register.commercialRegister")}: {commercialRegisterFile?.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
-                          <FileText className="h-3.5 w-3.5 text-green-400" />
-                          <span>{t("register.taxId")}: {taxIdFile?.name}</span>
                         </div>
                       </div>
                     )}

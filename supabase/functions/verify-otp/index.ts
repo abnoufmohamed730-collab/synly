@@ -5,6 +5,7 @@ import {
   getRequiredSecret,
   handleOptions,
   hashValue,
+  hmacValue,
   isE164,
   isSixDigitOtp,
   jsonResponse,
@@ -22,7 +23,7 @@ serve(async (request) => {
   try {
     const admin = createAdminClient();
     const secret = getRequiredSecret("OTP_HASH_SECRET");
-    const candidateHash = await hashValue(`${phone}:${otp}:${secret}`);
+    const candidateHash = await hmacValue(`${phone}:${otp}`, secret);
     const { data: valid, error: consumeError } = await admin.rpc("consume_password_reset_otp", { p_phone_e164: phone, p_candidate_hash: candidateHash });
     if (consumeError) throw new Error("OTP verification failed");
     if (!valid) return jsonResponse({ error: "Verification code is invalid or expired." }, request, 400);

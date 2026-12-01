@@ -1,6 +1,6 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const developmentOrigins = [
+const localOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:42101",
@@ -25,7 +25,8 @@ function getAllowedOrigins(): Set<string> {
     .split(",")
     .map(parseOrigin)
     .filter((origin): origin is string => Boolean(origin));
-  return new Set([...developmentOrigins, ...configured]);
+  const isLocalDevelopment = ["development", "local"].includes((Deno.env.get("APP_ENV") ?? "").toLowerCase());
+  return new Set([...(isLocalDevelopment ? localOrigins : []), ...configured]);
 }
 
 export function corsHeadersFor(request: Request): Record<string, string> | null {
@@ -83,6 +84,12 @@ export function toHex(bytes: Uint8Array): string {
 export async function hashValue(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return toHex(new Uint8Array(digest));
+}
+
+export async function hmacValue(value: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return toHex(new Uint8Array(signature));
 }
 
 export function createAdminClient() {

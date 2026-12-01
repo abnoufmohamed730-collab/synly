@@ -33,8 +33,8 @@ async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T
 }
 
 export const passwordRecoveryService = {
-  async requestOtp(phone: string, channel: DeliveryChannel): Promise<OtpChallenge> {
-    await invoke("send-otp", { phone, channel });
+  async requestOtp(phone: string, channel: DeliveryChannel, language: "ar" | "en"): Promise<OtpChallenge> {
+    await invoke("send-otp", { phone, channel, language });
     return { phone, channel, expiresAt: Date.now() + OTP_LIFETIME_SECONDS * 1000 };
   },
 

@@ -35,7 +35,7 @@ export function usePasswordRecovery() {
     return () => window.clearInterval(timer);
   }, [step, remainingSeconds]);
 
-  const requestCode = useCallback(async (nextChannel = channel) => {
+  const requestCode = useCallback(async (nextChannel = channel, language: "ar" | "en" = "en") => {
     if (cooldownSeconds > 0) return null;
     const normalizedPhone = normalizeE164(phone);
     if (!normalizedPhone) {
@@ -45,7 +45,7 @@ export function usePasswordRecovery() {
     setLoading(true);
     setError(null);
     try {
-      const nextChallenge = await passwordRecoveryService.requestOtp(normalizedPhone, nextChannel);
+      const nextChallenge = await passwordRecoveryService.requestOtp(normalizedPhone, nextChannel, language);
       setChallenge(nextChallenge);
       setChannel(nextChannel);
       setRemainingSeconds(OTP_LIFETIME_SECONDS_CLIENT);

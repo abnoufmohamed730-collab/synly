@@ -5,6 +5,7 @@ import { supabase } from "../integrations/supabase/client";
 interface LanguageContextType {
   lang: Lang;
   setLang: (lang: Lang) => void;
+  applyLang: (lang: Lang) => void;
   t: (key: string, params?: Record<string, string | number>) => string;
 }
 
@@ -22,6 +23,7 @@ function getInitialLanguage(): Lang {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setCurrentLang] = useState<Lang>(getInitialLanguage);
+  const applyLang = useCallback((next: Lang) => setCurrentLang(next), []);
 
   const setLang = useCallback((next: Lang) => {
     setCurrentLang(next);
@@ -30,18 +32,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     } catch {
       // Persisting the locale is best-effort when storage is unavailable.
     }
-    // Persist the choice on the profile once a session exists. RLS scopes this to the signed-in user.
     void supabase.auth.getSession().then(({ data }) => {
       if (data.session?.user) void supabase.from("profiles").update({ locale: next }).eq("user_id", data.session.user.id);
     });
   }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem("synly-locale", lang);
-    } catch {
-      // Ignore storage failures; the document direction below still applies for this session.
-    }
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   }, [lang]);
@@ -56,7 +52,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return str;
   }, [lang]);
 
-  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
+  const value = useMemo(() => ({ lang, setLang, applyLang, t }), [lang, setLang, applyLang, t]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

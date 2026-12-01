@@ -101,8 +101,10 @@ export async function getCustomerRequests(customerId: string) {
   return requests.map((request) => ({ ...request, offers: offers.filter((offer) => offer.request_id === request.id) }));
 }
 
-export async function getVendorRequests() {
-  return unwrap<ServiceRequest[]>(supabase.from("service_requests").select("*").in("status", ["pending", "offered", "accepted", "in_progress", "completed", "cancelled"]).order("created_at", { ascending: false }));
+export async function getVendorRequests(page = 0, pageSize = 50) {
+  const from = Math.max(0, page) * Math.min(100, Math.max(1, pageSize));
+  const to = from + Math.min(100, Math.max(1, pageSize)) - 1;
+  return unwrap<ServiceRequest[]>(supabase.from("service_requests").select("*").in("status", ["pending", "offered", "accepted", "in_progress", "completed", "cancelled"]).order("created_at", { ascending: false }).range(from, to));
 }
 
 export async function getVendorOffers(centerId: string) {
@@ -158,7 +160,7 @@ export function subscribeToCustomerRequestChanges(userId: string, onChange: () =
   activeSubscriptions.set(key, cleanup);
   return () => {
     cleanup();
-    activeSubscriptions.delete(key);
+    if (activeSubscriptions.get(key) === cleanup) activeSubscriptions.delete(key);
   };
 }
 
@@ -174,6 +176,6 @@ export function subscribeToCenterRequestChanges(centerId: string, onChange: () =
   activeSubscriptions.set(key, cleanup);
   return () => {
     cleanup();
-    activeSubscriptions.delete(key);
+    if (activeSubscriptions.get(key) === cleanup) activeSubscriptions.delete(key);
   };
 }

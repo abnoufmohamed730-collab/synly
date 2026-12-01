@@ -8,6 +8,12 @@ import { DashboardLayout } from "./components/dashboard-layout";
 import { ProtectedRoute } from "./components/protected-route";
 import { PageTransition } from "./components/PageTransition";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { useLanguage } from "./context/language-context";
+
+function LanguageAwareToaster() {
+  const { lang } = useLanguage();
+  return <Toaster position={lang === "ar" ? "top-left" : "top-right"} richColors theme="dark" />;
+}
 
 const WelcomePage = lazy(() => import("./pages/Welcome").then((module) => ({ default: module.WelcomePage })));
 const LoginPage = lazy(() => import("./pages/login").then((module) => ({ default: module.LoginPage })));
@@ -75,7 +81,7 @@ export default function App() {
                 </Routes>
               </Suspense>
             </BrowserRouter>
-            <Toaster position="top-right" richColors theme="dark" />
+            <LanguageAwareToaster />
           </AuthProvider>
         </LanguageProvider>
       </ThemeProvider>

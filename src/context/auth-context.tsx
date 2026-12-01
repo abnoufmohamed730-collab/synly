@@ -11,7 +11,7 @@ export type { AppMode, AuthContextType, RegisterData, Role, User } from "./auth-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { setLang } = useLanguage();
+  const { applyLang } = useLanguage();
   const lastHydratedUserId = useRef<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [activeMode, setActiveMode] = useState<AppMode>(readStoredMode());
@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const nextUser = mapSnapshotToUser(snapshot, authUser);
       lastHydratedUserId.current = authUser.id;
       setUser(nextUser);
-      if (snapshot.profile.locale === "ar" || snapshot.profile.locale === "en") setLang(snapshot.profile.locale);
+      if (snapshot.profile.locale === "ar" || snapshot.profile.locale === "en") applyLang(snapshot.profile.locale);
       setActiveMode((current) => {
         const next = nextUser.role === "vendor" ? current : "user";
         writeStoredMode(next);
@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [setLang]);
+  }, [applyLang]);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -126,12 +126,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     setIsLoading(true);
-    const { error } = await supabase.auth.signOut();
-        if (error) await supabase.auth.signOut({ scope: "local" });
-        setUser(null);
-    setActiveMode("user");
-    writeStoredMode("user");
-    setIsLoading(false);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) await supabase.auth.signOut({ scope: "local" });
+    } finally {
+      setUser(null);
+      setActiveMode("user");
+      writeStoredMode("user");
+      setIsLoading(false);
+    }
   }, []);
 
   const switchMode = useCallback(async (newMode: AppMode) => {

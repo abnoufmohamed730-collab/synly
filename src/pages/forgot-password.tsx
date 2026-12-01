@@ -36,7 +36,7 @@ export function ForgotPasswordPage() {
 
   const handleRequest = async (event: FormEvent) => {
     event.preventDefault();
-    const result = await recovery.requestCode();
+    const result = await recovery.requestCode(undefined, lang);
     if (result) {
       setOtp(Array(otpLength).fill(""));
       toast.success(t("recovery.codeSent"));
@@ -93,7 +93,7 @@ export function ForgotPasswordPage() {
   const currentStep = recovery.step === "phone" ? 0 : recovery.step === "otp" ? 1 : 2;
 
   const changeChannel = async (channel: "whatsapp" | "sms") => {
-    const challenge = await recovery.requestCode(channel);
+    const challenge = await recovery.requestCode(channel, lang);
     if (challenge) {
       setOtp(Array(otpLength).fill(""));
       toast.success(t("recovery.codeSent"));
@@ -191,7 +191,7 @@ export function ForgotPasswordPage() {
                   </Button>
                 </form>
                 <div className="mt-5 flex flex-col items-center gap-3 text-sm">
-                  {recovery.remainingSeconds > 0 ? <p className="text-slate-400">{t("recovery.resendIn")} <span className="font-mono font-semibold text-blue-300">00:{String(recovery.remainingSeconds).padStart(2, "0")}</span></p> : <button type="button" onClick={() => void recovery.requestCode()} disabled={recovery.loading} className="font-semibold text-blue-300 hover:text-blue-200">{t("recovery.resendCode")}</button>}
+                  {recovery.remainingSeconds > 0 ? <p className="text-slate-400">{t("recovery.resendIn")} <span className="font-mono font-semibold text-blue-300">00:{String(recovery.remainingSeconds).padStart(2, "0")}</span></p> : <button type="button" onClick={() => void recovery.requestCode(undefined, lang)} disabled={recovery.loading} className="font-semibold text-blue-300 hover:text-blue-200">{t("recovery.resendCode")}</button>}
                   <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
                     <span>{t("recovery.switchChannel")}</span>
                     <button type="button" disabled={recovery.loading || recovery.remainingSeconds > 0} onClick={() => void changeChannel(recovery.channel === "sms" ? "whatsapp" : "sms")} className="font-semibold text-orange-300 disabled:cursor-not-allowed disabled:opacity-40">{recovery.channel === "whatsapp" ? "SMS" : "WhatsApp"}</button>

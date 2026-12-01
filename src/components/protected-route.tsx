@@ -21,6 +21,12 @@ export function ProtectedRoute({ allowedRoles, requiredMode }: ProtectedRoutePro
     }
   }, [isAuthenticated, requiredMode, activeMode, switchMode]);
 
+  useEffect(() => {
+    if (isAuthenticated && allowedRoles && !allowedRoles.includes(role)) {
+      toast.error(t("auth.roleAccessDenied"));
+    }
+  }, [isAuthenticated, allowedRoles, role, t]);
+
   // 1. Zero-flicker hydration state: wait for localStorage session check
   if (isLoading) {
     return (
@@ -52,7 +58,6 @@ export function ProtectedRoute({ allowedRoles, requiredMode }: ProtectedRoutePro
 
   // 3. Role-based access control: enforce role boundaries (e.g., non-vendor accessing vendor dashboard)
   if (allowedRoles && !allowedRoles.includes(role)) {
-    toast.error(t("auth.roleAccessDenied"));
     const fallbackPath = role === "admin" ? "/admin/verification" : role === "vendor" ? "/dashboard" : "/user";
     return <Navigate to={fallbackPath} replace />;
   }
