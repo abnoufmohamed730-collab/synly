@@ -49,4 +49,3 @@ The Supabase database was unavailable during this change, so migrations have not
 ## Application secrets
 
 Do not commit `.env` files, linked project metadata, CLI state, or credentials. `supabase/.temp/` is ignored by Git.
-}
