@@ -25,7 +25,8 @@ function getAllowedOrigins(): Set<string> {
     .split(",")
     .map(parseOrigin)
     .filter((origin): origin is string => Boolean(origin));
-  const isLocalDevelopment = ["development", "local"].includes((Deno.env.get("APP_ENV") ?? "").toLowerCase());
+  const appEnv = (Deno.env.get("APP_ENV") ?? "").trim().toLowerCase();
+  const isLocalDevelopment = ["development", "local"].includes(appEnv);
   return new Set([...(isLocalDevelopment ? localOrigins : []), ...configured]);
 }
 
@@ -75,6 +76,50 @@ export function getRequiredSecret(name: string): string {
 
 export function hasRequiredSecrets(names: string[]): boolean {
   return names.every((name) => Boolean(Deno.env.get(name)?.trim()));
+}
+
+function normalizeClientIp(value: string | null): string | null {
+  const candidate = value?.trim().replace(/^\[|\]$/g, "");
+  if (!candidate) return null;
+  const ipv4WithPort = candidate.match(/^((?:\d{1,3}\.){3}\d{1,3})$/);
+  if (ipv4WithPort) {
+    const octets = ipv4WithPort[1].split(".").map(Number);
+    return octets.every((octet) => octet >= 0 && octet <= 255) ? octets.join(".") : null;
+  }
+  if (!candidate.includes(":") || candidate.includes("%")) return null;
+  try {
+    const hostname = new URL(`http://[${candidate}]/`).hostname;
+    return hostname.startsWith("[") ? hostname.slice(1, -1).toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getClientIp(request: Request): string | null {
+  return normalizeClientIp(request.headers.get("cf-connecting-ip"))
+    ?? normalizeClientIp(request.headers.get("x-forwarded-for")?.split(",", 1)[0] ?? null);
+}
+
+export type CaptchaProvider = "turnstile" | "hcaptcha" | "recaptcha";
+
+export async function verifyCaptchaToken(provider: CaptchaProvider, secret: string, token: string, remoteIp: string): Promise<boolean> {
+  const endpoints: Record<CaptchaProvider, string> = {
+    turnstile: "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    hcaptcha: "https://api.hcaptcha.com/siteverify",
+    recaptcha: "https://www.google.com/recaptcha/api/siteverify",
+  };
+  const body = new URLSearchParams({ secret, response: token, remoteip: remoteIp });
+  const response = await fetch(endpoints[provider], {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  if (!response.ok) {
+    console.error("[send-otp] CAPTCHA provider request failed", { provider, status: response.status });
+    throw new Error("CAPTCHA provider unavailable");
+  }
+  const result = await response.json().catch(() => null) as { success?: boolean } | null;
+  return result?.success === true;
 }
 
 export function toHex(bytes: Uint8Array): string {

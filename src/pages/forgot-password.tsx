@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useLanguage } from "../context/language-context";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { Button } from "../components/ui/button";
+import { CaptchaChallenge, otpCaptchaConfigured } from "../components/CaptchaChallenge";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { usePasswordRecovery } from "../hooks/use-password-recovery";
@@ -20,6 +21,8 @@ export function ForgotPasswordPage() {
   const [confirmation, setConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaKey, setCaptchaKey] = useState(0);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const isArabic = lang === "ar";
 
@@ -36,7 +39,10 @@ export function ForgotPasswordPage() {
 
   const handleRequest = async (event: FormEvent) => {
     event.preventDefault();
-    const result = await recovery.requestCode(undefined, lang);
+    const token = captchaToken || undefined;
+    setCaptchaToken("");
+    setCaptchaKey((key) => key + 1);
+    const result = await recovery.requestCode(undefined, lang, token);
     if (result) {
       setOtp(Array(otpLength).fill(""));
       toast.success(t("recovery.codeSent"));
@@ -92,8 +98,18 @@ export function ForgotPasswordPage() {
   const steps = [t("recovery.stepPhone"), t("recovery.stepOtp"), t("recovery.stepPassword")];
   const currentStep = recovery.step === "phone" ? 0 : recovery.step === "otp" ? 1 : 2;
 
+  const resendCode = async () => {
+    const token = captchaToken || undefined;
+    setCaptchaToken("");
+    setCaptchaKey((key) => key + 1);
+    await recovery.requestCode(undefined, lang, token);
+  };
+
   const changeChannel = async (channel: "whatsapp" | "sms") => {
-    const challenge = await recovery.requestCode(channel, lang);
+    const token = captchaToken || undefined;
+    setCaptchaToken("");
+    setCaptchaKey((key) => key + 1);
+    const challenge = await recovery.requestCode(channel, lang, token);
     if (challenge) {
       setOtp(Array(otpLength).fill(""));
       toast.success(t("recovery.codeSent"));
@@ -163,8 +179,9 @@ export function ForgotPasswordPage() {
                       </button>
                     </div>
                   </div>
+                  <CaptchaChallenge key={captchaKey} onToken={setCaptchaToken} />
                   {recovery.error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{errorText[recovery.error]}</p>}
-                  <Button type="submit" disabled={recovery.loading || recovery.cooldownSeconds > 0} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white shadow-lg shadow-blue-950/40">
+                  <Button type="submit" disabled={recovery.loading || recovery.cooldownSeconds > 0 || (otpCaptchaConfigured && !captchaToken)} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white shadow-lg shadow-blue-950/40">
                     {recovery.loading ? <><span className="me-2 h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />{t("recovery.sending")}</> : recovery.cooldownSeconds > 0 ? t("recovery.retryCountdown", { seconds: recovery.cooldownSeconds }) : <>{t("recovery.sendCode")}<ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} /></>}
                   </Button>
                 </form>
@@ -185,16 +202,17 @@ export function ForgotPasswordPage() {
                       <input key={index} ref={(element) => { otpRefs.current[index] = element; }} value={digit} onChange={(event) => updateOtp(index, event.target.value)} onKeyDown={(event) => handleOtpKeyDown(index, event)} onPaste={handleOtpPaste} inputMode="numeric" autoComplete={index === 0 ? "one-time-code" : "off"} aria-label={t("recovery.digitLabel", { number: index + 1 })} className="h-12 w-10 rounded-xl border border-white/10 bg-white/5 text-center text-xl font-bold text-white outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20 sm:h-14 sm:w-12" />
                     ))}
                   </div>
+                  <CaptchaChallenge key={captchaKey} onToken={setCaptchaToken} />
                   {recovery.error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-center text-sm text-red-300">{errorText[recovery.error]}</p>}
                   <Button type="submit" disabled={recovery.loading || otp.join("").length !== otpLength} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white">
                     {recovery.loading ? t("recovery.verifying") : t("recovery.verifyCode")}<ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} />
                   </Button>
                 </form>
                 <div className="mt-5 flex flex-col items-center gap-3 text-sm">
-                  {recovery.remainingSeconds > 0 ? <p className="text-slate-400">{t("recovery.resendIn")} <span className="font-mono font-semibold text-blue-300">00:{String(recovery.remainingSeconds).padStart(2, "0")}</span></p> : <button type="button" onClick={() => void recovery.requestCode(undefined, lang)} disabled={recovery.loading} className="font-semibold text-blue-300 hover:text-blue-200">{t("recovery.resendCode")}</button>}
+                  {recovery.remainingSeconds > 0 ? <p className="text-slate-400">{t("recovery.resendIn")} <span className="font-mono font-semibold text-blue-300">00:{String(recovery.remainingSeconds).padStart(2, "0")}</span></p> : <button type="button" onClick={() => void resendCode()} disabled={recovery.loading || (otpCaptchaConfigured && !captchaToken)} className="font-semibold text-blue-300 hover:text-blue-200">{t("recovery.resendCode")}</button>}
                   <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
                     <span>{t("recovery.switchChannel")}</span>
-                    <button type="button" disabled={recovery.loading || recovery.remainingSeconds > 0} onClick={() => void changeChannel(recovery.channel === "sms" ? "whatsapp" : "sms")} className="font-semibold text-orange-300 disabled:cursor-not-allowed disabled:opacity-40">{recovery.channel === "whatsapp" ? "SMS" : "WhatsApp"}</button>
+                    <button type="button" disabled={recovery.loading || recovery.remainingSeconds > 0 || (otpCaptchaConfigured && !captchaToken)} onClick={() => void changeChannel(recovery.channel === "sms" ? "whatsapp" : "sms")} className="font-semibold text-orange-300 disabled:cursor-not-allowed disabled:opacity-40">{recovery.channel === "whatsapp" ? "SMS" : "WhatsApp"}</button>
                   </div>
                 </div>
                 <button type="button" onClick={recovery.backToPhone} className="mt-5 inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ArrowLeft className={`h-3.5 w-3.5 ${isArabic ? "rotate-180" : ""}`} />{t("recovery.changePhone")}</button>

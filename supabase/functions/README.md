@@ -13,14 +13,19 @@ Add these names in **Supabase → Edge Functions → Secrets**. Never add the se
 - `SUPABASE_URL` — project URL, e.g. `https://<project-ref>.supabase.co`.
 - `SUPABASE_SERVICE_ROLE_KEY` — service-role/secret key; server-side only.
 - `OTP_HASH_SECRET` — unique, high-entropy random secret used to hash OTPs and reset tokens.
-- `APP_ALLOWED_ORIGINS` — comma-separated exact HTTPS origins for production/preview, no paths, queries, or credentials.
-- `APP_ENV` — `development` or `local` only for non-production previews; enables the three local preview origins.
-- WhatsApp Cloud API: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_OTP_TEMPLATE`, and `WHATSAPP_OTP_TEMPLATE_AR`.
+- `APP_ALLOWED_ORIGINS` — comma-separated exact HTTPS origins for production/preview, no paths, queries, or credentials. Production CORS uses this list only.
+- `APP_ENV` — set to `development` or `local` only for non-production previews; only these explicit values add the three local preview origins automatically.
+- `OTP_IP_RATE_LIMIT_PER_HOUR` — optional per-IP OTP request limit (default `30`, range `1`–`1000`).
+- `OTP_IP_COOLDOWN_SECONDS` — optional minimum interval between requests from an IP (default `3`, range `0`–`3600`). IPs are extracted from `cf-connecting-ip`, then the first `x-forwarded-for` value, validated, and stored only as an HMAC. Requests without a valid address header fail closed with `503`; ensure the deployed gateway supplies one.
+- Optional CAPTCHA: set both `OTP_CAPTCHA_PROVIDER` (`turnstile`, `hcaptcha`, or `recaptcha`) and `OTP_CAPTCHA_SECRET`. Once enabled, `send-otp` requires `captchaToken` in the request body and rejects missing/invalid tokens. Configure the matching public site key in the app build as `VITE_OTP_CAPTCHA_PROVIDER` and `VITE_OTP_CAPTCHA_SITE_KEY`.
+- WhatsApp Cloud API: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_OTP_TEMPLATE`, and `WHATSAPP_OTP_TEMPLATE_AR`; the templates should have language codes `en` and `ar` and a body placeholder for the OTP. Optional `WHATSAPP_OTP_BUTTON_SUB_TYPE` supports `copy_code` or `url` buttons with the OTP parameter.
 - Twilio SMS: `SMS_PROVIDER_SID`, `SMS_PROVIDER_TOKEN`, and `SMS_FROM_NUMBER` (E.164 sender number).
 
-Local origins `http://localhost:5173`, `http://127.0.0.1:5173`, and `http://localhost:42101` are accepted only when `APP_ENV` is `development` or `local`. Production must configure the exact HTTPS origins in `APP_ALLOWED_ORIGINS`; wildcard origins are not accepted.
+Local origins `http://localhost:5173`, `http://127.0.0.1:5173`, and `http://localhost:42101` are added only when `APP_ENV` is exactly `development` or `local`. In production, set `APP_ENV=production` (or omit it) and configure every exact HTTPS origin in `APP_ALLOWED_ORIGINS`; wildcard origins are not accepted. Explicit entries in `APP_ALLOWED_ORIGINS` remain the only production allowlist.
 
-`send-otp` checks the hash secret and selected delivery provider configuration before returning an accepted response. It does not expose OTPs in responses or logs. Unknown numbers receive the generic accepted response to reduce account enumeration. OTP records and reset tokens are stored as hashes; verification is single-use and limited to five attempts. The OTP cleanup migration provides `cleanup_password_recovery_records()` for invocation by a trusted periodic scheduler/service-role task. No `pg_cron` schedule is assumed or silently installed.
+`send-otp` checks the hash secret and selected delivery provider configuration before returning an accepted response. It does not expose OTPs, secrets, IPs, or provider response bodies in responses or logs. Unknown numbers receive the generic accepted response to reduce account enumeration. OTP records and reset tokens are stored as hashes; verification is single-use and limited to five attempts. The send rate limit is enforced by phone and HMAC-IP through the service-role-only `reserve_password_reset_otp_ip` RPC. The IP-limit table, RPC, and cleanup RPC were created in the connected Supabase project; set up the same schema through the approved database workflow in other environments. Schedule `cleanup_password_reset_ip_limits()` periodically with service-role credentials to remove stale HMAC rows. No `pg_cron` schedule is assumed or silently installed.
+
+Keep `OTP_HASH_SECRET` consistent across `send-otp`, `verify-otp`, and `reset-password`. If the OTP hash/HMAC format or secret changes, deploy `send-otp` and `verify-otp` together (and deploy `reset-password` with the same secret) so stored hashes and token checks remain compatible.
 
 ## GitHub Actions build variables
 
@@ -29,6 +34,10 @@ Add these repository **Actions Variables** for the production build:
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon client key only; never the service-role key)
 - `VITE_MAP_TILE_URL` (licensed/self-hosted tile endpoint appropriate for deployment)
+- `VITE_MAP_TILE_ATTRIBUTION` (provider-required attribution)
+- Optional CAPTCHA public settings: `VITE_OTP_CAPTCHA_PROVIDER` and `VITE_OTP_CAPTCHA_SITE_KEY` (must match the Edge Function provider)
+
+The production `Content-Security-Policy` in `vercel.json` permits common OSM, Mapbox, Carto, MapTiler, and Esri tile hosts. For any other licensed provider, add the exact hostname (or the narrowest necessary subdomain wildcard) from `VITE_MAP_TILE_URL` to `img-src` in `vercel.json`; Vercel's static headers do not automatically derive CSP from Vite build variables. Keep the host HTTPS and retain the provider-required attribution. If enabling CAPTCHA, preserve the configured provider's script, frame, and connect hosts in the matching CSP directives.
 
 The CI audit currently reports known production dependency advisories but is temporarily non-blocking while they are remediated. Keep typecheck, lint, and build as required gates and remove that exception once the audit is clean.
 
@@ -68,7 +77,7 @@ The `verification-docs` bucket is private, limits files to 5 MiB and JPEG/PNG/PD
 
 Run repository checks (`pnpm typecheck`, `pnpm lint`, and `pnpm build`) and inspect the project's migration history after applying changes. Exercise RLS with owner, unrelated authenticated user, admin, anon, and service-role test identities. Storage checks must verify the bucket is private and that signed URLs expire as expected.
 
-The Supabase database was unavailable for this change, so the new baseline and RPC migrations have not been applied or validated against a live schema. Treat the baseline as an application-derived starting point until compared to the intended project's actual schema; validate the migration chain, PostGIS availability/schema, constraints, policies, trigger behavior, and RPC calls in a disposable Supabase project before promotion.
+For Wave 3, the IP-limit table, RPC, and cleanup RPC were created in the connected Supabase project. For other environments, add them using the approved Supabase database workflow and verify the RLS/grants and service-role-only function access before enabling `send-otp`. Earlier baseline and application RPC migrations still require comparison against the intended project's actual schema; validate the full migration chain, PostGIS availability/schema, constraints, policies, trigger behavior, and RPC calls in a disposable project before production promotion.
 
 ## Application secrets
 
