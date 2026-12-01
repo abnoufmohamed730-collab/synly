@@ -36,15 +36,33 @@ The CI audit currently reports known production dependency advisories but is tem
 
 Use separate Supabase projects for development/staging and production. Confirm the project is active before applying migrations or deploying functions. Do not use test-account creation or seeding functions in a production project; remove any deployed `seed-test-accounts` function and its credentials before production launch. Edge Functions containing privileged operations must use the service-role key only server-side and validate caller identity/authorization explicitly.
 
-## Orders, catalog, and service-request RPCs
+## Application schema and RPC inventory
 
-Before deploying application code to a fresh project, verify that all RPCs invoked by the client (catalog checkout/order transition, nearby-center search, service-request creation, offer submission/acceptance) exist in the migration history, have reviewed function bodies and matching schemas, and have explicit `EXECUTE` grants limited to their intended roles. Do not infer or copy production-only function definitions without verifying their source and dependent schema.
+`20261120000000_core_schema.sql` is the inferred application baseline for `profiles`, `user_preferences`, `vehicles`, `emergency_contacts`, `service_centers`, service-center hours/payment/social data, `catalog_items`, `orders`, `order_items`, `service_requests`, `request_offers`, and `notifications`. Later migrations add verification documents and password-recovery records. The baseline uses the field names selected or written by `src/` and `supabase/functions/`; review it against the actual target project before applying it where pre-existing tables may already have a different shape.
+
+The client RPC contracts are defined in `20261129000000_application_rpcs.sql`:
+
+| RPC | Client arguments | Result | Authorization |
+| --- | --- | --- | --- |
+| `create_catalog_order` | `p_service_center_id uuid`, `p_items jsonb` (`[{item_id,quantity}]`) | order UUID | Authenticated customer; current prices/stock are read and locked server-side |
+| `transition_catalog_order` | `p_order_id uuid`, `p_to_status text` | order UUID | Owning center for accept/reject/fulfill; customer for pending cancellation |
+| `search_nearby_centers` | latitude/longitude, radius km, optional service type, open-now flag, query | rows with center fields and `distance_km` | Authenticated; only approved centers |
+| `create_service_request` | request type, urgency, description, coordinates, optional address/vehicle/schedule/center | request UUID | Authenticated customer; vehicle ownership checked |
+| `submit_request_offer` | request UUID, price, optional message/ETA, currency | offer UUID | Owner of an approved online center; request availability/radius checked |
+| `accept_request_offer` | offer UUID | request UUID | Request's customer |
+| `decline_service_request` | request UUID | declined-offer UUID | Owner of an approved center |
+| `cancel_service_request` | request UUID | request UUID | Request's customer; pending/offered only |
+| `transition_service_request` | request UUID, `in_progress` or `completed` | request UUID | Assigned approved center; valid sequential transition only |
+
+`search_nearby_centers.open_now` currently reflects the application's `service_centers.is_online` availability field: the checked-in schema stores business hours only as free-form `hours_text`, so it cannot derive clock-time opening hours reliably. Request discovery uses the owner's `user_preferences.alert_radius_km` (25 km when unset). These are deliberate data-contract boundaries, not claims that free-form opening-hour text is parsed.
+
+All these functions revoke execution from `PUBLIC` and `anon` and grant `authenticated`; each function performs its own caller and ownership checks. `service_role` remains server-side only. OTP cleanup is provided by `cleanup_password_recovery_records()` and is not scheduled by a migration. Recommended operation: invoke it every 15 minutes from a trusted scheduler using `service_role` credentials, never from browser code; the function removes expired or consumed recovery rows and old rate-limit reservations.
 
 ## Verification
 
-Run repository checks (`pnpm typecheck`, `pnpm lint`, and `pnpm build`) and inspect `supabase migration list`/the project's migration history after applying changes. Exercise RLS with owner, unrelated authenticated user, admin, anon, and service-role test identities. Storage checks must verify the bucket is private and that signed URLs expire as expected.
+Run repository checks (`pnpm typecheck`, `pnpm lint`, and `pnpm build`) and inspect the project's migration history after applying changes. Exercise RLS with owner, unrelated authenticated user, admin, anon, and service-role test identities. Storage checks must verify the bucket is private and that signed URLs expire as expected.
 
-The Supabase database was unavailable during this change, so migrations have not been applied or validated against a live schema. In particular, the full baseline schema and existing order/request RPC definitions must be recovered and committed before claiming a fresh-project migration chain is complete.
+The Supabase database was unavailable for this change, so the new baseline and RPC migrations have not been applied or validated against a live schema. Treat the baseline as an application-derived starting point until compared to the intended project's actual schema; validate the migration chain, PostGIS availability/schema, constraints, policies, trigger behavior, and RPC calls in a disposable Supabase project before promotion.
 
 ## Application secrets
 
