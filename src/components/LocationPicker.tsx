@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -12,6 +12,7 @@ import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import { MapPin } from "lucide-react";
 import { mapTileAttribution, mapTileUrl } from "../lib/map-config";
+import { useLanguage } from "../context/language-context";
 
 const customIcon = new L.Icon({
   iconUrl: markerIcon,
@@ -38,6 +39,8 @@ function ClickHandler({ onChange }: { onChange: (coords: { lat: number; lng: num
 }
 
 export function LocationPicker({ value, onChange }: LocationPickerProps) {
+  const { t } = useLanguage();
+  const [tilesFailed, setTilesFailed] = useState(false);
   const center: [number, number] = value ? [value.lat, value.lng] : [30.0444, 31.2357];
 
   useEffect(() => {
@@ -57,13 +60,14 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
 
   return (
     <div className="relative rounded-xl overflow-hidden border border-white/10 h-56 w-full">
+      {tilesFailed && <div role="status" className="absolute bottom-3 start-3 z-[1000] max-w-xs rounded-lg bg-slate-950/90 px-3 py-2 text-xs text-amber-100">{t("map.tilesUnavailable")}</div>}
       <MapContainer
         center={center}
         zoom={13}
         scrollWheelZoom={false}
         style={{ width: "100%", height: "100%", background: "#090A0F" }}
       >
-        <TileLayer attribution={mapTileAttribution} url={mapTileUrl} />
+        <TileLayer attribution={mapTileAttribution} url={mapTileUrl} eventHandlers={{ tileerror: () => setTilesFailed(true), tileload: () => setTilesFailed(false) }} />
         <ClickHandler onChange={onChange} />
         {value && <Marker position={[value.lat, value.lng]} icon={customIcon} />}
       </MapContainer>

@@ -43,16 +43,12 @@ export interface RegisterData {
   fuelType?: string;
   emergencyContactName?: string;
   emergencyContactPhone?: string;
-  carLicenseFile?: File | null;
-  personalIdFile?: File | null;
   businessName?: string;
   serviceType?: string;
   phoneNumbers?: string | string[];
   emergencyLine?: string;
   location?: string;
   coordinates?: { lat: number; lng: number } | null;
-  commercialRegisterFile?: File | null;
-  taxIdFile?: File | null;
   workingHours?: string;
   paymentMethods?: string[];
   socialFacebook?: string;

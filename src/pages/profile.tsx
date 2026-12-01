@@ -4,7 +4,6 @@ import { useLanguage } from "../context/language-context";
 import { UserProfileForm } from "../components/profile/UserProfileForm";
 import { fetchProfileSnapshot, savePreferences as savePreferencesToDatabase } from "../services/profile-service";
 import { supabase } from "../integrations/supabase/client";
-import { mockMechanics, Mechanic } from "../lib/mock-data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -13,9 +12,8 @@ import { Textarea } from "../components/ui/textarea";
 import { Switch } from "../components/ui/switch";
 import { Badge } from "../components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
-import { Save, Users, Plus, Pencil, Trash2, ShieldCheck } from "lucide-react";
+import { Save, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export function ProfilePage() {
@@ -47,15 +45,10 @@ function VendorProfile() {
     phone: String(user?.phoneNumbers || ""),
     about: user?.description || "",
   });
-  const [mechanics, setMechanics] = useState<Mechanic[]>(mockMechanics);
   const [radius, setRadius] = useState("25");
   const [notifications, setNotifications] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [editMechanic, setEditMechanic] = useState<Mechanic | null>(null);
-  const [addOpen, setAddOpen] = useState(false);
-  const [newMechanic, setNewMechanic] = useState({ name: "", specialization: "", phone: "", email: "" });
 
   useEffect(() => {
     if (!user) return;
@@ -123,43 +116,6 @@ function VendorProfile() {
     }
   };
 
-  const handleAddMechanic = () => {
-    if (!newMechanic.name || !newMechanic.phone) {
-      toast.error(t("common.nameAndPhone"));
-      return;
-    }
-    const mechanic: Mechanic = {
-      id: `MEC-${String(mechanics.length + 1).padStart(3, "0")}`,
-      ...newMechanic,
-      active: true,
-    };
-    setMechanics([...mechanics, mechanic]);
-    setNewMechanic({ name: "", specialization: "", phone: "", email: "" });
-    setAddOpen(false);
-    toast.success(t("common.memberAdded"));
-  };
-
-  const handleEditMechanic = (mechanic: Mechanic) => {
-    setEditMechanic(mechanic);
-    setEditOpen(true);
-  };
-
-  const handleUpdateMechanic = () => {
-    if (!editMechanic) return;
-    setMechanics(mechanics.map((m) => (m.id === editMechanic.id ? editMechanic : m)));
-    setEditOpen(false);
-    setEditMechanic(null);
-    toast.success(t("common.memberUpdated"));
-  };
-
-  const handleDeleteMechanic = (id: string) => {
-    setMechanics(mechanics.filter((m) => m.id !== id));
-    toast.success(t("common.memberRemoved"));
-  };
-
-  const handleToggleMechanic = (id: string) => {
-    setMechanics(mechanics.map((m) => (m.id === id ? { ...m, active: !m.active } : m)));
-  };
 
   return (
     <div className="space-y-6">
@@ -171,7 +127,6 @@ function VendorProfile() {
       <Tabs defaultValue="business" className="space-y-4">
         <TabsList>
           <TabsTrigger value="business">{t("profile.businessInfo")}</TabsTrigger>
-          <TabsTrigger value="team">{t("common.team")}</TabsTrigger>
           <TabsTrigger value="settings">{t("common.settings")}</TabsTrigger>
         </TabsList>
 
@@ -264,49 +219,6 @@ function VendorProfile() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="team" className="space-y-4">
-          <Card className="glass-card">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>{t("profile.teamMembers")}</CardTitle>
-                <CardDescription>{t("profile.teamSubtitle")}</CardDescription>
-              </div>
-              <Button
-                onClick={() => setAddOpen(true)}
-                className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
-              >
-                <Plus className="h-4 w-4 me-2" />
-                {t("common.addMember")}
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {mechanics.map((mechanic) => (
-                  <div key={mechanic.id} className="flex items-center justify-between rounded-lg border border-border p-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary">
-                        <Users className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-foreground">{mechanic.name}</p>
-                        <p className="text-xs text-muted-foreground">{mechanic.specialization}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Switch checked={mechanic.active} onCheckedChange={() => handleToggleMechanic(mechanic.id)} />
-                      <Button variant="outline" size="icon" onClick={() => handleEditMechanic(mechanic)} aria-label={t("common.edit")}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="icon" onClick={() => handleDeleteMechanic(mechanic.id)} aria-label={t("common.delete")}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
         <TabsContent value="settings" className="space-y-4">
           <Card className="glass-card">
@@ -374,71 +286,6 @@ function VendorProfile() {
         </TabsContent>
       </Tabs>
 
-      {/* Add Mechanic Dialog */}
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("common.addMemberTitle")}</DialogTitle>
-            <DialogDescription>{t("common.addMemberDesc")}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>{t("common.fullName")}</Label>
-              <Input value={newMechanic.name} onChange={(e) => setNewMechanic({ ...newMechanic, name: e.target.value })} placeholder="Ahmed Hassan" />
-            </div>
-            <div className="space-y-2">
-              <Label>{t("common.specialization")}</Label>
-              <Input value={newMechanic.specialization} onChange={(e) => setNewMechanic({ ...newMechanic, specialization: e.target.value })} placeholder="Engine Repair" />
-            </div>
-            <div className="space-y-2">
-              <Label>{t("common.phone")}</Label>
-              <Input value={newMechanic.phone} onChange={(e) => setNewMechanic({ ...newMechanic, phone: e.target.value })} placeholder="+20 100 123 4567" />
-            </div>
-            <div className="space-y-2">
-              <Label>{t("common.email")}</Label>
-              <Input value={newMechanic.email} onChange={(e) => setNewMechanic({ ...newMechanic, email: e.target.value })} placeholder="email@example.com" />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>{t("common.cancel")}</Button>
-            <Button onClick={handleAddMechanic} className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white">{t("common.addMember")}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Mechanic Dialog */}
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("common.editMemberTitle")}</DialogTitle>
-            <DialogDescription>{t("common.editMemberDesc")}</DialogDescription>
-          </DialogHeader>
-          {editMechanic && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label>{t("common.fullName")}</Label>
-                <Input value={editMechanic.name} onChange={(e) => setEditMechanic({ ...editMechanic, name: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>{t("common.specialization")}</Label>
-                <Input value={editMechanic.specialization} onChange={(e) => setEditMechanic({ ...editMechanic, specialization: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>{t("common.phone")}</Label>
-                <Input value={editMechanic.phone} onChange={(e) => setEditMechanic({ ...editMechanic, phone: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>{t("common.email")}</Label>
-                <Input value={editMechanic.email} onChange={(e) => setEditMechanic({ ...editMechanic, email: e.target.value })} />
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>{t("common.cancel")}</Button>
-            <Button onClick={handleUpdateMechanic} className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white">{t("common.saveChanges")}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

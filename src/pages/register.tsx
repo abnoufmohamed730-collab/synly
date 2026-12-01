@@ -97,8 +97,6 @@ export function RegisterPage() {
   const [phoneNumbers, setPhoneNumbers] = useState("");
   const [emergencyLine, setEmergencyLine] = useState("");
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
-  const [commercialRegisterFile, setCommercialRegisterFile] = useState<File | null>(null);
-  const [taxIdFile, setTaxIdFile] = useState<File | null>(null);
   const [workingHours, setWorkingHours] = useState("");
   const [paymentMethodsSelected, setPaymentMethodsSelected] = useState<string[]>([]);
   const [socialFacebook, setSocialFacebook] = useState("");
@@ -132,16 +130,12 @@ export function RegisterPage() {
         if (!fuelType) newErrors.fuelType = t("register.errorRequired");
         if (!emergencyName.trim()) newErrors.emergencyName = t("register.errorRequired");
         if (!normalizeE164(emergencyPhone)) newErrors.emergencyPhone = t("register.errorPhone");
-        if (!carLicenseFile) newErrors.carLicenseFile = t("register.errorFile");
-        if (!personalIdFile) newErrors.personalIdFile = t("register.errorFile");
       } else {
         if (!businessName.trim()) newErrors.businessName = t("register.errorRequired");
         if (!serviceType) newErrors.serviceType = t("register.errorRequired");
         if (!normalizeE164(phoneNumbers.split(/[;,]/)[0] ?? "")) newErrors.phoneNumbers = t("register.errorPhone");
         if (!normalizeE164(emergencyLine)) newErrors.emergencyLine = t("register.errorPhone");
         if (!coordinates) newErrors.coordinates = t("register.errorRequired");
-        if (!commercialRegisterFile) newErrors.commercialRegisterFile = t("register.errorFile");
-        if (!taxIdFile) newErrors.taxIdFile = t("register.errorFile");
         if (!workingHours.trim()) newErrors.workingHours = t("register.errorRequired");
         if (paymentMethodsSelected.length === 0) newErrors.paymentMethods = t("register.errorRequired");
       }
@@ -183,27 +177,22 @@ export function RegisterPage() {
         fuelType,
         emergencyContactName: emergencyName,
         emergencyContactPhone: emergencyPhone,
-        carLicenseFile,
-        personalIdFile,
         businessName,
         serviceType,
         phoneNumbers,
         emergencyLine,
         location: coordinates ? `${coordinates.lat.toFixed(4)}, ${coordinates.lng.toFixed(4)}` : "",
         coordinates,
-        commercialRegisterFile,
-        taxIdFile,
         workingHours,
         paymentMethods: paymentMethodsSelected,
         socialFacebook,
         socialWhatsApp,
         socialInstagram,
       });
-      localStorage.setItem("synly-verification-intent", JSON.stringify(role === "vendor" ? ["commercial_register", "tax_id"] : ["car_license", "national_id"]));
       setRequiresEmailConfirmation(result.requiresEmailConfirmation);
       setSuccess(true);
       setTimeout(() => {
-        navigate(result.requiresEmailConfirmation ? "/login" : role === "vendor" ? "/dashboard" : "/user");
+        navigate(result.requiresEmailConfirmation ? "/login" : role === "vendor" ? "/dashboard/verification" : "/user");
       }, 2500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");

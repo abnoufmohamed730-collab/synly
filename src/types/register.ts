@@ -20,8 +20,6 @@ export interface RegisterFormData {
   fuelType: string;
   emergencyName: string;
   emergencyPhone: string;
-  carLicenseFile: File | null;
-  personalIdFile: File | null;
 
   // Vendor fields
   businessName: string;
@@ -29,8 +27,6 @@ export interface RegisterFormData {
   phoneNumbers: string;
   emergencyLine: string;
   coordinates: Coordinates | null;
-  commercialRegisterFile: File | null;
-  taxIdFile: File | null;
   workingHours: string;
   paymentMethodsSelected: string[];
   socialFacebook: string;
@@ -50,15 +46,11 @@ export const initialRegisterFormData: RegisterFormData = {
   fuelType: "",
   emergencyName: "",
   emergencyPhone: "",
-  carLicenseFile: null,
-  personalIdFile: null,
   businessName: "",
   serviceType: "",
   phoneNumbers: "",
   emergencyLine: "",
   coordinates: null,
-  commercialRegisterFile: null,
-  taxIdFile: null,
   workingHours: "",
   paymentMethodsSelected: [],
   socialFacebook: "",

@@ -20,7 +20,7 @@ export function AuthCallbackPage() {
       if (!session) return;
       void supabase.from("profiles").select("role").eq("user_id", session.user.id).single().then(({ data }) => {
         if (!active || !data) return;
-        const destination = data.role === "admin" ? "/admin/verification" : data.role === "vendor" ? "/dashboard" : "/user";
+        const destination = data.role === "admin" ? "/admin/verification" : data.role === "vendor" ? "/dashboard/verification" : "/user";
         navigate(destination, { replace: true });
       });
     });
