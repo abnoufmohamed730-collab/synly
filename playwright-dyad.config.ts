@@ -16,7 +16,7 @@ export default defineConfig({
     trace: process.env.DYAD_PREVIEW_CDP_ENDPOINT ? "off" : "retain-on-failure",
   },
   webServer: previewMode ? undefined : {
-    command: "pnpm dev -- --host 127.0.0.1 --port 4173",
+    command: "pnpm exec vite --host 127.0.0.1 --port 4173",
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

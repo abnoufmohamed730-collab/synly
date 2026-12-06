@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.reset-password]
 verify_jwt = false
+
+[functions.cleanup-verification-docs]
+verify_jwt = false
