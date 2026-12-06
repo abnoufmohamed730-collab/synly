@@ -4,7 +4,7 @@ import { Download, ShieldAlert, Trash2 } from "lucide-react";
 import { useAuth } from "../../context/auth-context";
 import { useLanguage } from "../../context/language-context";
 import { supabase } from "../../integrations/supabase/client";
-import { exportAccountData, getLatestDeletionRequest, type AccountDeletionRequest } from "../../services/account-data-service";
+import { exportAccountData, getLatestDeletionRequest, requestAccountDeletion, type AccountDeletionRequest } from "../../services/account-data-service";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
