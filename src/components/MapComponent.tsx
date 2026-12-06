@@ -171,7 +171,7 @@ function LocationMarker({
     const id = navigator.geolocation.watchPosition(
       (coords) => {
         const { latitude, longitude, accuracy, heading, speed } = coords.coords;
-        const next: LivePosition = { lat: latitude, lng: longitude, accuracy, heading, speed };
+        const next: LivePosition = { lat: latitude, lng: longitude, accuracy, heading: heading ?? undefined, speed: speed ?? undefined };
         setPosition(next);
         onUserLocationRef.current?.({ lat: latitude, lng: longitude });
         setStatus("active");
@@ -217,7 +217,7 @@ function LocationMarker({
     navigator.geolocation.getCurrentPosition(
       (coords) => {
         const { latitude, longitude, accuracy, heading, speed } = coords.coords;
-        const next: LivePosition = { lat: latitude, lng: longitude, accuracy, heading, speed };
+        const next: LivePosition = { lat: latitude, lng: longitude, accuracy, heading: heading ?? undefined, speed: speed ?? undefined };
         setPosition(next);
         setStatus("active");
         setPermissionState("granted");
