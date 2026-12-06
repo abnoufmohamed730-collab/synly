@@ -55,7 +55,36 @@ serve(async (request) => {
   const admin = createAdminClient();
 
   try {
-    // 1. Remove private verification documents owned by this user before the
+    // 0. A service center with active orders blocks full deletion: those orders
+    //    belong to other customers and cannot be removed. Hold for review.
+    const { data: ownedCenters, error: centersError } = await admin
+      .from("service_centers")
+      .select("id")
+      .eq("owner_id", user.id);
+    if (centersError) throw centersError;
+
+    if (ownedCenters && ownedCenters.length > 0) {
+      const { data: blocked, error: blockedError } = await admin
+        .from("orders")
+        .select("id")
+        .in("service_center_id", ownedCenters.map((c) => c.id))
+        .limit(1)
+        .maybeSingle();
+      if (blockedError) throw blockedError;
+      if (blocked) {
+        return jsonResponse({ ok: true, status: "needs_review" }, request, 202);
+      }
+    }
+
+    // 1. Delete the user's customer orders first. orders.customer_id has NO
+    //    ON DELETE CASCADE, so the auth user cannot be deleted while they exist
+    //    (order_items cascade automatically). Service requests cascade too.
+    const { error: ordersError } = await admin.from("orders").delete().eq("customer_id", user.id);
+    if (ordersError) throw ordersError;
+    const { error: requestsError } = await admin.from("service_requests").delete().eq("customer_id", user.id);
+    if (requestsError) throw requestsError;
+
+    // 2. Remove private verification documents owned by this user before the
     //    auth user is gone (Storage objects are not cascaded by FK).
     const { data: docs, error: docsError } = await admin
       .from("verification_documents")
@@ -79,16 +108,16 @@ serve(async (request) => {
       }
     }
 
-    // 2. Delete the auth user. ON DELETE CASCADE removes all related rows.
+    // 3. Delete the auth user. ON DELETE CASCADE removes all related rows.
     const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteError) {
       console.error("[delete-account] Could not delete auth user", { message: deleteError.message });
       return jsonResponse({ error: "Account deletion failed. Please try again." }, request, 500);
     }
+
+    return jsonResponse({ ok: true, status: "completed" }, request, 200);
   } catch (error) {
     console.error("[delete-account] Unexpected failure", { message: (error as Error).message });
     return jsonResponse({ error: "Account deletion failed. Please try again." }, request, 500);
   }
-
-  return jsonResponse({ ok: true }, request, 200);
 });
