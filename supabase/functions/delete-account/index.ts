@@ -67,7 +67,7 @@ serve(async (request) => {
       const { data: blocked, error: blockedError } = await admin
         .from("orders")
         .select("id")
-        .in("service_center_id", ownedCenters.map((c) => c.id))
+        .in("service_center_id", ownedCenters.map((c: { id: string }) => c.id))
         .limit(1)
         .maybeSingle();
       if (blockedError) throw blockedError;
