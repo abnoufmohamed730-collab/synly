@@ -67,7 +67,9 @@ export function AccountDataPanel() {
       // delete-account Edge Function. No user_id is sent from the client.
       const { error } = await supabase.functions.invoke("delete-account");
       if (error) throw error;
-      await supabase.auth.signOut();
+      // Best-effort local sign-out; navigation must still happen if the token
+      // is already invalid because the server deleted the auth user.
+      try { await supabase.auth.signOut(); } catch { /* session already invalidated */ }
       toast.success(t("profile.deleteRequestSuccess"));
       navigate("/login", { replace: true });
     } catch {
