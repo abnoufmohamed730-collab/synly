@@ -39,7 +39,7 @@ export async function exportAccountData() {
   const userId = user.id;
 
   const [profile, preferences, vehicles, emergencyContacts, requests, customerOrders, supportRequests, verificationDocuments, notifications, center, deletionRequests] = await Promise.all([
-    readOr(supabase.from("profiles").select("user_id,role,display_name,phone_e164,locale,created_at,updated_at").eq("user_id", userId).maybeSingle(), null, "profiles"),
+    readOr(supabase.from("profiles").select("user_id,role,display_name,phone_e164,locale,created_at,updated_at").eq("user_id", userId).maybeSingle(), null as Row | null, "profiles"),
     readOr(supabase.from("user_preferences").select("alert_radius_km,notifications_enabled").eq("user_id", userId).maybeSingle(), null, "user_preferences"),
     readOr(supabase.from("vehicles").select("id,make,model,year,plate_number,transmission,fuel_type,created_at,updated_at").eq("owner_id", userId).order("created_at"), [] as Row[], "vehicles"),
     readOr(supabase.from("emergency_contacts").select("id,name,phone_e164,created_at").eq("owner_id", userId).order("created_at"), [] as Row[], "emergency_contacts"),
@@ -48,7 +48,7 @@ export async function exportAccountData() {
     readOr(supabase.from("support_requests").select("id,category,subject,message,status,created_at").eq("user_id", userId).order("created_at", { ascending: false }), [] as Row[], "support_requests"),
     readOr(supabase.from("verification_documents").select("id,doc_type,storage_path,status,notes,created_at,reviewed_at").eq("user_id", userId).order("created_at", { ascending: false }), [] as Row[], "verification_documents"),
     readOr(supabase.from("notifications").select("id,event_type,title,message,entity_type,entity_id,read_at,created_at").eq("user_id", userId).order("created_at", { ascending: false }), [] as Row[], "notifications"),
-    readOr(supabase.from("service_centers").select("id,name,description,service_type,phone_e164,emergency_phone_e164,latitude,longitude,address,is_online,verification_status,created_at,updated_at").eq("owner_id", userId).maybeSingle(), null, "service_centers"),
+    readOr(supabase.from("service_centers").select("id,name,description,service_type,phone_e164,emergency_phone_e164,latitude,longitude,address,is_online,verification_status,created_at,updated_at").eq("owner_id", userId).maybeSingle(), null as Row | null, "service_centers"),
     readOr(supabase.from("account_deletion_requests").select("id,status,created_at,completed_at").eq("user_id", userId).order("created_at", { ascending: false }), [] as Row[], "account_deletion_requests"),
   ]);
 
