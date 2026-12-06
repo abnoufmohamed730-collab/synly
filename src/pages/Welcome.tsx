@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Wrench, ArrowRight, ShieldCheck, Zap, Car, Sun, Moon } from "lucide-react";
 import { useLanguage } from "../context/language-context";
 import { useTheme } from "next-themes";
@@ -92,6 +92,11 @@ export function WelcomePage() {
           <span className="text-sm font-medium text-foreground">{t("welcome.feature3")}</span>
         </div>
       </footer>
+      <nav aria-label={t("legal.nav.ariaLabel")} className="relative z-10 mx-auto mt-7 flex w-full max-w-4xl flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-slate-400">
+        <Link to="/privacy" className="transition hover:text-white">{t("legal.nav.privacy")}</Link>
+        <Link to="/terms" className="transition hover:text-white">{t("legal.nav.terms")}</Link>
+        <Link to="/support" className="transition hover:text-white">{t("legal.nav.support")}</Link>
+      </nav>
     </div>
   );
 }

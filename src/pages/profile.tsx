@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/auth-context";
 import { useLanguage } from "../context/language-context";
 import { UserProfileForm } from "../components/profile/UserProfileForm";
+import { AccountDataPanel } from "../components/profile/AccountDataPanel";
 import { fetchProfileSnapshot, savePreferences as savePreferencesToDatabase } from "../services/profile-service";
 import { supabase } from "../integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
@@ -285,6 +286,7 @@ function VendorProfile() {
           </Card>
         </TabsContent>
       </Tabs>
+      <AccountDataPanel />
 
     </div>
   );

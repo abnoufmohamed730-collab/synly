@@ -4,6 +4,7 @@ import { useLanguage } from "../../context/language-context";
 import { supabase } from "../../integrations/supabase/client";
 import { normalizeE164 } from "../../lib/phone";
 import { fetchProfileSnapshot, savePreferences, saveVehicleAndContact } from "../../services/profile-service";
+import { AccountDataPanel } from "./AccountDataPanel";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -162,6 +163,7 @@ export function UserProfileForm() {
               </CardContent>
             </Card>
           </div>
+          <AccountDataPanel />
         </>
       )}
     </div>

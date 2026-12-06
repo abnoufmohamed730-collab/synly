@@ -32,6 +32,9 @@ const VendorVerificationPage = lazy(() => import("./pages/vendor-verification").
 const AdminVerificationReviewPage = lazy(() => import("./pages/admin-verification-review").then((module) => ({ default: module.AdminVerificationReviewPage })));
 const CustomerOrdersPage = lazy(() => import("./pages/orders").then((module) => ({ default: module.CustomerOrdersPage })));
 const VendorOrdersPage = lazy(() => import("./pages/orders").then((module) => ({ default: module.VendorOrdersPage })));
+const PrivacyPage = lazy(() => import("./pages/privacy").then((module) => ({ default: module.PrivacyPage })));
+const TermsPage = lazy(() => import("./pages/terms").then((module) => ({ default: module.TermsPage })));
+const SupportPage = lazy(() => import("./pages/support").then((module) => ({ default: module.SupportPage })));
 
 export default function App() {
   return (
@@ -47,6 +50,9 @@ export default function App() {
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                   <Route path="/register" element={<RegisterPage />} />
                   <Route path="/auth/callback" element={<AuthCallbackPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/support" element={<SupportPage />} />
                   <Route element={<ProtectedRoute allowedRoles={["user", "vendor"]} requiredMode="user" />}>
                     <Route element={<PageTransition />}>
                       <Route path="/user">

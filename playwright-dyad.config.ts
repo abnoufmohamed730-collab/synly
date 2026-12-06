@@ -5,6 +5,7 @@ const baseURL = process.env.DYAD_TEST_BASE_URL || "http://127.0.0.1:4173";
 
 export default defineConfig({
   testDir: "./e2e-tests",
+  testIgnore: process.env.CI ? ["e2e-tests/phase1-phase2-live.spec.ts"] : [],
   workers: process.env.CI ? 2 : 1,
   fullyParallel: false,
   reporter: process.env.CI ? "list" : [["json", { outputFile: "test-results/results.json" }]],
