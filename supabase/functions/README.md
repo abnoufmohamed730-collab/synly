@@ -73,6 +73,14 @@ The `verification-docs` bucket is private, limits files to 5 MiB and JPEG/PNG/PD
 
 `list_orphan_verification_document_paths()` returns only bucket object paths older than 24 hours without a matching `verification_documents.storage_path` row. It is executable only by `service_role`. The `cleanup-verification-docs` Edge Function calls that SQL helper and removes the objects through the Storage API (do not delete rows directly from `storage.objects`). Invoke the function periodically from a trusted server-side scheduler, for example hourly, with the service-role key as its bearer token; never call it from browser code. No schedule is installed automatically.
 
+## Account deletion (`delete-account` Edge Function)
+
+`POST /functions/v1/delete-account` permanently deletes the authenticated account. It is registered in `supabase/config.toml` with `verify_jwt = true`, and the function additionally re-verifies the caller via `supabase.auth.getUser()` — identity comes **only** from the JWT; the request body is never trusted for identity (no `user_id` parameter, no IDOR).
+
+Order of operations (service-role only, server-side): list the caller's `verification_documents.storage_path` values, remove those objects from the private `verification-docs` bucket via the Storage API, then delete the auth user. `ON DELETE CASCADE` removes `profiles`, `vehicles`, `emergency_contacts`, `service_requests`, `orders`/`order_items`, verification rows, support requests, and deletion-request rows. The client (`AccountDataPanel`) calls it with no body, then signs out and redirects to `/login`. It is invoked directly by the user (not by a scheduler); no cron is required.
+
+Related migration: `20261204000000_account_support_and_deletion.sql` creates `support_requests` (owner-only RLS, used by `/support` and export) and `account_deletion_requests` (owner-only RLS, one pending request per user, used by export and the profile status view). Export (`account-data-service.ts`) no longer aborts when an optional verification file is unavailable — it returns `fileDataUrl: null` with `storageError` so the JSON export is always produced.
+
 ## Verification
 
 Run repository checks (`pnpm typecheck`, `pnpm lint`, and `pnpm build`) and inspect the project's migration history after applying changes. Exercise RLS with owner, unrelated authenticated user, admin, anon, and service-role test identities. Storage checks must verify the bucket is private and that signed URLs expire as expected.

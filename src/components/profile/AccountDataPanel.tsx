@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Download, ShieldAlert, Trash2 } from "lucide-react";
 import { useAuth } from "../../context/auth-context";
 import { useLanguage } from "../../context/language-context";
-import { exportAccountData, getLatestDeletionRequest, requestAccountDeletion, type AccountDeletionRequest } from "../../services/account-data-service";
+import { supabase } from "../../integrations/supabase/client";
+import { exportAccountData, getLatestDeletionRequest, type AccountDeletionRequest } from "../../services/account-data-service";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
@@ -14,6 +15,7 @@ import { toast } from "sonner";
 export function AccountDataPanel() {
   const { user } = useAuth();
   const { t, lang } = useLanguage();
+  const navigate = useNavigate();
   const [exporting, setExporting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [request, setRequest] = useState<AccountDeletionRequest | null>(null);
@@ -61,11 +63,13 @@ export function AccountDataPanel() {
     if (confirmation !== t("profile.deleteConfirmKeyword")) return;
     setSubmitting(true);
     try {
-      const result = await requestAccountDeletion(user.id);
-      setRequest(result);
-      setDialogOpen(false);
-      setConfirmation("");
+      // Identity is resolved server-side from the caller's JWT inside the
+      // delete-account Edge Function. No user_id is sent from the client.
+      const { error } = await supabase.functions.invoke("delete-account");
+      if (error) throw error;
+      await supabase.auth.signOut();
       toast.success(t("profile.deleteRequestSuccess"));
+      navigate("/login", { replace: true });
     } catch {
       toast.error(t("profile.deleteRequestFailed"));
     } finally {

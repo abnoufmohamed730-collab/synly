@@ -9,3 +9,9 @@ verify_jwt = false
 
 [functions.cleanup-verification-docs]
 verify_jwt = false
+
+[functions.delete-account]
+# Deletion must only run for a valid end-user JWT. The function additionally
+# re-verifies the caller with auth.getUser() and never accepts an identity
+# from the request body (no IDOR).
+verify_jwt = true

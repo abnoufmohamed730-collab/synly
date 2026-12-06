@@ -26,16 +26,21 @@ export async function exportAccountData(userId: string) {
 
   const documentsWithFiles = await Promise.all(verificationDocuments.map(async (document) => {
     const path = document.storage_path;
-    if (typeof path !== "string") return { ...document, fileDataUrl: null };
-    const { data: file, error } = await supabase.storage.from("verification-docs").download(path);
-    if (error || !file) throw new Error(error?.message ?? "A verification document could not be downloaded.");
-    const fileDataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("A verification document could not be read."));
-      reader.onerror = () => reject(new Error("A verification document could not be read."));
-      reader.readAsDataURL(file);
-    });
-    return { ...document, fileDataUrl };
+    if (typeof path !== "string") return { ...document, fileDataUrl: null, storageError: "missing_path" as const };
+    try {
+      const { data: file, error } = await supabase.storage.from("verification-docs").download(path);
+      if (error || !file) throw new Error(error?.message ?? "A verification document could not be downloaded.");
+      const fileDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("A verification document could not be read."));
+        reader.onerror = () => reject(new Error("A verification document could not be read."));
+        reader.readAsDataURL(file);
+      });
+      return { ...document, fileDataUrl, storageError: null as string | null };
+    } catch {
+      // Never fail the whole export because one optional file is unavailable.
+      return { ...document, fileDataUrl: null, storageError: "unavailable" as const };
+    }
   }));
 
   const centerId = typeof center?.id === "string" ? center.id : null;
