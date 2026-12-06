@@ -26,7 +26,7 @@ export function AccountDataPanel() {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    getLatestDeletionRequest(user.id).then((latest) => {
+    getLatestDeletionRequest().then((latest) => {
       if (active) setRequest(latest);
     }).catch(() => {
       if (active) toast.error(t("profile.accountDataLoadFailed"));
@@ -41,7 +41,7 @@ export function AccountDataPanel() {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const data = await exportAccountData(user.id);
+      const data = await exportAccountData();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -63,10 +63,23 @@ export function AccountDataPanel() {
     if (confirmation !== t("profile.deleteConfirmKeyword")) return;
     setSubmitting(true);
     try {
-      // Identity is resolved server-side from the caller's JWT inside the
-      // delete-account Edge Function. No user_id is sent from the client.
-      const { error } = await supabase.functions.invoke("delete-account");
+      // Register an explicit, idempotent deletion request for the audit/status
+      // trail. Identity is resolved server-side from the caller's JWT inside the
+      // delete-account Edge Function; no user_id is sent from the client.
+      try {
+        await requestAccountDeletion();
+      } catch {
+        // Best-effort: the Edge Function still verifies the JWT and deletes.
+      }
+      const { data, error } = await supabase.functions.invoke("delete-account");
       if (error) throw error;
+      const payload = data as { ok?: boolean; status?: "completed" | "needs_review" } | null;
+      if (payload?.status === "needs_review") {
+        const latest = await getLatestDeletionRequest();
+        if (latest) setRequest(latest);
+        toast.info(t("profile.deleteStatus.pending"));
+        return;
+      }
       // Best-effort local sign-out; navigation must still happen if the token
       // is already invalid because the server deleted the auth user.
       try { await supabase.auth.signOut(); } catch { /* session already invalidated */ }
@@ -105,7 +118,7 @@ export function AccountDataPanel() {
             <p className="mt-3 text-sm text-slate-300" role="status">
               {loadingRequest ? t("profile.deleteStatus.loading") : t(deletionStatusKey)}
             </p>
-            <Button variant="destructive" onClick={() => setDialogOpen(true)} disabled={loadingRequest || submitting || request?.status === "pending" || request?.status === "processing"} className="mt-4 rounded-xl">
+            <Button variant="destructive" onClick={() => setDialogOpen(true)} disabled={loadingRequest || submitting || request?.status === "completed"} className="mt-4 rounded-xl">
               <Trash2 className="me-2 h-4 w-4" />{request?.status === "pending" ? t("profile.deletePendingAction") : t("profile.deleteAction")}
             </Button>
           </section>

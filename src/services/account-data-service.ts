@@ -40,7 +40,7 @@ export async function exportAccountData() {
 
   const [profile, preferences, vehicles, emergencyContacts, requests, customerOrders, supportRequests, verificationDocuments, notifications, center, deletionRequests] = await Promise.all([
     readOr(supabase.from("profiles").select("user_id,role,display_name,phone_e164,locale,created_at,updated_at").eq("user_id", userId).maybeSingle(), null as Row | null, "profiles"),
-    readOr(supabase.from("user_preferences").select("alert_radius_km,notifications_enabled").eq("user_id", userId).maybeSingle(), null, "user_preferences"),
+    readOr(supabase.from("user_preferences").select("alert_radius_km,notifications_enabled").eq("user_id", userId).maybeSingle(), null as Row | null, "user_preferences"),
     readOr(supabase.from("vehicles").select("id,make,model,year,plate_number,transmission,fuel_type,created_at,updated_at").eq("owner_id", userId).order("created_at"), [] as Row[], "vehicles"),
     readOr(supabase.from("emergency_contacts").select("id,name,phone_e164,created_at").eq("owner_id", userId).order("created_at"), [] as Row[], "emergency_contacts"),
     readOr(supabase.from("service_requests").select("id,request_type,urgency,status,description,latitude,longitude,address,scheduled_at,assigned_center_id,created_at,updated_at").eq("customer_id", userId).order("created_at", { ascending: false }), [] as Row[], "service_requests"),
