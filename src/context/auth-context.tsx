@@ -93,20 +93,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [hydrateUser]);
 
+  const googleStartingRef = useRef(false);
+
   const signInWithGoogle = useCallback(async () => {
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-        queryParams: { prompt: "select_account" },
-        // Return the authorization URL so the login page can show a loading
-        // state before the browser leaves for Google.
-        skipBrowserRedirect: true,
-      },
-    });
-    if (error) throw error;
-    if (!data?.url) throw new Error("Google sign-in is not available.");
-    window.location.assign(data.url);
+    if (googleStartingRef.current) return;
+    googleStartingRef.current = true;
+
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          queryParams: { prompt: "select_account" },
+          // Return the authorization URL so the login page can show a loading
+          // state before the browser leaves for Google.
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) throw error;
+      if (!data?.url) throw new Error("Google sign-in is not available.");
+      window.location.assign(data.url);
+    } finally {
+      googleStartingRef.current = false;
+    }
   }, []);
 
   const register = useCallback(async (data: RegisterData) => {

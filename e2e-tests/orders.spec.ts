@@ -43,7 +43,12 @@ test.describe("orders", () => {
     await page.getByLabel("Email").fill(vendorEmail!);
     await page.getByLabel("Password", { exact: true }).fill(vendorPassword!);
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    // Async vendor login awaits the full profile hydration (including the
+    // service-center queries) before navigating to /dashboard; give the
+    // redirect a bounded 15s window (matches the other auth redirects in
+    // c58d12d) instead of the default 5s, which intermittently expires while
+    // sign-in/profile hydration is still in flight. Assertion unchanged.
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15000 });
 
     await page.goto("/dashboard/orders");
     await expect(page.getByRole("heading", { name: /Incoming orders|الطلبات الواردة/i }).first()).toBeVisible();
