@@ -69,7 +69,11 @@ for (const a of accounts) {
       id = data.user.id;
       created = true;
     } else {
-      await admin.auth.admin.updateUserById(id, { data: { role: a.role } });
+      await admin.auth.admin.updateUserById(id, {
+        password: a.password,
+        email_confirm: true,
+        data: { role: a.role },
+      });
     }
     // Trigger normally creates the profile with the role; upsert makes it idempotent.
     const { error: profErr } = await admin.from("profiles").upsert(
