@@ -1,10 +1,29 @@
 -- Normalize OTP tables and persist atomic rate-limit reservations even for unknown numbers.
 ALTER TABLE public.password_reset_otps ADD COLUMN IF NOT EXISTS phone_e164 text;
 ALTER TABLE public.password_reset_tokens ADD COLUMN IF NOT EXISTS phone_e164 text;
-ALTER TABLE public.password_reset_otps ALTER COLUMN phone DROP NOT NULL;
-ALTER TABLE public.password_reset_tokens ALTER COLUMN phone DROP NOT NULL;
-UPDATE public.password_reset_otps SET phone_e164 = phone WHERE phone_e164 IS NULL;
-UPDATE public.password_reset_tokens SET phone_e164 = phone WHERE phone_e164 IS NULL;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'password_reset_otps' AND column_name = 'phone'
+  ) THEN
+    ALTER TABLE public.password_reset_otps ALTER COLUMN phone DROP NOT NULL;
+    UPDATE public.password_reset_otps
+      SET phone_e164 = COALESCE(phone_e164, phone)
+      WHERE phone_e164 IS NULL AND phone IS NOT NULL;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'password_reset_tokens' AND column_name = 'phone'
+  ) THEN
+    ALTER TABLE public.password_reset_tokens ALTER COLUMN phone DROP NOT NULL;
+    UPDATE public.password_reset_tokens
+      SET phone_e164 = COALESCE(phone_e164, phone)
+      WHERE phone_e164 IS NULL AND phone IS NOT NULL;
+  END IF;
+END $$;
+
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='password_reset_otps_phone_e164_check' AND conrelid='public.password_reset_otps'::regclass) THEN
     ALTER TABLE public.password_reset_otps ADD CONSTRAINT password_reset_otps_phone_e164_check CHECK (phone_e164 IS NULL OR phone_e164 ~ '^\+[1-9][0-9]{7,14}$');

@@ -28,6 +28,8 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS public.transition_catalog_order(uuid, text);
+
 CREATE OR REPLACE FUNCTION public.transition_catalog_order(p_order_id uuid, p_to_status text)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE v_order public.orders%ROWTYPE; v_user uuid := auth.uid(); v_vendor boolean;
@@ -128,6 +130,8 @@ BEGIN
   RETURN v_request.id;
 END;
 $$;
+
+DROP FUNCTION IF EXISTS public.decline_service_request(uuid);
 
 CREATE OR REPLACE FUNCTION public.decline_service_request(p_request_id uuid)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
