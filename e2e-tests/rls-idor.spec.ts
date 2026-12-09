@@ -121,7 +121,11 @@ test.describe("RLS / IDOR (real cross-user)", () => {
       // 3) A real vehicle owned by the second user (pure-RLS DELETE + forged owner_id target).
       const { data: veh, error: vehErr } = await admin
         .from("vehicles")
-        .insert({ owner_id: secondUserId, plate_number: `${marker}-veh-own` })
+        .insert({
+          owner_id: secondUserId,
+          plate_number: `${marker}-veh-own`,
+          model: "Test Vehicle",
+        })
         .select("id")
         .single();
       expect(vehErr, `insert vehicle failed: ${vehErr?.message}`).toBeNull();
@@ -221,7 +225,11 @@ test.describe("RLS / IDOR (real cross-user)", () => {
       // c2) Primary cannot INSERT a forged vehicle carrying the second user's owner_id (RLS WITH CHECK).
       const forgedVeh = await request.post(`${url}/rest/v1/vehicles`, {
         headers: primaryHeaders,
-        data: { owner_id: secondUserId, plate_number: `${marker}-forged` },
+        data: {
+          owner_id: secondUserId,
+          plate_number: `${marker}-forged`,
+          model: "Test Vehicle",
+        },
       });
       expect(forgedVeh.ok(), "RLS should reject forged vehicle insert (owner_id)").toBe(false);
       const forgedVehCount = await admin.from("vehicles").select("id").eq("plate_number", `${marker}-forged`);

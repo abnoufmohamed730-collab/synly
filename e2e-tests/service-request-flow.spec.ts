@@ -22,6 +22,10 @@ test("create and cancel a service request", async ({ page }) => {
   await expect(page.getByText("Your service request was sent.")).toBeVisible();
   const requestCard = page.locator("div.glass-card").filter({ hasText: "Playwright test: roadside battery service" });
   await expect(requestCard).toBeVisible();
+  // The app requires confirmation before cancelling; accept the native dialog.
+  page.on("dialog", async (dialog) => {
+    if (dialog.type() === "confirm") await dialog.accept();
+  });
   await requestCard.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("Request cancelled.")).toBeVisible();
   await expect(requestCard.getByText("cancelled")).toBeVisible();
