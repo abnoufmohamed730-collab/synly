@@ -19,6 +19,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - name: Unit tests (Vitest)
+        run: pnpm test:unit
       - run: pnpm build
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -159,6 +161,9 @@ jobs:
           DYAD_TEST_VENDOR_PASSWORD: ${{ secrets.E2E_TEST_VENDOR_PASSWORD }}
           DYAD_TEST_ADMIN_EMAIL: ${{ secrets.E2E_TEST_ADMIN_EMAIL }}
           DYAD_TEST_ADMIN_PASSWORD: ${{ secrets.E2E_TEST_ADMIN_PASSWORD }}
+          # Service_role for the test project, so rls-idor.spec.ts can run real
+          # cross-user IDOR assertions instead of skipping when it is configured.
+          E2E_SERVICE_ROLE_KEY: ${{ secrets.E2E_SERVICE_ROLE_KEY }}
           VITE_MAP_TILE_URL: ${{ vars.VITE_MAP_TILE_URL }}
       - name: Upload Playwright report on failure
         if: failure()
