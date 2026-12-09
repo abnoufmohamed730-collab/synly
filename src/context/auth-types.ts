@@ -64,6 +64,7 @@ export interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
+  signInWithGoogle: () => Promise<void>;
   register: (data: RegisterData) => Promise<{ requiresEmailConfirmation: boolean }>;
   logout: () => Promise<void>;
   switchMode: (newMode: AppMode) => Promise<void>;

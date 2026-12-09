@@ -16,6 +16,8 @@ import {
   Zap,
   Eye,
   EyeOff,
+  Chrome,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -24,9 +26,10 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const { login, isAuthenticated, user, role, logout } = useAuth();
+  const { login, signInWithGoogle, isAuthenticated, user, role, logout } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,6 +51,17 @@ export function LoginPage() {
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogle();
+    } catch {
+      setError(t("login.googleError"));
+      setGoogleLoading(false);
     }
   };
 
