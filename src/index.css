@@ -99,17 +99,19 @@
   .bg-gradient-cta {
     @apply bg-gradient-to-r from-orange-500 to-amber-500;
   }
+  /* Glass: lighter shadows + slightly more opaque surfaces so elevation reads on Light
+     without muddy black; still glassy/translucent in Dark. Class names preserved for E2E. */
   .glass-card {
-    @apply bg-card/60 backdrop-blur-xl border border-border shadow-xl shadow-black/20;
+    @apply bg-card/75 backdrop-blur-xl border border-border shadow-lg shadow-black/5;
   }
   .glass-sheet {
-    @apply bg-card/70 backdrop-blur-2xl border border-border shadow-2xl shadow-black/40;
+    @apply bg-card/85 backdrop-blur-2xl border border-border shadow-xl shadow-black/10;
   }
   .glass-btn {
-    @apply flex items-center justify-center rounded-xl border border-border bg-card/50 backdrop-blur-xl text-foreground transition-colors hover:bg-accent hover:text-accent-foreground;
+    @apply flex items-center justify-center rounded-xl border border-border bg-card/70 backdrop-blur-xl text-foreground transition-colors hover:bg-accent hover:text-accent-foreground;
   }
   .glass-input {
-    @apply rounded-xl border border-border bg-card/50 backdrop-blur-xl text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring/40;
+    @apply rounded-xl border border-border bg-card/70 backdrop-blur-xl text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring/40;
   }
   .ambient-glow {
     @apply pointer-events-none absolute rounded-full blur-3xl;
@@ -283,4 +285,21 @@
 }
 .animate-slide-in-right {
   animation: slide-in-right 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+/* Accessibility: visible focus for keyboard users + honor reduced-motion */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
