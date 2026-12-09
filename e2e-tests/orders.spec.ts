@@ -22,10 +22,18 @@ test.describe("orders", () => {
 
     await page.goto("/user/orders");
     await expect(page.getByRole("heading", { name: /My orders|طلباتي/i }).first()).toBeVisible();
-    // Either an empty state or order cards with status/items.
-    const hasOrderCard = await page.locator("div.glass-card").filter({ hasText: /EGP|price|قيمة/ }).count();
-    const hasEmptyState = await page.getByText(/No orders yet|لا توجد طلبات/i).count();
-    expect(hasOrderCard + hasEmptyState).toBeGreaterThan(0);
+    // Either an empty state or order cards with status/items. Wait for the
+    // async list/empty state instead of asserting before it renders.
+    await expect
+      .poll(
+        async () => {
+          const hasOrderCard = await page.locator("div.glass-card").filter({ hasText: /EGP|price|قيمة/ }).count();
+          const hasEmptyState = await page.getByText(/No orders yet|لا توجد طلبات/i).count();
+          return hasOrderCard + hasEmptyState;
+        },
+        { timeout: 10_000 },
+      )
+      .toBeGreaterThan(0);
   });
 
   test("vendor can see customer name and phone for incoming orders", async ({ page }) => {
