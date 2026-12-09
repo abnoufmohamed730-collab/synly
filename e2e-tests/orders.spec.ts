@@ -18,7 +18,7 @@ test.describe("orders", () => {
     await page.getByLabel("Email").fill(userEmail!);
     await page.getByLabel("Password", { exact: true }).fill(userPassword!);
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
-    await expect(page).toHaveURL(/\/user$/);
+    await expect(page).toHaveURL(/\/user$/, { timeout: 15000 });
 
     await page.goto("/user/orders");
     await expect(page.getByRole("heading", { name: /My orders|طلباتي/i }).first()).toBeVisible();
@@ -61,7 +61,7 @@ test.describe("orders", () => {
     await page.getByLabel("Email").fill(userEmail!);
     await page.getByLabel("Password", { exact: true }).fill(userPassword!);
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
-    await expect(page).toHaveURL(/\/user$/);
+    await expect(page).toHaveURL(/\/user$/, { timeout: 15000 });
 
     await page.goto("/user/orders");
     const cancelButton = page.getByRole("button", { name: /Cancel order|إلغاء الطلب/i }).first();

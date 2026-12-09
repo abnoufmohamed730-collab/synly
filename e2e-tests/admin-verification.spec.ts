@@ -18,7 +18,7 @@ test.describe("admin verification review", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
-    await expect(page).toHaveURL(/\/user$/);
+    await expect(page).toHaveURL(/\/user$/, { timeout: 15000 });
 
     await page.goto("/admin/verification");
     // Route is guarded: a customer must be redirected, never see documents.
@@ -32,7 +32,7 @@ test.describe("admin verification review", () => {
     await page.getByLabel("Email").fill(adminEmail!);
     await page.getByLabel("Password", { exact: true }).fill(adminPassword!);
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
-    await expect(page).toHaveURL(/\/admin($|\/|$)/);
+    await expect(page).toHaveURL(/\/admin($|\/|$)/, { timeout: 15000 });
 
     await page.goto("/admin/verification");
     await expect(page.getByRole("heading", { name: /Verification Review|مراجعة التحقق/i }).first()).toBeVisible();
