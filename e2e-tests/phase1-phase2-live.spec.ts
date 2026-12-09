@@ -32,7 +32,7 @@ test("Phase 1 and Phase 2 live user/vendor flow with separate headed sessions", 
     await userPage.waitForTimeout(1000);
     await userPage.getByLabel("Password", { exact: true }).fill(currentFixture.customerPassword);
     await userPage.waitForTimeout(1000);
-    await userPage.getByRole("button", { name: "Sign In" }).click();
+    await userPage.getByRole("button", { name: "Sign In", exact: true }).click();
     await userPage.waitForTimeout(1000);
     await expect(userPage).toHaveURL(/\/user$/);
     await userPage.waitForTimeout(1200);
@@ -41,7 +41,7 @@ test("Phase 1 and Phase 2 live user/vendor flow with separate headed sessions", 
     await vendorPage.waitForTimeout(1000);
     await vendorPage.getByLabel("Password", { exact: true }).fill(currentFixture.vendorPassword);
     await vendorPage.waitForTimeout(1000);
-    await vendorPage.getByRole("button", { name: "Sign In" }).click();
+    await vendorPage.getByRole("button", { name: "Sign In", exact: true }).click();
     await vendorPage.waitForTimeout(1000);
     await expect(vendorPage).toHaveURL(/\/dashboard$/);
     await vendorPage.waitForTimeout(1200);

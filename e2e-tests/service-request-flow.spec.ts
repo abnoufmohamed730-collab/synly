@@ -9,7 +9,7 @@ test("create and cancel a service request", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email!);
   await page.getByLabel("Password", { exact: true }).fill(password!);
-  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await expect(page).toHaveURL(/\/user$/);
 
   await page.goto("/user/requests");

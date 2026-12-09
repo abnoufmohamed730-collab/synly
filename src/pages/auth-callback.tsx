@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../integrations/supabase/client";
 import { useLanguage } from "../context/language-context";
@@ -9,20 +10,47 @@ export function AuthCallbackPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const description = new URLSearchParams(window.location.search).get("error_description");
-    if (description) {
-      setError(description);
+    const params = new URLSearchParams(window.location.search);
+    const description = params.get("error_description");
+    const errorCode = params.get("error");
+    if (description || errorCode) {
+      setError(description ?? "Sign-in could not be completed.");
       return;
     }
 
     let active = true;
+    let redirected = false;
+
+    const redirectForSession = async (session: Session | null) => {
+      if (!session || !active || redirected) return;
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("user_id", session.user.id)
+        .single();
+
+      if (error) {
+        setError(error.message);
+        return;
+      }
+      if (!data) {
+        setError("Unable to load your profile.");
+        return;
+      }
+
+      redirected = true;
+      const destination = data.role === "admin" ? "/admin/verification" : data.role === "vendor" ? "/dashboard/verification" : "/user";
+      navigate(destination, { replace: true });
+    };
+
+    // Handle the session that Supabase exchanges from the OAuth/email code
+    // before the auth-state listener attaches.
+    void supabase.auth.getSession().then(({ data }) => {
+      void redirectForSession(data.session);
+    });
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) return;
-      void supabase.from("profiles").select("role").eq("user_id", session.user.id).single().then(({ data }) => {
-        if (!active || !data) return;
-        const destination = data.role === "admin" ? "/admin/verification" : data.role === "vendor" ? "/dashboard/verification" : "/user";
-        navigate(destination, { replace: true });
-      });
+      void redirectForSession(session);
     });
 
     return () => { active = false; subscription.unsubscribe(); };

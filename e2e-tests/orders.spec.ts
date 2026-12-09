@@ -17,7 +17,7 @@ test.describe("orders", () => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(userEmail!);
     await page.getByLabel("Password", { exact: true }).fill(userPassword!);
-    await page.getByRole("button", { name: "Sign In" }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL(/\/user$/);
 
     await page.goto("/user/orders");
@@ -42,7 +42,7 @@ test.describe("orders", () => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(vendorEmail!);
     await page.getByLabel("Password", { exact: true }).fill(vendorPassword!);
-    await page.getByRole("button", { name: "Sign In" }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
     await page.goto("/dashboard/orders");
@@ -60,7 +60,7 @@ test.describe("orders", () => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(userEmail!);
     await page.getByLabel("Password", { exact: true }).fill(userPassword!);
-    await page.getByRole("button", { name: "Sign In" }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL(/\/user$/);
 
     await page.goto("/user/orders");

@@ -221,12 +221,31 @@ export function LoginPage() {
                   <Button
                     type="submit"
                     className="w-full h-12 rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-blue-500/25 border border-white/10 interactive-scale"
-                    disabled={isLoading}
+                    disabled={isLoading || googleLoading}
                   >
                     {isLoading ? t("login.signingIn") : t("login.signIn")}
                     {!isLoading && <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />}
                   </Button>
                 </form>
+
+                <div className="pt-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-px flex-1 bg-white/10" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      {t("login.or")}
+                    </span>
+                    <div className="h-px flex-1 bg-white/10" />
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    disabled={isLoading || googleLoading}
+                    className="mt-4 h-12 w-full rounded-xl border border-white/15 bg-white text-slate-900 font-bold hover:bg-slate-100"
+                  >
+                    {googleLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Chrome className="h-5 w-5" />}
+                    {googleLoading ? t("login.googleSigningIn") : t("login.google")}
+                  </Button>
+                </div>
 
                 <div className="pt-3 border-t border-white/10 text-center">
                   <p className="text-sm text-slate-400">
