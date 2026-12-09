@@ -4,27 +4,40 @@
 
 @layer base {
   :root {
-    /* Light theme (default) */
-    --background: 0 0% 100%;
-    --foreground: 222 47% 4%;
-    --card: 0 0% 100%;
+    /* Light theme (default) — refined: clear surface hierarchy, contrast, no harsh pure white */
+    --background: 220 24% 97%;      /* subtle cool off-white page (not pure white) */
+    --foreground: 222 47% 4%;       /* crisp near-black text */
+    --card: 0 0% 100%;              /* elevated white cards / modals */
     --card-foreground: 222 47% 4%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 4%;
-    --primary: 217 91% 60%;
+    --primary: 221 83% 53%;         /* refined brand blue (better white-text contrast) */
     --primary-foreground: 0 0% 100%;
     --secondary: 210 40% 96%;
     --secondary-foreground: 222 47% 4%;
     --muted: 210 40% 96%;
-    --muted-foreground: 215 20% 45%;
+    --muted-foreground: 215 16% 40%; /* stronger secondary-text contrast */
     --accent: 210 40% 96%;
     --accent-foreground: 222 47% 4%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 50%;       /* deeper red: solid white-text contrast */
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 217 91% 60%;
+    --border: 220 13% 88%;          /* visible subtle border (was near-invisible 91%) */
+    --input: 220 13% 88%;
+    --ring: 221 83% 53%;
     --radius: 0.75rem;
+
+    /* Sidebar tokens — were ONLY in the orphaned globals.css; now defined in the live stylesheet
+       so bg-sidebar / text-sidebar / border-sidebar and var(--sidebar-*) resolve in BOTH themes. */
+    --sidebar-background: 220 24% 98%;
+    --sidebar-foreground: 220 20% 20%;
+    --sidebar-primary: 221 83% 53%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 222 47% 4%;
+    --sidebar-border: 220 13% 88%;
+    --sidebar-ring: 221 83% 53%;
+    --sidebar-width: 16rem;
+    --sidebar-width-icon: 3rem;
   }
 
   .dark {
@@ -48,6 +61,18 @@
     --border: 217 32% 20%;
     --input: 217 32% 20%;
     --ring: 217 91% 60%;
+
+    /* Sidebar tokens (dark) */
+    --sidebar-background: 222 47% 8%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 217 32% 17%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217 32% 20%;
+    --sidebar-ring: 217 91% 60%;
+    --sidebar-width: 16rem;
+    --sidebar-width-icon: 3rem;
   }
 
   * {
