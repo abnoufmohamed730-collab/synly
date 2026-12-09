@@ -21,7 +21,7 @@ test.describe("offer race", () => {
 
     const signIn = async (email: string, password: string) => {
       const res = await page.request.post(`${url}/auth/v1/token?grant_type=password`, {
-        headers: { "Content-Type": "application/json" },
+        headers: { apikey: anonKey, "Content-Type": "application/json" },
         data: { email, password },
       });
       expect(res.ok()).toBeTruthy();

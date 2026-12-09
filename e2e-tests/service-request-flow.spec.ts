@@ -14,13 +14,14 @@ test("create and cancel a service request", async ({ page }) => {
 
   await page.goto("/user/requests");
   await page.getByRole("button", { name: "New Request" }).click();
-  await page.getByLabel("Describe the issue").fill("Playwright test: roadside battery service");
+  const description = `Playwright test: roadside battery service ${Date.now()}`;
+  await page.getByLabel("Describe the issue").fill(description);
   await page.getByLabel("Latitude").fill("30.0444");
   await page.getByLabel("Longitude").fill("31.2357");
   await page.getByRole("button", { name: "Send request" }).click();
 
   await expect(page.getByText("Your service request was sent.")).toBeVisible();
-  const requestCard = page.locator("div.glass-card").filter({ hasText: "Playwright test: roadside battery service" });
+  const requestCard = page.locator("div.glass-card").filter({ hasText: description });
   await expect(requestCard).toBeVisible();
   // The app requires confirmation before cancelling; accept the native dialog.
   page.on("dialog", async (dialog) => {

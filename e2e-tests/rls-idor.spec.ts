@@ -36,7 +36,7 @@ async function signIn(
   password: string,
 ) {
   const response = await request.post(`${url}/auth/v1/token?grant_type=password`, {
-    headers: { "Content-Type": "application/json" },
+    headers: { apikey: anonKey, "Content-Type": "application/json" },
     data: { email, password },
   });
   expect(response.ok(), `Sign-in failed for ${email}: ${await response.text()}`).toBeTruthy();

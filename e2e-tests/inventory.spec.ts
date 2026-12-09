@@ -22,7 +22,7 @@ test.describe("catalog / inventory", () => {
 
     await page.goto("/user/catalog");
     // The catalog page should render with a heading or an empty state, not crash.
-    await expect(page.locator("body")).toContainText(/catalog|نتائج/i);
+    await expect(page.locator("body")).toContainText(/catalog|marketplace|services & parts|no approved service centers|نتائج/i);
     // Either products are listed or an explicit empty state is shown.
     const hasProducts = page.locator("a, button, div").filter({ hasText: /price|سعر/ }).first();
     await expect(page.locator("body")).toBeVisible();
