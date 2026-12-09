@@ -46,6 +46,104 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
+
+      # Prepares the isolated Supabase test DB before E2E (applies pending
+      # migrations + seeds E2E users, idempotent). Skips cleanly when the
+      # required secrets are not configured. New/optional secrets:
+      #   E2E_SERVICE_ROLE_KEY (service_role for the test project, to seed users)
+      #   E2E_DB_URL (direct Postgres connection string; preferred)
+      #   or SUPABASE_ACCESS_TOKEN + SUPABASE_DB_PASSWORD (for `supabase link` + `db push`)
+      # E2E_SUPABASE_URL must already be set (target project).
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+
+      - name: Prepare Supabase test database (migrations + seed E2E users)
+        env:
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SERVICE_ROLE_KEY: ${{ secrets.E2E_SERVICE_ROLE_KEY }}
+          E2E_DB_URL: ${{ secrets.E2E_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          E2E_TEST_USER_EMAIL: ${{ secrets.E2E_TEST_USER_EMAIL }}
+          E2E_TEST_USER_PASSWORD: ${{ secrets.E2E_TEST_USER_PASSWORD }}
+          E2E_TEST_VENDOR_EMAIL: ${{ secrets.E2E_TEST_VENDOR_EMAIL }}
+          E2E_TEST_VENDOR_PASSWORD: ${{ secrets.E2E_TEST_VENDOR_PASSWORD }}
+          E2E_TEST_ADMIN_EMAIL: ${{ secrets.E2E_TEST_ADMIN_EMAIL }}
+          E2E_TEST_ADMIN_PASSWORD: ${{ secrets.E2E_TEST_ADMIN_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          warn() { echo "::warning::$*"; }
+          die()  { echo "::error::$*"; exit 1; }
+          note() { echo "::notice::$*"; }
+
+          command -v supabase >/dev/null 2>&1 || die "Supabase CLI not found on PATH."
+
+          if [ -z "${E2E_SUPABASE_URL:-}" ]; then
+            warn "E2E_SUPABASE_URL is not set - skipping test DB prep (migrations + seed)."
+            exit 0
+          fi
+
+          DB_URL="${E2E_DB_URL:-}"
+          ACCESS_TOKEN="${SUPABASE_ACCESS_TOKEN:-}"
+          DB_PASSWORD="${SUPABASE_DB_PASSWORD:-}"
+          if [ -n "$DB_URL" ]; then
+            MIGRATIONS_READY=1
+          elif [ -n "$ACCESS_TOKEN" ] && [ -n "$DB_PASSWORD" ]; then
+            MIGRATIONS_READY=1
+          else
+            MIGRATIONS_READY=0
+          fi
+
+          SEED_READY=0
+          if [ -n "${E2E_SERVICE_ROLE_KEY:-}" ] && [ -n "${E2E_TEST_USER_EMAIL:-}" ] && [ -n "${E2E_TEST_USER_PASSWORD:-}" ]; then
+            SEED_READY=1
+          fi
+
+          if [ "$MIGRATIONS_READY" -eq 0 ] && [ "$SEED_READY" -eq 0 ]; then
+            warn "No DB connection method and no service_role/credentials configured - skipping test DB prep. E2E will run against the configured VITE_SUPABASE_URL."
+            exit 0
+          fi
+
+          if [ "$MIGRATIONS_READY" -eq 1 ]; then
+            note "Applying Supabase migrations to the test database..."
+            if [ -n "$DB_URL" ]; then
+              supabase db push --db-url "$DB_URL"
+            else
+              HOST="${E2E_SUPABASE_URL#*://}"
+              HOST="${HOST%%/*}"
+              PROJECT_REF="${HOST%%.*}"
+              [ -n "$PROJECT_REF" ] || die "Could not derive project ref from E2E_SUPABASE_URL ($E2E_SUPABASE_URL)."
+              supabase link --project-ref "$PROJECT_REF" --password "$DB_PASSWORD"
+              supabase db push
+            fi
+            note "Migrations applied."
+          else
+            warn "Skipping migrations (no E2E_DB_URL and no SUPABASE_ACCESS_TOKEN + SUPABASE_DB_PASSWORD)."
+          fi
+
+          if [ "$SEED_READY" -eq 1 ]; then
+            if [ "$MIGRATIONS_READY" -ne 1 ]; then
+              warn "Skipping seed: migrations were not applied (no DB connection method)."
+            else
+              note "Seeding E2E users (idempotent)..."
+              SUPABASE_URL="$E2E_SUPABASE_URL" \
+              SUPABASE_SERVICE_ROLE_KEY="$E2E_SERVICE_ROLE_KEY" \
+              E2E_TEST_USER_EMAIL="$E2E_TEST_USER_EMAIL" \
+              E2E_TEST_USER_PASSWORD="$E2E_TEST_USER_PASSWORD" \
+              E2E_TEST_VENDOR_EMAIL="${E2E_TEST_VENDOR_EMAIL:-}" \
+              E2E_TEST_VENDOR_PASSWORD="${E2E_TEST_VENDOR_PASSWORD:-}" \
+              E2E_TEST_ADMIN_EMAIL="${E2E_TEST_ADMIN_EMAIL:-}" \
+              E2E_TEST_ADMIN_PASSWORD="${E2E_TEST_ADMIN_PASSWORD:-}" \
+                node scripts/seed-e2e-users.mjs
+              note "E2E users ensured."
+            fi
+          else
+            warn "Skipping seed (E2E_SERVICE_ROLE_KEY and/or E2E_TEST_USER_EMAIL/PASSWORD not set)."
+          fi
+
+          note "Test DB preparation finished."
+
       - name: Run Playwright E2E
         run: pnpm exec playwright test --config playwright-dyad.config.ts
         env:
