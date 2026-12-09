@@ -40,3 +40,4 @@ test("save and reload user profile and vehicle details", async ({ page }) => {
   await expect(page.getByLabel("Emergency Contact")).toHaveValue("Test Contact");
   await expect(page.getByLabel("Emergency Phone")).toHaveValue(emergencyPhone);
 });
+
