@@ -16,9 +16,9 @@ test("save and reload user profile and vehicle details", async ({ page }) => {
   await expect(page.getByLabel("Full Name")).toBeVisible();
   const unique = Date.now().toString();
   const fullName = `Profile Test ${unique}`;
-  const phone = "+201****7890";
+  const phone = "+201001234567";
   const plate = `T${unique.slice(-6)}`;
-  const emergencyPhone = "+201****7891";
+  const emergencyPhone = "+201001234568";
 
   await page.getByLabel("Full Name").fill(fullName);
   await page.getByLabel("Phone", { exact: true }).fill(phone);
