@@ -92,6 +92,25 @@ test.describe("location permission persistence and map zoom", () => {
       )
       .toBe(callsAfterReload + 1);
     await expect.poll(mapZoom, { timeout: 30000 }).toBe(16);
+    // Let the refresh flight settle before simulating a pan.
+    await page.waitForTimeout(1500);
+
+    // Smart recenter: pan away, the button highlights, clicking flies back to
+    // the user at LOCATION_ZOOM (16) and clears the highlight.
+    const recenter = page.getByRole("button", { name: /My Location|موقعي/ });
+    await expect(recenter).toBeVisible();
+    const box = await map.boundingBox();
+    expect(box).not.toBeNull();
+    const startX = box!.x + box!.width / 2;
+    const startY = box!.y + box!.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + 320, startY + 160, { steps: 10 });
+    await page.mouse.up();
+    await expect(recenter).toHaveClass(/ring-2/, { timeout: 10000 });
+    await recenter.click();
+    await expect.poll(mapZoom, { timeout: 30000 }).toBe(16);
+    await expect(recenter).not.toHaveClass(/ring-2/, { timeout: 10000 });
 
     await context.close();
   });

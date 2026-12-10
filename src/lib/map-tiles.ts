@@ -8,10 +8,18 @@ const CARTO_ATTRIBUTION =
 /**
  * CartoDB Positron (light) / Dark Matter (dark) are deliberately quiet,
  * low-contrast basemaps so markers, routes and UI tokens stay the focus.
- * A custom VITE_MAP_TILE_URL still wins when a deployment provides one.
+ * A custom non-OSM VITE_MAP_TILE_URL wins when a deployment provides one.
+ * The public OSM endpoint is treated as the old default and falls back to the
+ * theme-aware Carto basemap below, which itself falls back to public OSM.
  */
 export function getThemeTiles(theme: MapTheme): { url: string; attribution: string } {
-  if (import.meta.env.VITE_MAP_TILE_URL) {
+  const configuredUrl = import.meta.env.VITE_MAP_TILE_URL;
+  // The public OSM endpoint is the old development default, not a theme-aware
+  // basemap. Treat it as the fallback and use Carto for the active theme; keep
+  // non-OSM custom providers for deployments that supply them.
+  const isPublicOsm = Boolean(configuredUrl?.includes("tile.openstreetmap.org"));
+
+  if (configuredUrl && !isPublicOsm) {
     return { url: mapTileUrl, attribution: mapTileAttribution };
   }
 
