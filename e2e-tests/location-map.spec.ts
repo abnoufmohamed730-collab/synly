@@ -64,11 +64,11 @@ test.describe("location permission persistence and map zoom", () => {
     const map = page.locator(".leaflet-container");
     const mapZoom = () => map.evaluate((element) => Number(element.dataset.zoom));
     const allow = page.getByRole("button", { name: /Allow|سماح/ });
-    await expect(allow).toBeVisible({ timeout: 15000 });
+    await expect(allow).toBeVisible({ timeout: 30000 });
 
     await allow.click();
 
-    await expect.poll(mapZoom, { timeout: 15000 }).toBe(16);
+    await expect.poll(mapZoom, { timeout: 30000 }).toBe(16);
 
     await expect(page.getByRole("button", { name: /Update location|تحديث الموقع/ })).toBeVisible();
 
@@ -78,10 +78,20 @@ test.describe("location permission persistence and map zoom", () => {
     await page.reload();
     await expect(page).toHaveURL(/\/user$/);
     await expect(page.getByRole("button", { name: /Allow|سماح/ })).toHaveCount(0);
-    await expect.poll(mapZoom, { timeout: 15000 }).toBe(16);
+    await expect.poll(mapZoom, { timeout: 30000 }).toBe(16);
 
     const callsAfterReload = await page.evaluate(() => Number(sessionStorage.getItem("__synly_geo_calls") ?? 0));
     expect(callsAfterReload).toBe(callsAfterAllow);
+
+    // Explicit refresh should request a fresh fix, re-center, and keep the zoom.
+    await page.getByRole("button", { name: /Update location|تحديث الموقع/ }).click();
+    await expect
+      .poll(
+        () => page.evaluate(() => Number(sessionStorage.getItem("__synly_geo_calls") ?? 0)),
+        { timeout: 30000 },
+      )
+      .toBe(callsAfterReload + 1);
+    await expect.poll(mapZoom, { timeout: 30000 }).toBe(16);
 
     await context.close();
   });

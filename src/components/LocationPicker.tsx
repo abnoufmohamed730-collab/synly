@@ -15,6 +15,7 @@ import { MapPin, Navigation } from "lucide-react";
 import { toast } from "sonner";
 import { mapTileAttribution, mapTileUrl } from "../lib/map-config";
 import { LOCATION_ZOOM } from "../lib/location";
+import { FLY_TO_DURATION, flyToLocation, MAP_MOTION_OPTIONS } from "../lib/map-motion";
 import { useGeolocation } from "../hooks/use-geolocation";
 import { useLanguage } from "../context/language-context";
 
@@ -51,7 +52,7 @@ function PickerFocus({ target, nonce }: { target: { lat: number; lng: number } |
     const key = `${target.lat.toFixed(6)},${target.lng.toFixed(6)}:${nonce}`;
     if (lastKey.current === key) return;
     lastKey.current = key;
-    map.flyTo([target.lat, target.lng], LOCATION_ZOOM, { animate: true, duration: 0.8 });
+    flyToLocation(map, target.lat, target.lng, LOCATION_ZOOM, FLY_TO_DURATION);
   }, [map, target, nonce]);
 
   return null;
@@ -89,9 +90,12 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
   return (
     <div className="relative rounded-xl overflow-hidden border border-white/10 h-56 w-full">
       {tilesFailed && <div role="status" className="absolute bottom-3 start-3 z-[1000] max-w-xs rounded-lg bg-slate-950/90 px-3 py-2 text-xs text-amber-100">{t("map.tilesUnavailable")}</div>}
+      {/* Wheel zoom is intentionally off so page scrolling isn't hijacked;
+      programmatic focus moves still use the smoothed flyTo below. */}
       <MapContainer
         center={center}
         zoom={13}
+        {...MAP_MOTION_OPTIONS}
         scrollWheelZoom={false}
         style={{ width: "100%", height: "100%", background: "#090A0F" }}
       >

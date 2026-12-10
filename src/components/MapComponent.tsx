@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { useLanguage } from "../context/language-context";
 import { mapTileAttribution, mapTileUrl } from "../lib/map-config";
 import { LOCATION_ZOOM } from "../lib/location";
+import { FLY_TO_DURATION, flyToLocation, MAP_MOTION_OPTIONS } from "../lib/map-motion";
 import { useGeolocation } from "../hooks/use-geolocation";
 import type { LocationRequestResult } from "../lib/location";
 import type { NearbyCenter } from "../services/request-service";
@@ -136,7 +137,9 @@ function LocationMarker({
   const onUserLocationRef = useRef(onUserLocation);
   const hasInteractedRef = useRef(false);
   const hasInitialFocusRef = useRef(false);
-  const suppressTrackingPanRef = useRef(false);
+  const lastFocusNonceRef = useRef(-1);
+  const focusAnimationRef = useRef(false);
+  const focusTimerRef = useRef<number | null>(null);
   const [focusNonce, setFocusNonce] = useState(0);
 
   useEffect(() => {
@@ -154,6 +157,11 @@ function LocationMarker({
   useEffect(() => {
     const handleDragStart = () => {
       hasInteractedRef.current = true;
+      focusAnimationRef.current = false;
+      if (focusTimerRef.current !== null) {
+        window.clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = null;
+      }
       setTracking(false);
       onMapDragStartRef.current?.();
     };
@@ -163,16 +171,26 @@ function LocationMarker({
     };
   }, [map, setTracking]);
 
-  // Expose the current zoom on the map container for E2E/automation checks.
+  // Expose the current zoom on the map container for E2E/automation checks, and
+  // clear the focus-flight guard once the map settles.
   useEffect(() => {
     const container = map.getContainer();
     const updateZoom = () => {
       container.dataset.zoom = String(map.getZoom());
     };
+    const handleMoveEnd = () => {
+      focusAnimationRef.current = false;
+      if (focusTimerRef.current !== null) {
+        window.clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = null;
+      }
+    };
     updateZoom();
     map.on("zoomend", updateZoom);
+    map.on("moveend", handleMoveEnd);
     return () => {
       map.off("zoomend", updateZoom);
+      map.off("moveend", handleMoveEnd);
     };
   }, [map]);
 
@@ -183,26 +201,38 @@ function LocationMarker({
 
   // Restore the persisted/granted location once on mount, and explicitly recenter
   // after Allow/Refresh. User pans/drags take precedence over the initial view.
+  // Only fly on the initial restore or a new explicit focus nonce; later position
+  // updates while tracking must pan (below) instead of restarting a flyTo per GPS fix.
   useEffect(() => {
     if (!hydrated || !position) return;
-    const shouldFocus = focusNonce > 0 || !hasInteractedRef.current;
-    if (!shouldFocus) return;
-    if (hasInitialFocusRef.current && focusNonce === 0) return;
+
+    const isInitialFocus = !hasInitialFocusRef.current && focusNonce === 0;
+    const isRequestedFocus = focusNonce !== lastFocusNonceRef.current;
+
+    if (!isInitialFocus && !isRequestedFocus) return;
+    if (isInitialFocus && hasInteractedRef.current) return;
+
     hasInitialFocusRef.current = true;
-    if (tracking) suppressTrackingPanRef.current = true;
-    map.flyTo([position.lat, position.lng], LOCATION_ZOOM, { animate: true, duration: 0.8 });
+    lastFocusNonceRef.current = focusNonce;
+
+    // Hold off live-follow pans until this flight settles so a watchPosition
+    // update can't cancel the flyTo mid-animation.
+    focusAnimationRef.current = true;
+    if (focusTimerRef.current !== null) window.clearTimeout(focusTimerRef.current);
+    focusTimerRef.current = window.setTimeout(() => {
+      focusAnimationRef.current = false;
+      focusTimerRef.current = null;
+    }, (FLY_TO_DURATION + 0.2) * 1000);
+
+    flyToLocation(map, position.lat, position.lng, LOCATION_ZOOM, FLY_TO_DURATION);
   }, [map, position, focusNonce, hydrated]);
 
   // While live follow is enabled, keep the map centered without forcing a zoom change.
-  // Skip the follow pan on the same commit as a post-grant flyTo so the zoom
-  // animation is not interrupted and reset to the previous zoom level.
+  // Skip while a programmatic focus flight is running so it can't be cancelled.
   useEffect(() => {
-    if (suppressTrackingPanRef.current) {
-      suppressTrackingPanRef.current = false;
-      return;
-    }
+    if (focusAnimationRef.current) return;
     if (!tracking || !position) return;
-    map.panTo([position.lat, position.lng], { animate: true });
+    map.panTo([position.lat, position.lng], { animate: true, duration: 0.3, easeLinearity: 0.25 });
   }, [map, tracking, position]);
 
   const handleSuccessfulRequest = useCallback((result: LocationRequestResult) => {
@@ -318,7 +348,7 @@ function LocationMarker({
             <RotateCw className="h-5 w-5" />
           </button>
           <button
-            onClick={() => position && map.flyTo([position.lat, position.lng], map.getZoom(), { animate: true })}
+            onClick={() => position && flyToLocation(map, position.lat, position.lng, map.getZoom(), FLY_TO_DURATION)}
             className="glass-btn h-10 w-10 rounded-xl shadow-lg text-blue-400 hover:bg-blue-500/10 transition-all interactive-scale"
             title={t("map.myLocation")}
             aria-label={t("map.myLocation")}
@@ -385,6 +415,8 @@ export function MapComponent({
       <MapContainer
         center={center}
         zoom={zoom}
+        {...MAP_MOTION_OPTIONS}
+        preferCanvas
         scrollWheelZoom={true}
         doubleClickZoom={true}
         touchZoom={true}
