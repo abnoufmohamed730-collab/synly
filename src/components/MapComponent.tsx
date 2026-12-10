@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -9,19 +9,15 @@ import {
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { Navigation, Radar, AlertCircle, Plus, Minus, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Navigation, Radar, AlertCircle, Plus, Minus, X, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "../context/language-context";
 import { mapTileAttribution, mapTileUrl } from "../lib/map-config";
+import { LOCATION_ZOOM } from "../lib/location";
+import { useGeolocation } from "../hooks/use-geolocation";
+import type { LocationRequestResult } from "../lib/location";
 import type { NearbyCenter } from "../services/request-service";
-
-interface LivePosition {
-  lat: number;
-  lng: number;
-  accuracy: number;
-  heading?: number;
-  speed?: number;
-}
 
 interface MapComponentProps {
   center?: [number, number];
@@ -74,7 +70,7 @@ function PermissionCard({
 
   return (
     <div
-      className="absolute end-4 top-1/2 -translate-y-1/2 z-[1000] w-80 max-w-[90vw] glass-sheet rounded-2xl p-4 shadow-2xl border border-white/10 animate-slide-in-right"
+      className="fixed end-4 top-1/2 -translate-y-1/2 z-[1000] w-80 max-w-[90vw] glass-sheet rounded-2xl p-4 shadow-2xl border border-white/10 animate-slide-in-right"
       role="dialog"
       aria-live="polite"
     >
@@ -123,16 +119,25 @@ function LocationMarker({
 }) {
   const map = useMap();
   const { t } = useLanguage();
-  const [position, setPosition] = useState<LivePosition | null>(null);
-  const [status, setStatus] = useState<"idle" | "locating" | "active" | "error">("idle");
-  const [liveFollow, setLiveFollow] = useState(false);
-  const [permissionState, setPermissionState] = useState<"idle" | "granted" | "denied" | "dismissed">("idle");
+  const {
+    hydrated,
+    position,
+    permission,
+    status,
+    tracking,
+    dismissed,
+    setTracking,
+    requestLocation,
+    dismissLocation,
+  } = useGeolocation();
 
-  const liveFollowRef = useRef(false);
   const onLocateRef = useRef(onLocate);
   const onMapDragStartRef = useRef(onMapDragStart);
   const onUserLocationRef = useRef(onUserLocation);
-  const watchIdRef = useRef<number | null>(null);
+  const hasInteractedRef = useRef(false);
+  const hasInitialFocusRef = useRef(false);
+  const suppressTrackingPanRef = useRef(false);
+  const [focusNonce, setFocusNonce] = useState(0);
 
   useEffect(() => {
     onLocateRef.current = onLocate;
@@ -147,142 +152,126 @@ function LocationMarker({
   }, [onUserLocation]);
 
   useEffect(() => {
-    liveFollowRef.current = liveFollow;
-  }, [liveFollow]);
-
-  useEffect(() => {
-    if (!("permissions" in navigator)) return;
-    let active = true;
-    void navigator.permissions.query({ name: "geolocation" }).then((permission) => {
-      if (active && permission.state === "denied") setPermissionState("denied");
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
-
-  // Keep continuous GPS tracking active only while live follow is enabled.
-  useEffect(() => {
-    if (permissionState !== "granted" || !liveFollow) return;
-    if (!("geolocation" in navigator)) {
-      setStatus("error");
-      setPermissionState("denied");
-      return;
-    }
-    setStatus("locating");
-    const id = navigator.geolocation.watchPosition(
-      (coords) => {
-        const { latitude, longitude, accuracy, heading, speed } = coords.coords;
-        const next: LivePosition = { lat: latitude, lng: longitude, accuracy, heading: heading ?? undefined, speed: speed ?? undefined };
-        setPosition(next);
-        onUserLocationRef.current?.({ lat: latitude, lng: longitude });
-        setStatus("active");
-        map.flyTo([latitude, longitude], map.getZoom(), { animate: true });
-      },
-      (error) => {
-        setStatus("error");
-        if (error.code === 1) setPermissionState("denied");
-        toast.error(t(error.code === 1 ? "map.gpsDenied" : error.code === 3 ? "map.locationTimeout" : "map.locationUnavailable"));
-      },
-      { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 },
-    );
-    watchIdRef.current = id;
-    return () => {
-      if (watchIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
-        watchIdRef.current = null;
-      }
-    };
-  }, [permissionState, liveFollow, map, t]);
-
-  // Pause live follow when the user manually drags the map
-  useEffect(() => {
     const handleDragStart = () => {
-      setLiveFollow(false);
-      liveFollowRef.current = false;
+      hasInteractedRef.current = true;
+      setTracking(false);
       onMapDragStartRef.current?.();
     };
     map.on("dragstart", handleDragStart);
     return () => {
       map.off("dragstart", handleDragStart);
     };
+  }, [map, setTracking]);
+
+  // Expose the current zoom on the map container for E2E/automation checks.
+  useEffect(() => {
+    const container = map.getContainer();
+    const updateZoom = () => {
+      container.dataset.zoom = String(map.getZoom());
+    };
+    updateZoom();
+    map.on("zoomend", updateZoom);
+    return () => {
+      map.off("zoomend", updateZoom);
+    };
   }, [map]);
 
-  const handleAllow = () => {
-    if (!("geolocation" in navigator)) {
-      setPermissionState("denied");
-      setStatus("error");
-      toast.error(t("map.gpsDenied"));
+  useEffect(() => {
+    if (!position) return;
+    onUserLocationRef.current?.({ lat: position.lat, lng: position.lng });
+  }, [position]);
+
+  // Restore the persisted/granted location once on mount, and explicitly recenter
+  // after Allow/Refresh. User pans/drags take precedence over the initial view.
+  useEffect(() => {
+    if (!hydrated || !position) return;
+    const shouldFocus = focusNonce > 0 || !hasInteractedRef.current;
+    if (!shouldFocus) return;
+    if (hasInitialFocusRef.current && focusNonce === 0) return;
+    hasInitialFocusRef.current = true;
+    if (tracking) suppressTrackingPanRef.current = true;
+    map.flyTo([position.lat, position.lng], LOCATION_ZOOM, { animate: true, duration: 0.8 });
+  }, [map, position, focusNonce, hydrated]);
+
+  // While live follow is enabled, keep the map centered without forcing a zoom change.
+  // Skip the follow pan on the same commit as a post-grant flyTo so the zoom
+  // animation is not interrupted and reset to the previous zoom level.
+  useEffect(() => {
+    if (suppressTrackingPanRef.current) {
+      suppressTrackingPanRef.current = false;
       return;
     }
-    setStatus("locating");
-    navigator.geolocation.getCurrentPosition(
-      (coords) => {
-        const { latitude, longitude, accuracy, heading, speed } = coords.coords;
-        const next: LivePosition = { lat: latitude, lng: longitude, accuracy, heading: heading ?? undefined, speed: speed ?? undefined };
-        setPosition(next);
-        setStatus("active");
-        setPermissionState("granted");
-        setLiveFollow(true);
-        liveFollowRef.current = true;
-        map.flyTo([latitude, longitude], map.getZoom(), { animate: true });
-        onUserLocationRef.current?.({ lat: latitude, lng: longitude });
-        onLocateRef.current?.();
-      },
-      (error) => {
-        if (error.code === 1) setPermissionState("denied");
-        setStatus("error");
-        toast.error(t(error.code === 1 ? "map.gpsDenied" : error.code === 3 ? "map.locationTimeout" : "map.locationUnavailable"));
-      },
-      { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
-    );
-  };
+    if (!tracking || !position) return;
+    map.panTo([position.lat, position.lng], { animate: true });
+  }, [map, tracking, position]);
 
-  const handleDismiss = () => {
-    setPermissionState("dismissed");
-  };
+  const handleSuccessfulRequest = useCallback((result: LocationRequestResult) => {
+    if (result.status !== "granted" || !result.position) return;
+    setTracking(true);
+    setFocusNonce((current) => current + 1);
+    onUserLocationRef.current?.({ lat: result.position.lat, lng: result.position.lng });
+    onLocateRef.current?.();
+  }, [setTracking]);
 
-  const handleRetry = () => {
-    setPermissionState("idle");
-    setStatus("idle");
-    handleAllow();
-  };
+  const handleAllow = useCallback(async () => {
+    const result = await requestLocation({ allowPrompt: true });
+    handleSuccessfulRequest(result);
+  }, [requestLocation, handleSuccessfulRequest]);
 
-  const toggleLiveFollow = () => {
-    const next = !liveFollow;
-    setLiveFollow(next);
-    liveFollowRef.current = next;
-    if (next && position) {
-      map.flyTo([position.lat, position.lng], map.getZoom(), { animate: true });
+  const handleRetry = useCallback(async () => {
+    const result = await requestLocation({ allowPrompt: true });
+    handleSuccessfulRequest(result);
+  }, [requestLocation, handleSuccessfulRequest]);
+
+  const handleRefresh = useCallback(async () => {
+    const result = await requestLocation({ allowPrompt: true });
+    if (result.status === "granted" && result.position) {
+      setFocusNonce((current) => current + 1);
+      onUserLocationRef.current?.({ lat: result.position.lat, lng: result.position.lng });
+      onLocateRef.current?.();
+    } else if (result.status === "denied") {
+      toast.error(t("map.gpsDenied"));
+    } else if (result.status === "unavailable" || result.status === "timeout") {
+      toast.error(t("map.locationUnavailable"));
     }
-  };
+  }, [requestLocation, t]);
+
+  const handleDismiss = useCallback(() => {
+    dismissLocation();
+  }, [dismissLocation]);
 
   const icon = useMemo(() => createLiveDotIcon(position?.heading), [position?.heading]);
 
   const statusContent =
-    status === "error"
-      ? t("map.gpsDenied")
-      : status === "locating"
-        ? t("map.locating")
-        : status === "active"
-          ? liveFollow
-            ? t("map.trackingActive")
-            : t("map.trackingPaused")
-          : null;
+    status === "loading"
+      ? t("map.locating")
+      : tracking
+        ? t("map.trackingActive")
+        : position
+          ? t("map.trackingPaused")
+          : status === "denied"
+            ? t("map.gpsDenied")
+            : status === "error"
+              ? t("map.locationUnavailable")
+              : null;
 
-  // Show permission card when idle (prompt) or denied
-  const showPermissionCard = permissionState === "idle" || permissionState === "denied";
+  const showPermissionCard = hydrated && !dismissed && (permission === "prompt" || permission === "denied" || permission === "unsupported");
+  const cardState = permission === "denied" ? "denied" : "prompt";
 
   return (
     <>
-      {/* Permission notification card (side/corner) */}
-      {showPermissionCard && (
-        <PermissionCard
-          state={permissionState === "idle" ? "prompt" : "denied"}
-          onAllow={handleAllow}
-          onDismiss={handleDismiss}
-          onRetry={handleRetry}
-          t={t}
-        />
-      )}
+      {/* Permission notification card (portaled above map/sidebar stacking) */}
+      {showPermissionCard &&
+        createPortal(
+          <PermissionCard
+            state={cardState}
+            onAllow={handleAllow}
+            onDismiss={handleDismiss}
+            onRetry={handleRetry}
+            t={t}
+          />,
+          document.body,
+        )}
 
       {/* Live location marker + accuracy circle */}
       {position && (
@@ -294,12 +283,12 @@ function LocationMarker({
       {position && (
         <Circle
           center={[position.lat, position.lng]}
-          radius={position.accuracy}
+          radius={position.accuracy ?? 0}
           pathOptions={{ color: "#3b82f6", fillColor: "#3b82f6", fillOpacity: 0.12 }}
         />
       )}
 
-      {/* Map controls: zoom in/out, recenter, live follow, status */}
+      {/* Map controls: zoom in/out, refresh, recenter, live follow, status */}
       <div className="absolute top-20 end-4 z-[1000] flex flex-col items-end gap-2">
         <div className="flex items-center gap-2">
           <button
@@ -319,6 +308,16 @@ function LocationMarker({
             <Plus className="h-5 w-5" />
           </button>
           <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={status === "loading"}
+            className="glass-btn h-10 w-10 rounded-xl shadow-lg text-white hover:bg-white/10 transition-all interactive-scale"
+            title={t("map.updateLocation")}
+            aria-label={t("map.updateLocation")}
+          >
+            <RotateCw className="h-5 w-5" />
+          </button>
+          <button
             onClick={() => position && map.flyTo([position.lat, position.lng], map.getZoom(), { animate: true })}
             className="glass-btn h-10 w-10 rounded-xl shadow-lg text-blue-400 hover:bg-blue-500/10 transition-all interactive-scale"
             title={t("map.myLocation")}
@@ -330,17 +329,17 @@ function LocationMarker({
 
         <button
           type="button"
-          onClick={toggleLiveFollow}
-          disabled={permissionState !== "granted"}
+          onClick={() => setTracking(!tracking)}
+          disabled={permission !== "granted"}
           className={`w-10 h-10 rounded-xl backdrop-blur-md border flex items-center justify-center shadow-lg transition-all interactive-scale ${
-            liveFollow
+            tracking
               ? "bg-blue-500/20 border-blue-500/40 text-blue-400"
-              : permissionState === "granted"
+              : permission === "granted"
                 ? "bg-slate-900/80 border-white/10 text-slate-400 hover:bg-slate-800"
                 : "bg-slate-900/50 border-white/5 text-slate-500 cursor-not-allowed"
           }`}
-          title={liveFollow ? t("map.liveFollowStop") : t("map.liveFollow")}
-          aria-label={liveFollow ? t("map.liveFollowStop") : t("map.liveFollow")}
+          title={tracking ? t("map.liveFollowStop") : t("map.liveFollow")}
+          aria-label={tracking ? t("map.liveFollowStop") : t("map.liveFollow")}
         >
           <Radar className="h-5 w-5" />
         </button>
@@ -348,16 +347,16 @@ function LocationMarker({
         {statusContent && (
           <div
             className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-xl ${
-              status === "error"
+              status === "error" || status === "denied"
                 ? "bg-red-500/10 border-red-500/30 text-red-400"
-                : status === "locating"
+                : status === "loading"
                   ? "bg-slate-900/80 border-white/10 text-slate-300"
-                  : liveFollow
+                  : tracking
                     ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
                     : "bg-slate-900/80 border-white/10 text-slate-300"
             }`}
           >
-            {status === "error" ? (
+            {(status === "error" || status === "denied") ? (
               <AlertCircle className="h-3 w-3" />
             ) : (
               <Radar className="h-3 w-3" />
