@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   MapContainer,
-  TileLayer,
   Marker,
   Circle,
   Popup,
@@ -10,15 +9,18 @@ import {
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { createPortal } from "react-dom";
+import { useTheme } from "next-themes";
 import { Navigation, Radar, AlertCircle, Plus, Minus, X, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "../context/language-context";
-import { mapTileAttribution, mapTileUrl } from "../lib/map-config";
 import { LOCATION_ZOOM } from "../lib/location";
 import { FLY_TO_DURATION, flyToLocation, MAP_MOTION_OPTIONS } from "../lib/map-motion";
 import { useGeolocation } from "../hooks/use-geolocation";
+import { MapTiles } from "./MapTiles";
 import type { LocationRequestResult } from "../lib/location";
 import type { NearbyCenter } from "../services/request-service";
+
+const RECENTER_DISTANCE_M = 250;
 
 interface MapComponentProps {
   center?: [number, number];
@@ -71,18 +73,18 @@ function PermissionCard({
 
   return (
     <div
-      className="fixed end-4 top-1/2 -translate-y-1/2 z-[1000] w-80 max-w-[90vw] glass-sheet rounded-2xl p-4 shadow-2xl border border-white/10 animate-slide-in-right"
+      className="fixed end-4 top-1/2 -translate-y-1/2 z-[1000] w-80 max-w-[90vw] glass-sheet rounded-2xl p-4 shadow-2xl border border-border animate-slide-in-right"
       role="dialog"
       aria-live="polite"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold text-white">{title}</h3>
-          <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">{desc}</p>
+          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">{desc}</p>
         </div>
         <button
           onClick={onDismiss}
-          className="flex-shrink-0 p-1 text-slate-400 hover:text-white transition-colors"
+          className="flex-shrink-0 p-1 text-muted-foreground hover:text-foreground transition-colors"
           aria-label={isPrompt ? t("map.permissionDismiss") : t("common.close")}
         >
           <X className="h-4 w-4" />
@@ -91,14 +93,14 @@ function PermissionCard({
       <div className="mt-4 flex items-center gap-2">
         <button
           onClick={isPrompt ? onAllow : onRetry}
-          className="flex-1 glass-btn py-2 px-3 bg-blue-500/20 border-blue-500/40 text-blue-400 hover:bg-blue-500/30 text-sm font-medium"
+          className="flex-1 rounded-xl border border-blue-500/40 bg-blue-500/15 px-3 py-2 text-sm font-medium text-blue-600 backdrop-blur-xl transition-colors hover:bg-blue-500/25 dark:text-blue-400"
         >
           {primaryLabel}
         </button>
         {isPrompt && (
           <button
             onClick={onDismiss}
-            className="flex-1 glass-btn py-2 px-3 border-white/10 text-slate-300 hover:bg-white/10 text-sm font-medium"
+            className="flex-1 rounded-xl border border-border bg-card/70 px-3 py-2 text-sm font-medium text-muted-foreground backdrop-blur-xl transition-colors hover:bg-accent"
           >
             {secondaryLabel}
           </button>
@@ -141,6 +143,8 @@ function LocationMarker({
   const focusAnimationRef = useRef(false);
   const focusTimerRef = useRef<number | null>(null);
   const [focusNonce, setFocusNonce] = useState(0);
+  const [needsRecenter, setNeedsRecenter] = useState(false);
+  const positionRef = useRef(position);
 
   useEffect(() => {
     onLocateRef.current = onLocate;
@@ -235,6 +239,43 @@ function LocationMarker({
     map.panTo([position.lat, position.lng], { animate: true, duration: 0.3, easeLinearity: 0.25 });
   }, [map, tracking, position]);
 
+  // Smart recenter state: only recompute on moveend/zoomend, never per move frame.
+  useEffect(() => {
+    positionRef.current = position;
+  }, [position]);
+
+  const updateRecenter = useCallback(() => {
+    const pos = positionRef.current;
+    if (!pos) {
+      setNeedsRecenter(false);
+      return;
+    }
+    setNeedsRecenter(map.distance(map.getCenter(), [pos.lat, pos.lng]) > RECENTER_DISTANCE_M);
+  }, [map]);
+
+  useEffect(() => {
+    map.on("moveend", updateRecenter);
+    map.on("zoomend", updateRecenter);
+    return () => {
+      map.off("moveend", updateRecenter);
+      map.off("zoomend", updateRecenter);
+    };
+  }, [map, updateRecenter]);
+
+  useEffect(() => {
+    if (!position) {
+      setNeedsRecenter(false);
+      return;
+    }
+    setNeedsRecenter(map.distance(map.getCenter(), [position.lat, position.lng]) > RECENTER_DISTANCE_M);
+  }, [map, position, hydrated]);
+
+  const handleRecenter = useCallback(() => {
+    if (!position) return;
+    // Reuse the focus-flight path so the focus guard and fly timing stay intact.
+    setFocusNonce((current) => current + 1);
+  }, [position, setFocusNonce]);
+
   const handleSuccessfulRequest = useCallback((result: LocationRequestResult) => {
     if (result.status !== "granted" || !result.position) return;
     setTracking(true);
@@ -318,83 +359,91 @@ function LocationMarker({
         />
       )}
 
-      {/* Map controls: zoom in/out, refresh, recenter, live follow, status */}
-      <div className="absolute top-20 end-4 z-[1000] flex flex-col items-end gap-2">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => map.zoomOut()}
-            className="glass-btn h-10 w-10 rounded-xl shadow-lg text-white hover:bg-white/10 transition-all interactive-scale"
-            title={t("common.zoomOut")}
-            aria-label={t("common.zoomOut")}
-          >
-            <Minus className="h-5 w-5" />
-          </button>
-          <button
-            onClick={() => map.zoomIn()}
-            className="glass-btn h-10 w-10 rounded-xl shadow-lg text-white hover:bg-white/10 transition-all interactive-scale"
-            title={t("common.zoomIn")}
-            aria-label={t("common.zoomIn")}
-          >
-            <Plus className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={status === "loading"}
-            className="glass-btn h-10 w-10 rounded-xl shadow-lg text-white hover:bg-white/10 transition-all interactive-scale"
-            title={t("map.updateLocation")}
-            aria-label={t("map.updateLocation")}
-          >
-            <RotateCw className="h-5 w-5" />
-          </button>
-          <button
-            onClick={() => position && flyToLocation(map, position.lat, position.lng, map.getZoom(), FLY_TO_DURATION)}
-            className="glass-btn h-10 w-10 rounded-xl shadow-lg text-blue-400 hover:bg-blue-500/10 transition-all interactive-scale"
-            title={t("map.myLocation")}
-            aria-label={t("map.myLocation")}
-          >
-            <Navigation className="h-5 w-5" />
-          </button>
-        </div>
+      {/* Map controls: floating glass cluster, smart recenter, live follow, status */}
+            <div className="absolute top-20 end-4 z-[1000] flex flex-col items-end gap-2">
+              <div className="flex items-center gap-0.5 rounded-2xl border border-border bg-card/80 p-1 shadow-xl backdrop-blur-xl">
+                <button
+                  onClick={() => map.zoomOut()}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent interactive-scale"
+                  title={t("common.zoomOut")}
+                  aria-label={t("common.zoomOut")}
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => map.zoomIn()}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent interactive-scale"
+                  title={t("common.zoomIn")}
+                  aria-label={t("common.zoomIn")}
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+                <div className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  disabled={status === "loading"}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 interactive-scale"
+                  title={t("map.updateLocation")}
+                  aria-label={t("map.updateLocation")}
+                >
+                  <RotateCw className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRecenter}
+                  disabled={!position}
+                  className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all disabled:cursor-not-allowed disabled:opacity-50 interactive-scale ${
+                    needsRecenter
+                      ? "bg-blue-500/15 text-blue-600 ring-2 ring-blue-500/40 dark:text-blue-400"
+                      : "text-foreground hover:bg-accent"
+                  }`}
+                  title={t("common.recenter")}
+                  aria-label={t("map.myLocation")}
+                >
+                  <Navigation className="h-4 w-4" />
+                  {needsRecenter && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-blue-500" />}
+                </button>
+              </div>
 
-        <button
-          type="button"
-          onClick={() => setTracking(!tracking)}
-          disabled={permission !== "granted"}
-          className={`w-10 h-10 rounded-xl backdrop-blur-md border flex items-center justify-center shadow-lg transition-all interactive-scale ${
-            tracking
-              ? "bg-blue-500/20 border-blue-500/40 text-blue-400"
-              : permission === "granted"
-                ? "bg-slate-900/80 border-white/10 text-slate-400 hover:bg-slate-800"
-                : "bg-slate-900/50 border-white/5 text-slate-500 cursor-not-allowed"
-          }`}
-          title={tracking ? t("map.liveFollowStop") : t("map.liveFollow")}
-          aria-label={tracking ? t("map.liveFollowStop") : t("map.liveFollow")}
-        >
-          <Radar className="h-5 w-5" />
-        </button>
+              <button
+                type="button"
+                onClick={() => setTracking(!tracking)}
+                disabled={permission !== "granted"}
+                className={`flex h-10 w-10 items-center justify-center rounded-full border shadow-lg backdrop-blur-md transition-all interactive-scale ${
+                  tracking
+                    ? "border-blue-500/40 bg-blue-500/15 text-blue-600 dark:text-blue-400"
+                    : permission === "granted"
+                      ? "border-border bg-card/80 text-foreground hover:bg-accent"
+                      : "border-border bg-card/50 text-muted-foreground cursor-not-allowed"
+                }`}
+                title={tracking ? t("map.liveFollowStop") : t("map.liveFollow")}
+                aria-label={tracking ? t("map.liveFollowStop") : t("map.liveFollow")}
+              >
+                <Radar className="h-4 w-4" />
+              </button>
 
-        {statusContent && (
-          <div
-            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-xl ${
-              status === "error" || status === "denied"
-                ? "bg-red-500/10 border-red-500/30 text-red-400"
-                : status === "loading"
-                  ? "bg-slate-900/80 border-white/10 text-slate-300"
-                  : tracking
-                    ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
-                    : "bg-slate-900/80 border-white/10 text-slate-300"
-            }`}
-          >
-            {(status === "error" || status === "denied") ? (
-              <AlertCircle className="h-3 w-3" />
-            ) : (
-              <Radar className="h-3 w-3" />
-            )}
-            <span>{statusContent}</span>
-          </div>
-        )}
-      </div>
+              {statusContent && (
+                <div
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-xl ${
+                    status === "error" || status === "denied"
+                      ? "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
+                      : status === "loading"
+                        ? "border-border bg-card/80 text-muted-foreground"
+                        : tracking
+                          ? "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                          : "border-border bg-card/80 text-muted-foreground"
+                  }`}
+                >
+                  {(status === "error" || status === "denied") ? (
+                    <AlertCircle className="h-3 w-3" />
+                  ) : (
+                    <Radar className="h-3 w-3" />
+                  )}
+                  <span>{statusContent}</span>
+                </div>
+              )}
+            </div>
     </>
   );
 }
