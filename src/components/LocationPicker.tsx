@@ -60,7 +60,7 @@ function PickerFocus({ target, nonce }: { target: { lat: number; lng: number } |
 
 export function LocationPicker({ value, onChange }: LocationPickerProps) {
   const { t } = useLanguage();
-  const [tilesFailed, setTilesFailed] = useState(false);
+  const { resolvedTheme } = useTheme();
   const { hydrated, position, requestLocation } = useGeolocation();
   const [focusNonce, setFocusNonce] = useState(0);
   const hasAutoFilledRef = useRef(false);
@@ -89,7 +89,6 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
 
   return (
     <div className="relative rounded-xl overflow-hidden border border-white/10 h-56 w-full">
-      {tilesFailed && <div role="status" className="absolute bottom-3 start-3 z-[1000] max-w-xs rounded-lg bg-slate-950/90 px-3 py-2 text-xs text-amber-100">{t("map.tilesUnavailable")}</div>}
       {/* Wheel zoom is intentionally off so page scrolling isn't hijacked;
       programmatic focus moves still use the smoothed flyTo below. */}
       <MapContainer
@@ -97,9 +96,9 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
         zoom={13}
         {...MAP_MOTION_OPTIONS}
         scrollWheelZoom={false}
-        style={{ width: "100%", height: "100%", background: "#090A0F" }}
+        style={{ width: "100%", height: "100%", background: resolvedTheme === "dark" ? "#090A0F" : "#f8fafc" }}
       >
-        <TileLayer attribution={mapTileAttribution} url={mapTileUrl} eventHandlers={{ tileerror: () => setTilesFailed(true), tileload: () => setTilesFailed(false) }} />
+        <MapTiles />
         <ClickHandler onChange={onChange} />
         <PickerFocus target={focusTarget} nonce={focusNonce} />
         {value && <Marker position={[value.lat, value.lng]} icon={customIcon} />}

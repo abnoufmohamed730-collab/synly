@@ -267,8 +267,9 @@
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Dark mode filter for OpenStreetMap tiles (no API key needed) */
-.leaflet-tile-pane {
+/* OSM raster fallback dark filter (no API key needed). Scoped so Carto
+   Dark Matter isn't double-filtered when the theme switches. */
+.map-tiles--osm-dark .leaflet-tile-pane {
   filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3);
 }
 
