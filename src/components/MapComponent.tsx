@@ -457,10 +457,9 @@ export function MapComponent({
   centers = [],
   }: MapComponentProps) {
     const { t } = useLanguage();
-    const [tilesFailed, setTilesFailed] = useState(false);
+    const { resolvedTheme } = useTheme();
     return (
     <div className="w-full h-full relative z-0">
-      {tilesFailed && <div role="status" className="absolute bottom-4 start-4 z-[1000] max-w-xs rounded-xl border border-amber-300/30 bg-slate-950/90 px-4 py-3 text-sm text-amber-100 shadow-xl">{t("map.tilesUnavailable")}</div>}
       <MapContainer
         center={center}
         zoom={zoom}
@@ -469,10 +468,10 @@ export function MapComponent({
         scrollWheelZoom={true}
         doubleClickZoom={true}
         touchZoom={true}
-        style={{ width: "100%", height: "100%", background: "#090A0F" }}
+        style={{ width: "100%", height: "100%", background: resolvedTheme === "dark" ? "#090A0F" : "#f8fafc" }}
         zoomControl={false}
       >
-        <TileLayer attribution={mapTileAttribution} url={mapTileUrl} eventHandlers={{ tileerror: () => setTilesFailed(true), tileload: () => setTilesFailed(false) }} />
+        <MapTiles />
         <LocationMarker onLocate={onLocate} onMapDragStart={onMapDragStart} onUserLocation={onUserLocation} />
         {centers.map((serviceCenter) => (
           <Marker

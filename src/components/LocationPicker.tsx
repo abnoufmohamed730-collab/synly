@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   MapContainer,
-  TileLayer,
   Marker,
   useMap,
   useMapEvents,
@@ -13,11 +12,12 @@ import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import { MapPin, Navigation } from "lucide-react";
 import { toast } from "sonner";
-import { mapTileAttribution, mapTileUrl } from "../lib/map-config";
+import { useTheme } from "next-themes";
 import { LOCATION_ZOOM } from "../lib/location";
 import { FLY_TO_DURATION, flyToLocation, MAP_MOTION_OPTIONS } from "../lib/map-motion";
 import { useGeolocation } from "../hooks/use-geolocation";
 import { useLanguage } from "../context/language-context";
+import { MapTiles } from "./MapTiles";
 
 const customIcon = new L.Icon({
   iconUrl: markerIcon,
