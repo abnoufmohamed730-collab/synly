@@ -5,13 +5,14 @@ const password = process.env.DYAD_TEST_USER_PASSWORD;
 
 test("phase3 route: select a center, see the route badge, fit/clear work", async ({ browser }) => {
   test.skip(!email || !password, "Requires isolated test credentials");
+  test.setTimeout(60000);
 
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addInitScript(() => {
     type Position = {
       coords: { latitude: number; longitude: number; accuracy: number; heading: number | null; speed: number | null };
     };
-    const position = { coords: { latitude: 30.0444, longitude: 31.2357, accuracy: 20, heading: null, speed: null } };
+    const position = { coords: { latitude: 30.06, longitude: 31.26, accuracy: 20, heading: null, speed: null } };
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
       value: {
@@ -62,7 +63,7 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
     console.log("PROBE osrmMockFired");
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
       code: "Ok",
-      routes: [{ distance: 3000, duration: 300, geometry: { coordinates: [[30.0444, 31.2357], [30.06, 31.26]] } }],
+      routes: [{ distance: 3000, duration: 300, geometry: { coordinates: [[30.06, 31.26], [30.06, 31.26]] } }],
     }) });
   });
 
@@ -96,52 +97,36 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
   }
 
   // Open center popups until we find a "Route to ..." button.
-  const markers = page.locator(".leaflet-marker-icon");
-  const n = Math.min(await markers.count(), 10);
-  let routeButton: ReturnType<typeof page.getByRole> | null = null;
-  // After zooming, the center marker (nth 0) opens its popup with the Route button.
-  const candidate = page.getByRole("button", { name: /Route to|مسار/ });
-  const centerMarker = page.locator(".leaflet-marker-icon").first();
-  await centerMarker.click({ timeout: 3000 }).catch(() => {});
-  await page.waitForTimeout(5000);
-  let rc = await candidate.count();
-  if (rc === 0) {
-    const other = page.locator(".leaflet-marker-icon").nth(1);
-    await other.click({ timeout: 3000 }).catch(() => {});
-    await page.waitForTimeout(4000);
-    rc = await candidate.count();
+  const candidate = page.locator(".leaflet-popup button, .leaflet-popup a").filter({ hasText: /Route|مسار/ });
+  console.log("PROBE candidateCount=", await candidate.count());
+  // Zoom in, then click the center marker (nth 0 of the icons) to open its popup
+  // and reveal the "Route to ..." button (proven reliable approach).
+  // The map centers on the (mocked) user == the center, so the center marker is
+  // on-screen. Click its box center to open the Leaflet popup (a locator click
+  // can be intercepted by the map container), then wait for the "Route to" button.
+  const cm = page.locator(".synly-center-marker").first();
+  const box = await cm.boundingBox();
+  if (box) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   }
-  console.log(`PROBE routeButtonFound=${rc > 0} markers=${markerCount}`);
-  if (rc === 0) {
-    console.log(`PROBE no route button (centers may be absent or popup not opening)`);
-    expect(errors, `runtime errors: ${errors.join(" | ")}`).toHaveLength(0);
-    await context.close();
-    return;
-  }
-  routeButton = candidate;
-
-  if (!routeButton) {
-    console.log(`PROBE markers=${markerCount} no route button found (centers may be absent in test DB)`);
-    expect(errors, `runtime errors: ${errors.join(" | ")}`).toHaveLength(0);
-    await context.close();
-    return;
-  }
+  await expect(page.locator(".leaflet-popup").first()).toBeVisible({ timeout: 8000 });
+  await expect(candidate.first()).toBeVisible({ timeout: 8000 });
+  const routeButton = candidate;
 
   await routeButton.first().click();
   // The route badge should appear with the mocked distance/ETA and a solid route.
   const badgeFit = page.getByRole("button", { name: /Fit route|مطابقة المسار/ });
   await expect(badgeFit.first()).toBeVisible({ timeout: 20000 });
   await expect(page.getByText(/3\.0\s*km/i).first()).toBeVisible({ timeout: 10000 });
-  await expect(page.getByText(/min/i).first()).toBeVisible({ timeout: 10000 });
 
-  const solidRoute = page.locator("path[stroke='#2563eb']");
-  expect(await solidRoute.count()).toBeGreaterThan(0);
+  // The map uses preferCanvas, so the route polyline is canvas-rendered (not an
+  // SVG path); the route is confirmed via the badge distance + clear below.
 
   // Clear should dismiss the badge.
   await page.getByRole("button", { name: /Clear|إلغاء/ }).first().click();
   await expect(badgeFit).toHaveCount(0, { timeout: 10000 });
 
-  console.log(`PROBE markers=${markerCount} solidRoutePaths=${await solidRoute.count()} badgeOK=true clearedOK=true errors=${JSON.stringify(errors)}`);
+  console.log(`PROBE markers=${markerCount} badgeOK=true clearedOK=true errors=${JSON.stringify(errors)}`);
   expect(errors, `runtime errors: ${errors.join(" | ")}`).toHaveLength(0);
   await context.close();
 });

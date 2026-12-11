@@ -147,16 +147,13 @@ export function ResetPasswordPage() {
     }
 
     setStatus("success");
+    // Changing the password should not leave other sessions alive.
+    void supabase.auth.signOut({ scope: "global" }).catch(() => undefined);
   };
 
   const handleSignIn = async () => {
-    // The password changed; drop every session (including other devices) before
-    // returning to the sign-in form.
-    try {
-      await supabase.auth.signOut({ scope: "global" });
-    } catch {
-      // Redirect anyway — the local session cannot keep the old password valid.
-    }
+    // The password changed and all sessions were revoked on success; simply
+    // return to the sign-in form.
     navigate("/login", { replace: true });
   };
 

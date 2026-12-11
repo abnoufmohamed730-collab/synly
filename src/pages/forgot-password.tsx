@@ -212,6 +212,19 @@ export function ForgotPasswordPage() {
     }
   };
 
+  const switchMode = (next: "email" | "phone") => {
+    setMode(next);
+    setEmailError(null);
+    if (next === "email") setCodeMode(false);
+  };
+
+  const icon = mode === "email"
+    ? <Mail className="h-6 w-6" />
+    : recovery.step === "phone" ? <ShieldCheck className="h-6 w-6" />
+    : recovery.step === "otp" ? <MessageCircle className="h-6 w-6" />
+    : recovery.step === "password" ? <LockKeyhole className="h-6 w-6" />
+    : <CheckCircle2 className="h-6 w-6" />;
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#090A0F] p-4 text-white md:p-8">
       <div className="ambient-glow float-slow -start-24 -top-24 h-96 w-96 bg-blue-600/20" />
@@ -229,10 +242,7 @@ export function ForgotPasswordPage() {
           <div className="p-6 pb-4 sm:p-8 sm:pb-5">
             <div className="mb-6 flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/15 text-blue-300">
-                {recovery.step === "phone" && <ShieldCheck className="h-6 w-6" />}
-                {recovery.step === "otp" && <MessageCircle className="h-6 w-6" />}
-                {recovery.step === "password" && <LockKeyhole className="h-6 w-6" />}
-                {recovery.step === "complete" && <CheckCircle2 className="h-6 w-6" />}
+                {icon}
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-400">{t("recovery.eyebrow")}</p>
@@ -240,7 +250,28 @@ export function ForgotPasswordPage() {
               </div>
             </div>
 
-            {recovery.step !== "complete" && (
+            <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+              <button
+                type="button"
+                aria-pressed={mode === "email"}
+                onClick={() => switchMode("email")}
+                className={`flex h-10 items-center justify-center rounded-lg text-sm font-semibold transition-all ${mode === "email" ? "bg-white/10 text-white shadow-sm" : "text-slate-400 hover:text-white"}`}
+              >
+                <Mail className="me-2 h-4 w-4" />
+                {t("forgot.emailMode")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "phone"}
+                onClick={() => switchMode("phone")}
+                className={`flex h-10 items-center justify-center rounded-lg text-sm font-semibold transition-all ${mode === "phone" ? "bg-white/10 text-white shadow-sm" : "text-slate-400 hover:text-white"}`}
+              >
+                <Phone className="me-2 h-4 w-4" />
+                {t("forgot.phoneMode")}
+              </button>
+            </div>
+
+            {mode === "phone" && recovery.step !== "complete" && (
               <div className="mb-7 grid grid-cols-3 gap-2" aria-label={t("recovery.progress")}>
                 {steps.map((step, index) => (
                   <div key={step} className="space-y-2">
@@ -251,7 +282,127 @@ export function ForgotPasswordPage() {
               </div>
             )}
 
-            {recovery.step === "phone" && (
+            {mode === "email" ? (
+              <>
+                <h1 className="text-2xl font-bold">{t("forgot.title")}</h1>
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">{t("forgot.subtitle")}</p>
+
+                {emailSent ? (
+                  <div className="mt-6 space-y-5">
+                    <div role="status" aria-live="polite" className="flex items-start gap-3 rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-4">
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+                      <p className="text-sm leading-relaxed text-emerald-200">{t("forgot.linkSent", { email: emailSent })}</p>
+                    </div>
+
+                    {!codeMode ? (
+                      <>
+                        <Button
+                          type="button"
+                          onClick={() => navigate("/reset-password", { replace: true })}
+                          className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white shadow-lg shadow-blue-950/40"
+                        >
+                          {t("forgot.openResetPage")}
+                          <ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} />
+                        </Button>
+                        <button
+                          type="button"
+                          onClick={() => { setCodeMode(true); setEmailError(null); }}
+                          className="w-full text-center text-sm font-semibold text-blue-300 transition-colors hover:text-orange-300"
+                        >
+                          {t("forgot.useCode")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void sendResetLink(emailSent)}
+                          disabled={emailLoading || cooldown > 0}
+                          className="w-full text-center text-xs font-medium text-slate-400 transition-colors hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {emailLoading ? t("forgot.sending") : cooldown > 0 ? t("forgot.resendIn", { seconds: cooldown }) : t("forgot.resend")}
+                        </button>
+                      </>
+                    ) : (
+                      <form onSubmit={handleCodeVerify} className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="recovery-code" className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                            {t("forgot.codeLabel")}
+                          </Label>
+                          <Input
+                            id="recovery-code"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={otpLength}
+                            dir="ltr"
+                            autoFocus
+                            value={code}
+                            onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, otpLength))}
+                            placeholder="123456"
+                            className="glass-input h-12 text-center text-xl tracking-[0.4em] text-white"
+                            required
+                          />
+                        </div>
+                        {emailError && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-center text-sm text-red-300">{emailErrorText[emailError]}</p>}
+                        <Button
+                          type="submit"
+                          disabled={emailLoading || code.length !== otpLength}
+                          className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white"
+                        >
+                          {emailLoading ? <><Loader2 className="me-2 h-4 w-4 animate-spin" />{t("recovery.verifying")}</> : t("forgot.verifyCode")}
+                        </Button>
+                        <button
+                          type="button"
+                          onClick={() => { setCodeMode(false); setEmailError(null); }}
+                          className="w-full text-center text-xs font-medium text-slate-400 transition-colors hover:text-slate-200"
+                        >
+                          {t("forgot.codeCancel")}
+                        </button>
+                      </form>
+                    )}
+
+                    <Link to="/login" className="block text-center text-sm text-slate-400 transition-colors hover:text-white">
+                      {t("recovery.backToLogin")}
+                    </Link>
+                  </div>
+                ) : (
+                  <form onSubmit={handleEmailRequest} className="mt-6 space-y-5">
+                    <div className="space-y-2">
+                      <Label htmlFor="recovery-email" className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                        {t("forgot.emailLabel")}
+                      </Label>
+                      <div className="relative">
+                        <Mail className="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <Input
+                          id="recovery-email"
+                          type="email"
+                          autoComplete="email"
+                          inputMode="email"
+                          dir="ltr"
+                          autoFocus
+                          value={email}
+                          onChange={(event) => { setEmail(event.target.value); setEmailError(null); }}
+                          placeholder={t("forgot.emailPlaceholder")}
+                          className="glass-input h-12 ps-10 text-white"
+                          required
+                        />
+                      </div>
+                      <p className="text-xs leading-relaxed text-slate-500">{t("forgot.emailHint")}</p>
+                    </div>
+
+                    {emailError && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{emailErrorText[emailError]}</p>}
+
+                    <Button
+                      type="submit"
+                      disabled={emailLoading || cooldown > 0}
+                      className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white shadow-lg shadow-blue-950/40"
+                    >
+                      {emailLoading ? <><Loader2 className="me-2 h-4 w-4 animate-spin" />{t("forgot.sending")}</> : cooldown > 0 ? t("forgot.resendIn", { seconds: cooldown }) : t("forgot.sendLink")}
+                      {!emailLoading && cooldown === 0 && <ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} />}
+                    </Button>
+                  </form>
+                )}
+              </>
+            ) : (
+              <>
+                {recovery.step === "phone" && (
               <>
                 <h1 className="text-2xl font-bold">{t("recovery.title")}</h1>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">{t("recovery.phoneDescription")}</p>
@@ -355,6 +506,8 @@ export function ForgotPasswordPage() {
                 <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-400">{t("recovery.completeDescription")}</p>
                 <Button onClick={() => navigate("/login", { replace: true })} className="mt-7 h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white">{t("recovery.goToLogin")}<ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} /></Button>
               </div>
+            )}
+              </>
             )}
           </div>
           {recovery.step !== "complete" && <div className="border-t border-white/10 bg-white/[0.02] px-6 py-4 text-center sm:px-8"><Link to="/login" className="inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-white"><ArrowLeft className={`h-4 w-4 ${isArabic ? "rotate-180" : ""}`} />{t("recovery.backToLogin")}</Link></div>}

@@ -246,6 +246,11 @@ real migration/seed fails. Required secrets for it to actually run:
   Supabase; keep `OTP_HASH_SECRET` consistent across OTP functions.
 - Configure auth: redirect URLs, and (for Edge Function CORS) `APP_ENV` +
   `APP_ALLOWED_ORIGINS` with exact HTTPS origins (no wildcards).
+- Configure custom SMTP (Resend/Brevo/SendGrid/Gmail app password) and the
+  **Reset password** template (link with `{{ .ConfirmationURL }}` or OTP with
+  `{{ .Token }}`), plus `/reset-password` and `/auth/callback` in Redirect URLs.
+  The built-in email service is limited to a few emails per hour and often lands
+  in spam. See `docs/supabase-auth-email.md`.
 - Ensure the `verification-docs` Storage bucket is private (5 MiB, JPEG/PNG/PDF) with
   the intended policies; verify signed URLs expire as expected.
 - Schedule the privileged cleanup functions with service-role credentials (not
