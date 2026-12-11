@@ -3,6 +3,7 @@ import {
   MapContainer,
   Marker,
   Circle,
+  Polyline,
   Popup,
   useMap,
 } from "react-leaflet";
@@ -19,6 +20,7 @@ import { useGeolocation } from "../hooks/use-geolocation";
 import { MapTiles } from "./MapTiles";
 import type { LocationRequestResult } from "../lib/location";
 import type { NearbyCenter } from "../services/request-service";
+import { haversineMeters, routeBetween, type RouteResult } from "../lib/routing";
 
 const RECENTER_DISTANCE_M = 250;
 
@@ -29,6 +31,7 @@ interface MapComponentProps {
   onMapDragStart?: () => void;
   onUserLocation?: (position: { lat: number; lng: number }) => void;
   centers?: NearbyCenter[];
+  userPosition?: { lat: number; lng: number } | null;
 }
 
 const createCenterIcon = () => L.divIcon({
@@ -346,9 +349,7 @@ function LocationMarker({
 
       {/* Live location marker + accuracy circle */}
       {position && (
-        <Marker position={[position.lat, position.lng]} icon={icon}>
-          <Popup>{t("map.myLocation")}</Popup>
-        </Marker>
+        <SmoothLiveMarker position={position} icon={icon} />
       )}
 
       {position && (
@@ -448,6 +449,221 @@ function LocationMarker({
   );
 }
 
+/**
+ * Live location dot that glides between GPS fixes via requestAnimationFrame
+ * instead of jumping, and rotates by heading. Renders a declarative react-leaflet
+ * Marker (popup preserved) with a memoized icon so only the position updates per frame.
+ */
+function SmoothLiveMarker({
+  position,
+  icon,
+}: {
+  position: { lat: number; lng: number };
+  icon: L.DivIcon;
+}) {
+  const { t } = useLanguage();
+  const [display, setDisplay] = useState(position);
+  const displayRef = useRef(position);
+  const targetRef = useRef(position);
+  const rafRef = useRef<number | null>(null);
+  const runningRef = useRef(false);
+
+  useEffect(() => {
+    targetRef.current = position;
+    if (runningRef.current) return;
+    runningRef.current = true;
+    const step = () => {
+      const target = targetRef.current;
+      const cur = displayRef.current;
+      const dLat = target.lat - cur.lat;
+      const dLng = target.lng - cur.lng;
+      if (Math.hypot(dLat, dLng) < 1e-6) {
+        displayRef.current = target;
+        setDisplay(target);
+        runningRef.current = false;
+        return;
+      }
+      const k = 0.25;
+      const next = { lat: cur.lat + dLat * k, lng: cur.lng + dLng * k };
+      displayRef.current = next;
+      setDisplay(next);
+      rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+      runningRef.current = false;
+    };
+  }, [position]);
+
+  return (
+    <Marker position={[display.lat, display.lng]} icon={icon}>
+      <Popup>{t("map.myLocation")}</Popup>
+    </Marker>
+  );
+}
+
+/**
+ * Draws the OSRM route (casing + colored line) or a dashed direct-line fallback,
+ * refetches on destination/origin changes (skipping small GPS jitter), and fits
+ * the route bounds when an explicit fit token changes — never yanking the view
+ * over a user drag/zoom or an in-flight focus flight.
+ */
+function RouteLayer({
+  from,
+  to,
+  route,
+  onRouteChange,
+  fitToken,
+  fitPaddingBottom = 220,
+}: {
+  from: { lat: number; lng: number };
+  to: { lat: number; lng: number };
+  route: RouteResult | null;
+  onRouteChange: (route: RouteResult | null) => void;
+  fitToken: number;
+  fitPaddingBottom?: number;
+}) {
+  const map = useMap();
+  const lastToRef = useRef<{ lat: number; lng: number } | null>(null);
+  const lastFromRef = useRef<{ lat: number; lng: number } | null>(null);
+  const interactedRef = useRef(false);
+  const lastFitToken = useRef(-1);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const toChanged =
+      lastToRef.current === null || lastToRef.current.lat !== to.lat || lastToRef.current.lng !== to.lng;
+    const fromMoved = lastFromRef.current === null || haversineMeters(lastFromRef.current, from) > 300;
+    if (toChanged || fromMoved) {
+      lastToRef.current = to;
+      lastFromRef.current = from;
+      if (toChanged) onRouteChange(null);
+      routeBetween(from, to, { signal: controller.signal }).then((res) => {
+        if (active) onRouteChange(res);
+      });
+    }
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [from, to, onRouteChange]);
+
+  useEffect(() => {
+    const onDrag = () => {
+      interactedRef.current = true;
+    };
+    const onZoom = () => {
+      interactedRef.current = true;
+    };
+    const onMoveEnd = () => window.setTimeout(() => { interactedRef.current = false; }, 0);
+    map.on("dragstart", onDrag);
+    map.on("zoomstart", onZoom);
+    map.on("moveend", onMoveEnd);
+    return () => {
+      map.off("dragstart", onDrag);
+      map.off("zoomstart", onZoom);
+      map.off("moveend", onMoveEnd);
+    };
+  }, [map]);
+
+  useEffect(() => {
+    if (!route) return;
+    if (fitToken === lastFitToken.current) return;
+    lastFitToken.current = fitToken;
+    if (interactedRef.current) return;
+    map.fitBounds(route.coordinates as [number, number][], {
+      paddingTopLeft: [24, 24],
+      paddingBottomRight: [24, fitPaddingBottom],
+      maxZoom: 18,
+    });
+  }, [fitToken, route, map, fitPaddingBottom]);
+
+  const positions: [number, number][] =
+    route && route.coordinates.length > 1 ? route.coordinates : [[from.lat, from.lng], [to.lat, to.lng]];
+  const dashed = !route;
+
+  return (
+    <>
+      <Polyline
+        positions={positions}
+        pathOptions={{
+          color: "rgba(15,23,42,0.35)",
+          weight: 12,
+          opacity: 0.55,
+          lineCap: "round",
+          lineJoin: "round",
+          ...(dashed ? { dashArray: "10 10" } : {}),
+        }}
+      />
+      <Polyline
+        positions={positions}
+        pathOptions={{
+          color: "#2563eb",
+          weight: 6,
+          opacity: 0.95,
+          lineCap: "round",
+          lineJoin: "round",
+          ...(dashed ? { dashArray: "10 10" } : {}),
+        }}
+      />
+    </>
+  );
+}
+
+/** Floating distance/ETA card with fit + clear actions. */
+function RouteBadge({
+  route,
+  from,
+  to,
+  onClear,
+  onFit,
+}: {
+  route: RouteResult | null;
+  from: { lat: number; lng: number };
+  to: { lat: number; lng: number };
+  onClear: () => void;
+  onFit: () => void;
+}) {
+  const { t } = useLanguage();
+  const distanceMeters = route ? route.distanceMeters : haversineMeters(from, to);
+  const etaSeconds = route ? route.durationSeconds : null;
+  return (
+    <div className="absolute top-4 start-1/2 z-[1000] w-max max-w-[90vw] -translate-x-1/2 rounded-2xl border border-border bg-card/90 px-4 py-2.5 text-center shadow-2xl backdrop-blur-xl">
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
+        <span className="font-semibold text-foreground">
+          {t("map.routeDistance", { distance: (distanceMeters / 1000).toFixed(1), unit: t("common.km") })}
+        </span>
+        {etaSeconds !== null ? (
+          <span className="text-muted-foreground">
+            · {t("map.routeEta", { eta: String(Math.max(1, Math.round(etaSeconds / 60))), unit: t("map.minutes") })}
+          </span>
+        ) : (
+          <span className="text-amber-600 dark:text-amber-400">{t("map.routeUnavailable")}</span>
+        )}
+      </div>
+      <div className="mt-2 flex items-center justify-center gap-2">
+        <button
+          type="button"
+          onClick={onFit}
+          className="rounded-xl border border-border bg-card/70 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent interactive-scale"
+        >
+          {t("map.fitRoute")}
+        </button>
+        <button
+          type="button"
+          onClick={onClear}
+          className="rounded-xl border border-blue-500/40 bg-blue-500/15 px-3 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 transition-colors hover:bg-blue-500/25 interactive-scale"
+        >
+          {t("map.clearRoute")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function MapComponent({
   center = [31.2001, 29.9187],
     zoom = 12,
@@ -455,9 +671,29 @@ export function MapComponent({
   onMapDragStart,
   onUserLocation,
   centers = [],
+  userPosition = null,
   }: MapComponentProps) {
     const { t } = useLanguage();
     const { resolvedTheme } = useTheme();
+    const [destination, setDestination] = useState<NearbyCenter | null>(null);
+    const [route, setRoute] = useState<RouteResult | null>(null);
+    const [fitToken, setFitToken] = useState(0);
+
+    const from = userPosition ?? { lat: center[0], lng: center[1] };
+    const to = destination ? { lat: destination.latitude, lng: destination.longitude } : from;
+    const routeEnabled = Boolean(userPosition && destination);
+
+    const selectDestination = (target: NearbyCenter) => {
+      setDestination(target);
+      setRoute(null);
+      setFitToken((token) => token + 1);
+    };
+
+    const clearRoute = () => {
+      setDestination(null);
+      setRoute(null);
+    };
+
     return (
     <div className="w-full h-full relative z-0">
       <MapContainer
@@ -473,28 +709,66 @@ export function MapComponent({
       >
         <MapTiles />
         <LocationMarker onLocate={onLocate} onMapDragStart={onMapDragStart} onUserLocation={onUserLocation} />
+        {routeEnabled && (
+          <RouteLayer
+            from={from}
+            to={to}
+            route={route}
+            onRouteChange={setRoute}
+            fitToken={fitToken}
+          />
+        )}
         {centers.map((serviceCenter) => (
           <Marker
             key={serviceCenter.id}
             position={[serviceCenter.latitude, serviceCenter.longitude]}
-            icon={createCenterIcon()}
+            icon={
+              destination?.id === serviceCenter.id
+                ? L.divIcon({
+                    className: "map-center-destination",
+                    html: '<span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#2563eb;color:#fff;font-size:18px;box-shadow:0 0 0 6px rgba(37,99,235,0.25)">★</span>',
+                    iconSize: [34, 34],
+                    iconAnchor: [17, 17],
+                  })
+                : createCenterIcon()
+            }
           >
             <Popup>
-              <div className="min-w-36">
+              <div className="min-w-40 space-y-2">
                 <strong>{serviceCenter.name}</strong>
-                <p>{serviceCenter.service_type}</p>
-                <p>
-                                  {t("map.centerPopupStatus", {
-                                    distance: serviceCenter.distance_km.toFixed(1),
-                                    unit: t("common.km"),
-                                    status: serviceCenter.open_now ? t("common.openNow") : t("common.closed"),
-                                  })}
-                                </p>
+                <p className="text-xs opacity-70">{serviceCenter.service_type}</p>
+                <p className="text-xs">
+                  {t("map.centerPopupStatus", {
+                    distance: serviceCenter.distance_km.toFixed(1),
+                    unit: t("common.km"),
+                    status: serviceCenter.open_now ? t("common.openNow") : t("common.closed"),
+                  })}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => selectDestination(serviceCenter)}
+                  className={`w-full rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors interactive-scale ${
+                    destination?.id === serviceCenter.id
+                      ? "bg-blue-600 text-white hover:bg-blue-700"
+                      : "border border-border bg-card text-foreground hover:bg-accent"
+                  }`}
+                >
+                  {t("map.routeToCenter", { name: serviceCenter.name })}
+                </button>
               </div>
             </Popup>
           </Marker>
         ))}
       </MapContainer>
+      {routeEnabled && (
+        <RouteBadge
+          route={route}
+          from={from}
+          to={to}
+          onFit={() => setFitToken((token) => token + 1)}
+          onClear={clearRoute}
+        />
+      )}
     </div>
   );
 }

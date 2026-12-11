@@ -1,0 +1,105 @@
+/**
+ * OSRM road routing helper.
+ *
+ * Resolves a real street route between two coordinates (falling back to a
+ * straight line on failure) so the map can draw a routable path, distance and
+ * ETA. The server is configurable via VITE_OSRM_URL (defaults to the public
+ * OSRM demo server). Never throws: on any failure (offline, 4xx/5xx, timeout,
+ * bad payload) it returns null so callers can fall back to a direct line.
+ */
+
+export interface RouteResult {
+  distanceMeters: number;
+  durationSeconds: number;
+  /** Leaflet-style [lat, lng] pairs along the road. */
+  coordinates: [number, number][];
+  /** true when the service was unreachable and the caller should draw a direct line */
+  fallback: boolean;
+}
+
+const DEFAULT_ENDPOINT = "https://router.project-osrm.org";
+
+export function resolveOsrmEndpoint(): string {
+  const configured = (import.meta.env as unknown as Record<string, string | undefined>).VITE_OSRM_URL;
+  return configured && configured.trim() ? configured.trim().replace(/\/+$/, "") : DEFAULT_ENDPOINT;
+}
+
+export function haversineMeters(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export async function routeBetween(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+  options: { signal?: AbortSignal; timeoutMs?: number } = {},
+): Promise<RouteResult | null> {
+  if (
+    !Number.isFinite(from.lat) ||
+    !Number.isFinite(from.lng) ||
+    !Number.isFinite(to.lat) ||
+    !Number.isFinite(to.lng) ||
+    Math.abs(from.lat) > 90 ||
+    Math.abs(from.lng) > 180 ||
+    Math.abs(to.lat) > 90 ||
+    Math.abs(to.lng) > 180
+  ) {
+    return null;
+  }
+
+  const endpoint = resolveOsrmEndpoint();
+  const url =
+    `${endpoint}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}` +
+    `?overview=full&geometries=geojson&steps=false`;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 8000);
+  const onExternalAbort = () => controller.abort();
+  options.signal?.addEventListener("abort", onExternalAbort, { once: true });
+
+  try {
+    const response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      routes?: Array<{
+        distance?: number;
+        duration?: number;
+        geometry?: { coordinates?: Array<[number, number]> };
+      }>;
+    };
+    const route = data.routes?.[0];
+    const coordinates = route?.geometry?.coordinates;
+    if (
+      !coordinates ||
+      coordinates.length < 2 ||
+      typeof route?.distance !== "number" ||
+      !Number.isFinite(route.distance) ||
+      typeof route?.duration !== "number" ||
+      !Number.isFinite(route.duration)
+    ) {
+      return null;
+    }
+    // OSRM geojson is [lng, lat]; Leaflet wants [lat, lng].
+    return {
+      distanceMeters: route.distance,
+      durationSeconds: route.duration,
+      coordinates: coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
+      fallback: false,
+    };
+  } catch {
+    // Aborted (stale/timeout) or network/parse failure -> caller falls back to a direct line.
+    return null;
+  } finally {
+    clearTimeout(timeout);
+    options.signal?.removeEventListener("abort", onExternalAbort);
+  }
+}

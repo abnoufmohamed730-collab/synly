@@ -130,6 +130,7 @@ export function UserMapDashboardPage() {
         onUserLocation={setPosition}
         onLocate={handleLocate}
         onMapDragStart={handleMapDragStart}
+        userPosition={position}
       />
 
       {/* Top-left: hamburger + language switcher */}
