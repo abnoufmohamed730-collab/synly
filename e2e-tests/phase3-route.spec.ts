@@ -92,12 +92,13 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
   for (let i = 0; i < n; i++) {
     const m = markers.nth(i);
     if (!(await m.isVisible().catch(() => false))) continue;
-    await m.click({ force: true, timeout: 3000 }).catch(() => {});
-    await page.waitForTimeout(2500);
+    await m.click({ timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(3000);
     const candidate = page.getByRole("button", { name: /Route to|مسار/ });
     const rc = await candidate.count();
     const pc = await page.locator(".leaflet-popup").count();
-    console.log(`PROBE marker ${i}: popups=${pc} routeBtns=${rc}`);
+    const popupText = pc > 0 ? ((await page.locator(".leaflet-popup").first().textContent().catch(() => "")) || "") : "";
+    console.log(`PROBE marker ${i}: popups=${pc} routeBtns=${rc} popupText="${popupText.slice(0, 160)}"`);
     if (rc > 0) {
       routeButton = candidate;
       break;
