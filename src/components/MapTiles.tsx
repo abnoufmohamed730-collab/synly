@@ -14,22 +14,26 @@ export function MapTiles() {
   const map = useMap();
 
   useEffect(() => {
-    // Theme change: give the new Carto style a fresh chance before falling back.
+    // Theme change: give the new basemap a fresh chance before falling back.
     errorsRef.current = 0;
     setUseFallback(false);
   }, [theme]);
 
   const active = useFallback
     ? { url: fallbackTileUrl, attribution: fallbackTileAttribution }
-    : getThemeTiles(theme);
+    : getThemeTiles();
 
   useEffect(() => {
-    // The old global OSM dark filter would corrupt Carto Dark Matter; scope it
-    // to the actual OSM raster fallback in dark mode.
+    // Tiles are keyless OSM in both themes; apply the theme filter to the raster
+    // tile pane only (never markers/popups/routes/controls). Skip for custom
+    // non-OSM providers so they aren't corrupted by the OSM invert filter.
     const container = map.getContainer();
-    const useOsmDarkFilter = theme === "dark" && active.url.includes("tile.openstreetmap.org");
-    container.classList.toggle("map-tiles--osm-dark", useOsmDarkFilter);
-    return () => container.classList.remove("map-tiles--osm-dark");
+    const useOsmTiles = active.url.includes("tile.openstreetmap.org");
+    container.classList.toggle("map-tiles--theme-light", useOsmTiles && theme === "light");
+    container.classList.toggle("map-tiles--theme-dark", useOsmTiles && theme === "dark");
+    return () => {
+      container.classList.remove("map-tiles--theme-light", "map-tiles--theme-dark");
+    };
   }, [map, theme, active.url]);
 
   const handleTileError = () => {

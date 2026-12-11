@@ -267,10 +267,15 @@
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* OSM raster fallback dark filter (no API key needed). Scoped so Carto
-   Dark Matter isn't double-filtered when the theme switches. */
-.map-tiles--osm-dark .leaflet-tile-pane {
-  filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3);
+/* Theme basemap styling. Tiles are keyless OpenStreetMap in both themes; the
+   filter is scoped strictly to the raster tile pane so markers, popups, routes
+   and floating controls are never affected. */
+.leaflet-container.map-tiles--theme-light .leaflet-tile-pane {
+  filter: saturate(0.92) contrast(1.04);
+}
+
+.leaflet-container.map-tiles--theme-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(85%);
 }
 
 /* Slide-in animation for permission card */

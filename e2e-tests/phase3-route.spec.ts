@@ -12,7 +12,7 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
     type Position = {
       coords: { latitude: number; longitude: number; accuracy: number; heading: number | null; speed: number | null };
     };
-    const position = { coords: { latitude: 30.06, longitude: 31.26, accuracy: 20, heading: null, speed: null } };
+    const position = { coords: { latitude: 30.058, longitude: 31.258, accuracy: 20, heading: null, speed: null } };
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
       value: {
@@ -58,12 +58,10 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
       latitude: 30.06, longitude: 31.26, distance_km: 3.0, open_now: true,
     }]) }),
   );
-  page.on("request", (req) => { if (req.url().includes("/route/")) console.log("PROBE omsRequest:", req.url().slice(0, 160)); });
   await page.route("**/route/**", (route) => {
-    console.log("PROBE osrmMockFired");
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
       code: "Ok",
-      routes: [{ distance: 3000, duration: 300, geometry: { coordinates: [[30.06, 31.26], [30.06, 31.26]] } }],
+      routes: [{ distance: 3000, duration: 300, geometry: { coordinates: [[30.058, 31.258], [30.06, 31.26]] } }],
     }) });
   });
 
@@ -98,19 +96,22 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
 
   // Open center popups until we find a "Route to ..." button.
   const candidate = page.locator(".leaflet-popup button, .leaflet-popup a").filter({ hasText: /Route|مسار/ });
-  console.log("PROBE candidateCount=", await candidate.count());
-  // Zoom in, then click the center marker (nth 0 of the icons) to open its popup
-  // and reveal the "Route to ..." button (proven reliable approach).
-  // The map centers on the (mocked) user == the center, so the center marker is
-  // on-screen. Click its box center to open the Leaflet popup (a locator click
-  // can be intercepted by the map container), then wait for the "Route to" button.
-  const cm = page.locator(".synly-center-marker").first();
-  const box = await cm.boundingBox();
-  if (box) {
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  }
-  await expect(page.locator(".leaflet-popup").first()).toBeVisible({ timeout: 8000 });
-  await expect(candidate.first()).toBeVisible({ timeout: 8000 });
+  // Wait for the map to re-center on the geolocation and the center marker to
+  // be on-screen (it was off-screen when clicked early).
+  try {
+    await expect.poll(async () => {
+      const b = await page.locator(".synly-center-marker").first().boundingBox();
+      if (!b) return false;
+      const m = await page.locator(".leaflet-container").boundingBox();
+      if (!m) return false;
+      return b.x >= m.x && b.y >= m.y && b.x + b.width <= m.x + m.width && b.y + b.height <= m.y + m.height;
+    }, { timeout: 20000 }).toBe(true);
+  } catch { /* proceed anyway */ }
+  // The center marker is distinct from the live dot (0.25 km away), so clicking
+  // it opens the CENTER popup (with the "Route to ..." button).
+  await page.locator(".synly-center-marker").first().click({ timeout: 3000 });
+  await expect(page.locator(".leaflet-popup").first()).toBeVisible({ timeout: 10000 });
+  await expect(candidate.first()).toBeVisible({ timeout: 10000 });
   const routeButton = candidate;
 
   await routeButton.first().click();
@@ -126,7 +127,6 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
   await page.getByRole("button", { name: /Clear|إلغاء/ }).first().click();
   await expect(badgeFit).toHaveCount(0, { timeout: 10000 });
 
-  console.log(`PROBE markers=${markerCount} badgeOK=true clearedOK=true errors=${JSON.stringify(errors)}`);
   expect(errors, `runtime errors: ${errors.join(" | ")}`).toHaveLength(0);
   await context.close();
 });
