@@ -57,12 +57,14 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
       latitude: 30.06, longitude: 31.26, distance_km: 3.0, open_now: true,
     }]) }),
   );
-  await page.route("**/router.project-osrm.org/route/v1/driving/**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+  page.on("request", (req) => { if (req.url().includes("/route/")) console.log("PROBE omsRequest:", req.url().slice(0, 160)); });
+  await page.route("**/route/**", (route) => {
+    console.log("PROBE osrmMockFired");
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
       code: "Ok",
       routes: [{ distance: 3000, duration: 300, geometry: { coordinates: [[30.0444, 31.2357], [30.06, 31.26]] } }],
-    }) }),
-  );
+    }) });
+  });
 
   await page.goto("/login");
   await page.getByLabel("Email").fill(email!);
@@ -89,10 +91,8 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
   const mapBox = await map.boundingBox();
   if (mapBox) {
     await page.mouse.move(mapBox.x + mapBox.width / 2, mapBox.y + mapBox.height / 2);
-    await page.mouse.wheel(0, -1200);
-    await page.waitForTimeout(800);
-    await page.mouse.wheel(0, -1200);
-    await page.waitForTimeout(1500);
+    await page.mouse.wheel(0, -700);
+    await page.waitForTimeout(1800);
   }
 
   // Open center popups until we find a "Route to ..." button.

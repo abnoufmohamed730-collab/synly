@@ -11,8 +11,12 @@ export function AuthCallbackPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
     const description = params.get("error_description");
     const errorCode = params.get("error");
+    // Recovery links may be pointed here by a custom email template. Send them
+    // to the reset page instead of the normal profile redirect.
+    const isRecovery = params.get("type") === "recovery" || params.get("recovery") === "true";
     if (description || errorCode) {
       setError(description ?? "Sign-in could not be completed.");
       return;
@@ -23,14 +27,20 @@ export function AuthCallbackPage() {
 
     const redirectForSession = async (session: Session | null) => {
       if (!session || !active || redirected) return;
-      const { data, error } = await supabase
+      if (isRecovery) {
+        redirected = true;
+        navigate("/reset-password", { replace: true });
+        return;
+      }
+
+      const { data, error: profileError } = await supabase
         .from("profiles")
         .select("role")
         .eq("user_id", session.user.id)
         .single();
 
-      if (error) {
-        setError(error.message);
+      if (profileError) {
+        setError(profileError.message);
         return;
       }
       if (!data) {
@@ -43,11 +53,28 @@ export function AuthCallbackPage() {
       navigate(destination, { replace: true });
     };
 
-    // Handle the session that Supabase exchanges from the OAuth/email code
-    // before the auth-state listener attaches.
-    void supabase.auth.getSession().then(({ data }) => {
-      void redirectForSession(data.session);
-    });
+    const run = async () => {
+      // detectSessionInUrl may already have exchanged the OAuth/recovery code.
+      const { data: existing } = await supabase.auth.getSession();
+      if (existing.session) {
+        await redirectForSession(existing.session);
+        return;
+      }
+
+      if (code) {
+        const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        if (exchangeError || !data.session) {
+          setError(exchangeError?.message ?? "Sign-in could not be completed.");
+          return;
+        }
+        await redirectForSession(data.session);
+        return;
+      }
+
+      await redirectForSession(null);
+    };
+
+    void run();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       void redirectForSession(session);

@@ -1,7 +1,22 @@
-import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Eye, EyeOff, LockKeyhole, MessageCircle, Phone, ShieldCheck, Smartphone } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  LockKeyhole,
+  Mail,
+  MessageCircle,
+  Phone,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "../integrations/supabase/client";
 import { useLanguage } from "../context/language-context";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { Button } from "../components/ui/button";
@@ -23,8 +38,89 @@ export function ForgotPasswordPage() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaKey, setCaptchaKey] = useState(0);
+  const [mode, setMode] = useState<"email" | "phone">("email");
+  const [email, setEmail] = useState("");
+  const [emailSent, setEmailSent] = useState<string | null>(null);
+  const [codeMode, setCodeMode] = useState(false);
+  const [code, setCode] = useState("");
+  const [emailLoading, setEmailLoading] = useState(false);
+  const [emailError, setEmailError] = useState<"invalid-email" | "rate-limited" | "code-invalid" | "generic" | null>(null);
+  const [cooldown, setCooldown] = useState(0);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const isArabic = lang === "ar";
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  const emailErrorText: Record<string, string> = {
+    "invalid-email": t("forgot.invalidEmail"),
+    "rate-limited": t("forgot.rateLimited"),
+    "code-invalid": t("forgot.codeInvalid"),
+    generic: t("forgot.generic"),
+  };
+
+  const sendResetLink = async (target: string) => {
+    const normalized = target.trim();
+    setEmailLoading(true);
+    setEmailError(null);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalized, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) {
+        if (error.status === 429) {
+          setCooldown(60);
+          setEmailError("rate-limited");
+        } else {
+          setEmailError("generic");
+        }
+        return false;
+      }
+      setEmailSent(normalized);
+      setCooldown(60);
+      setCodeMode(false);
+      setCode("");
+      return true;
+    } catch {
+      setEmailError("generic");
+      return false;
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
+  const handleEmailRequest = async (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setEmailError("invalid-email");
+      return;
+    }
+    await sendResetLink(trimmed);
+  };
+
+  const handleCodeVerify = async (event: FormEvent) => {
+    event.preventDefault();
+    if (code.length !== otpLength || !email.trim()) return;
+    setEmailLoading(true);
+    setEmailError(null);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: "recovery" });
+      if (error || !data.session) {
+        setEmailError("code-invalid");
+        return;
+      }
+      window.history.replaceState(null, "", "/reset-password");
+      navigate("/reset-password", { replace: true });
+    } catch {
+      setEmailError("code-invalid");
+    } finally {
+      setEmailLoading(false);
+    }
+  };
 
   const errorText: Record<string, string> = {
     "phone-invalid": t("recovery.errorPhone"),

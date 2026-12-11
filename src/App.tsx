@@ -18,6 +18,7 @@ function LanguageAwareToaster() {
 const WelcomePage = lazy(() => import("./pages/Welcome").then((module) => ({ default: module.WelcomePage })));
 const LoginPage = lazy(() => import("./pages/login").then((module) => ({ default: module.LoginPage })));
 const ForgotPasswordPage = lazy(() => import("./pages/forgot-password").then((module) => ({ default: module.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import("./pages/reset-password").then((module) => ({ default: module.ResetPasswordPage })));
 const RegisterPage = lazy(() => import("./pages/register").then((module) => ({ default: module.RegisterPage })));
 const AuthCallbackPage = lazy(() => import("./pages/auth-callback").then((module) => ({ default: module.AuthCallbackPage })));
 const DashboardPage = lazy(() => import("./pages/dashboard").then((module) => ({ default: module.DashboardPage })));
@@ -48,6 +49,7 @@ export default function App() {
                   <Route path="/" element={<WelcomePage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route path="/register" element={<RegisterPage />} />
                   <Route path="/auth/callback" element={<AuthCallbackPage />} />
                   <Route path="/privacy" element={<PrivacyPage />} />
