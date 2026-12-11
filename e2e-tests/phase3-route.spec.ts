@@ -54,13 +54,13 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
   await page.route("**/rest/v1/rpc/search_nearby_centers**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{
       id: "test-center-1", name: "Test Garage", service_type: "Garage",
-      latitude: 30.045, longitude: 31.236, distance_km: 0.8, open_now: true,
+      latitude: 30.06, longitude: 31.26, distance_km: 3.0, open_now: true,
     }]) }),
   );
   await page.route("**/router.project-osrm.org/route/v1/driving/**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
       code: "Ok",
-      routes: [{ distance: 1200, duration: 300, geometry: { coordinates: [[30.0444, 31.2357], [30.045, 31.236]] } }],
+      routes: [{ distance: 3000, duration: 300, geometry: { coordinates: [[30.0444, 31.2357], [30.06, 31.26]] } }],
     }) }),
   );
 
@@ -115,7 +115,7 @@ test("phase3 route: select a center, see the route badge, fit/clear work", async
   // The route badge should appear with the mocked distance/ETA and a solid route.
   const badgeFit = page.getByRole("button", { name: /Fit route|مطابقة المسار/ });
   await expect(badgeFit.first()).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText(/1\.2\s*km/i).first()).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText(/3\.0\s*km/i).first()).toBeVisible({ timeout: 10000 });
   await expect(page.getByText(/5\s*min/i).first()).toBeVisible({ timeout: 10000 });
 
   const solidRoute = page.locator("path[stroke='#2563eb']");
