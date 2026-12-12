@@ -93,6 +93,9 @@ export function useInterpolatedPosition(
   const [position, setPosition] = useState<MapCoords>(target);
   const currentRef = useRef<MapCoords>(target);
   const targetRef = useRef<MapCoords>(target);
+  // Keep the latest target in a ref so the flight effect can key on coordinates
+  // only (a fresh object with the same fix must not restart the animation).
+  targetRef.current = target;
   const frameRef = useRef<number | null>(null);
   const flightRef = useRef<{ from: MapCoords; startedAt: number; duration: number } | null>(null);
 
@@ -105,11 +108,9 @@ export function useInterpolatedPosition(
   }, []);
 
   useEffect(() => {
-    targetRef.current = target;
-
     if (!canUseAnimationFrame()) {
-      currentRef.current = target;
-      setPosition(target);
+      currentRef.current = targetRef.current;
+      setPosition(targetRef.current);
       return;
     }
 
@@ -149,9 +150,6 @@ export function useInterpolatedPosition(
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     frameRef.current = window.requestAnimationFrame(step);
 
-    // Key the flight on coordinates, not object identity: a fresh object with the
-    // same GPS fix should not restart the animation.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     return stop;
   }, [target.lat, target.lng, durationMs, epsilonMeters, stop]);
 

@@ -830,7 +830,7 @@ export function MapComponent({
   }, [routeEnabled]);
 
     return (
-    <div className="w-full h-full relative z-0">
+    <div className={`w-full h-full relative z-0 ${resolvedTheme === "dark" ? "map-dark" : ""}`}>
       <MapContainer
         center={center}
         zoom={zoom}

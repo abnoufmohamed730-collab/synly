@@ -232,7 +232,7 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
   };
 
   return (
-    <div className="relative h-56 w-full overflow-hidden rounded-xl border border-white/10" data-testid="location-picker">
+    <div className={`relative h-56 w-full overflow-hidden rounded-xl border border-white/10 ${resolvedTheme === "dark" ? "map-dark" : ""}`} data-testid="location-picker">
       {/* Wheel zoom stays off so page scrolling isn't hijacked; programmatic focus still uses the smoothed flyTo. */}
       <MapContainer
         center={initialCenter}
