@@ -23,7 +23,7 @@ export function VendorVerificationPage() {
 
   const refresh = useCallback(async () => {
     if (!user || user.role !== "vendor") return;
-    const { data, error } = await supabase.from("verification_documents").select("id,doc_type,status,notes,created_at").eq("user_id", user.id).order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("verification_documents").select("id,doc_type,status,notes,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100);
     if (error) throw error;
     setDocuments((data ?? []) as VerificationDocument[]);
   }, [user]);

@@ -95,7 +95,7 @@ export async function getCustomerVehicles(userId: string) {
 }
 
 export async function getCustomerRequests(customerId: string) {
-  const requests = await unwrap<ServiceRequest[]>(supabase.from("service_requests").select("*").eq("customer_id", customerId).order("created_at", { ascending: false }));
+  const requests = await unwrap<ServiceRequest[]>(supabase.from("service_requests").select("*").eq("customer_id", customerId).order("created_at", { ascending: false }).limit(200));
   if (!requests.length) return requests;
   const offers = await unwrap<RequestOffer[]>(supabase.from("request_offers").select("*,service_centers(name,service_type,phone_e164)").in("request_id", requests.map((request) => request.id)).order("created_at"));
   return requests.map((request) => ({ ...request, offers: offers.filter((offer) => offer.request_id === request.id) }));
@@ -118,7 +118,7 @@ export async function getVendorDashboardStats(centerId: string) {
 }
 
 export async function getVendorOffers(centerId: string) {
-  return unwrap<RequestOffer[]>(supabase.from("request_offers").select("*").eq("service_center_id", centerId).order("created_at", { ascending: false }));
+  return unwrap<RequestOffer[]>(supabase.from("request_offers").select("*").eq("service_center_id", centerId).order("created_at", { ascending: false }).limit(100));
 }
 
 export async function getOwnCenter(userId: string) {
