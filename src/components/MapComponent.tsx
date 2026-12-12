@@ -517,6 +517,7 @@ function RouteLayer({
   onRouteChange,
   fitToken,
   fitPaddingBottom = 220,
+  theme,
 }: {
   from: { lat: number; lng: number };
   to: { lat: number; lng: number };
@@ -524,12 +525,16 @@ function RouteLayer({
   onRouteChange: (route: RouteResult | null) => void;
   fitToken: number;
   fitPaddingBottom?: number;
+  theme: "light" | "dark";
 }) {
   const map = useMap();
   const lastToRef = useRef<{ lat: number; lng: number } | null>(null);
   const lastFromRef = useRef<{ lat: number; lng: number } | null>(null);
-  const interactedRef = useRef(false);
+  const isMovingRef = useRef(false);
   const lastFitToken = useRef(-1);
+  // High-contrast casing under the blue line: dark casing on light basemaps,
+  // light casing on dark basemaps so the route reads cleanly in both themes.
+  const casingColor = theme === "dark" ? "rgba(248,250,252,0.5)" : "rgba(15,23,42,0.40)";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -551,21 +556,20 @@ function RouteLayer({
     };
   }, [from, to, onRouteChange]);
 
+  // Track any map movement (user drag/zoom OR programmatic flyTo/Recenter) so
+  // fitBounds never yanks the view away from an explicit user flight.
   useEffect(() => {
-    const onDrag = () => {
-      interactedRef.current = true;
-    };
-    const onZoom = () => {
-      interactedRef.current = true;
-    };
-    const onMoveEnd = () => window.setTimeout(() => { interactedRef.current = false; }, 0);
-    map.on("dragstart", onDrag);
-    map.on("zoomstart", onZoom);
+    const onMoveStart = () => { isMovingRef.current = true; };
+    const onMoveEnd = () => { isMovingRef.current = false; };
+    map.on("movestart", onMoveStart);
     map.on("moveend", onMoveEnd);
+    map.on("zoomstart", onMoveStart);
+    map.on("zoomend", onMoveEnd);
     return () => {
-      map.off("dragstart", onDrag);
-      map.off("zoomstart", onZoom);
+      map.off("movestart", onMoveStart);
       map.off("moveend", onMoveEnd);
+      map.off("zoomstart", onMoveStart);
+      map.off("zoomend", onMoveEnd);
     };
   }, [map]);
 
@@ -573,7 +577,9 @@ function RouteLayer({
     if (!route) return;
     if (fitToken === lastFitToken.current) return;
     lastFitToken.current = fitToken;
-    if (interactedRef.current) return;
+    // Don't override an in-flight programmatic flyTo / Recenter (or an active
+    // user drag/zoom) — only fit when the map is stationary.
+    if (isMovingRef.current) return;
     map.fitBounds(route.coordinates as [number, number][], {
       paddingTopLeft: [24, 24],
       paddingBottomRight: [24, fitPaddingBottom],
@@ -590,7 +596,7 @@ function RouteLayer({
       <Polyline
         positions={positions}
         pathOptions={{
-          color: "rgba(15,23,42,0.35)",
+          color: casingColor,
           weight: 12,
           opacity: 0.55,
           lineCap: "round",
@@ -704,7 +710,7 @@ export function MapComponent({
         scrollWheelZoom={true}
         doubleClickZoom={true}
         touchZoom={true}
-        style={{ width: "100%", height: "100%", background: resolvedTheme === "dark" ? "#090A0F" : "#f8fafc" }}
+        style={{ width: "100%", height: "100%", background: resolvedTheme === "dark" ? "#14171d" : "#f8fafc" }}
         zoomControl={false}
       >
         <MapTiles />
@@ -716,6 +722,7 @@ export function MapComponent({
             route={route}
             onRouteChange={setRoute}
             fitToken={fitToken}
+            theme={resolvedTheme === "dark" ? "dark" : "light"}
           />
         )}
         {centers.map((serviceCenter) => (

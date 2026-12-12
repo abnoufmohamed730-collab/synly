@@ -267,16 +267,11 @@
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Theme basemap styling. Tiles are keyless OpenStreetMap in both themes; the
-   filter is scoped strictly to the raster tile pane so markers, popups, routes
-   and floating controls are never affected. */
-.leaflet-container.map-tiles--theme-light .leaflet-tile-pane {
-  filter: saturate(0.92) contrast(1.04);
-}
-
-.leaflet-container.map-tiles--theme-dark .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(85%);
-}
+/* Tiles render as keyless OpenStreetMap raster in both themes with NO CSS filter.
+   A pane filter caused a black checkerboard compositing artifact (verified via
+   Playwright A/B: filter on ~6x more black pixels with all tiles loaded and zero
+   real tile failures), so tiles are intentionally unfiltered to keep every tile
+   rendering cleanly. */
 
 /* Slide-in animation for permission card */
 @keyframes slide-in-right {
