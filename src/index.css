@@ -267,14 +267,15 @@
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Dark map: darken each individual TILE IMAGE (not the pane) in dark mode.
-   A CSS filter on .leaflet-tile-pane caused a black checkerboard compositing
-   artifact (verified via Playwright A/B: ~6x more black pixels with all tiles
-   loaded and zero real tile failures), so the filter is scoped to the per-tile
-   <img> element instead and only when dark. Esri dark-gray base is already
-   dark; this additionally darkens the OSM fallback used above zoom 15. */
-.map-dark .leaflet-tile {
-  filter: brightness(0.82) saturate(0.85) contrast(1.06);
+/* MapLibre vector basemap: the canvas inherits the theme background.
+   There are no per-tile images or CSS filters, so GPU tile compositing
+   checkerboard artifacts cannot occur. */
+.maplibregl-canvas {
+  background: #f8fafc;
+}
+
+.map-dark .maplibregl-canvas {
+  background: #14171d;
 }
 
 /* Slide-in animation for permission card */

@@ -1,15 +1,41 @@
 import { useEffect, useMemo, useRef } from "react";
-import L from "leaflet";
-import { Marker, Popup } from "react-leaflet";
-import { useInterpolatedHeading, useInterpolatedPosition, type MapCoords } from "../lib/map-interpolation";
+import * as maplibregl from "maplibre-gl";
+import type { Map as MLMap } from "maplibre-gl";
+import { useMapLibre } from "./MapLibreContext";
+import {
+  useInterpolatedHeading,
+  useInterpolatedPosition,
+  type MapCoords,
+} from "../lib/map-interpolation";
+
+interface MLMarkerInstance {
+  setLngLat(coordinates: [number, number]): MLMarkerInstance;
+  addTo(map: MLMap): MLMarkerInstance;
+  remove(): void;
+  setPopup(popup: unknown): MLMarkerInstance;
+}
+
+type MLMarker = new (options: { element: HTMLElement; anchor?: "center" | "bottom" }) => MLMarkerInstance;
+
+interface MLPopupInstance {
+  setText(text: string): MLPopupInstance;
+  remove(): void;
+}
+
+type MLPopup = new (options: { offset?: number; closeButton?: boolean; closeOnClick?: boolean }) => MLPopupInstance;
+
+const ML = maplibregl as unknown as {
+  Marker: MLMarker;
+  Popup: MLPopup;
+};
 
 export interface MovingMarkerProps {
   position: MapCoords;
   /** Compass bearing in degrees (0 = north) when the device reports movement. */
   heading?: number | null;
   label: string;
-  /** Optional custom icon; the default live dot includes a rotatable arrow. */
-  icon?: L.DivIcon;
+  /** Optional custom icon element; the default live dot includes a rotatable arrow. */
+  icon?: HTMLElement;
 }
 
 /**
@@ -24,24 +50,45 @@ export interface MovingMarkerProps {
  * parent supplies position/heading updates.
  */
 export function SmoothMovingMarker({ position, heading = null, label, icon }: MovingMarkerProps) {
-  const markerRef = useRef<L.Marker>(null);
+  const map = useMapLibre();
   const smoothedPosition = useInterpolatedPosition(position);
   const smoothedHeading = useInterpolatedHeading(heading);
-  const stableIcon = useMemo(() => icon ?? createLiveDotIcon(), [icon]);
+  const markerElement = useMemo(() => icon ?? createLiveDotIcon(), [icon]);
+  const markerRef = useRef<MLMarkerInstance | null>(null);
+  const popupRef = useRef<MLPopupInstance | null>(null);
 
   useEffect(() => {
-    const element = markerRef.current?.getElement();
-    const rotor = element?.querySelector<HTMLElement>(".synly-live-dot-rotor");
+    if (!map) return;
+
+    const popup = new ML.Popup({ offset: 16, closeButton: false, closeOnClick: false }).setText(label);
+    const marker = new ML.Marker({ element: markerElement, anchor: "center" })
+      .setLngLat([smoothedPosition.lng, smoothedPosition.lat])
+      .addTo(map);
+    marker.setPopup(popup);
+
+    markerRef.current = marker;
+    popupRef.current = popup;
+
+    return () => {
+      marker.remove();
+      markerRef.current = null;
+      popupRef.current = null;
+    };
+  }, [map, markerElement, smoothedPosition.lng, smoothedPosition.lat, label]);
+
+  useEffect(() => {
+    markerRef.current?.setLngLat([smoothedPosition.lng, smoothedPosition.lat]);
+    const rotor = markerElement.querySelector<HTMLElement>(".synly-live-dot-rotor");
     if (rotor) {
       rotor.style.transform = smoothedHeading === null ? "" : `rotate(${smoothedHeading}deg)`;
     }
-  }, [smoothedHeading, stableIcon, smoothedPosition.lat, smoothedPosition.lng]);
+  }, [markerElement, smoothedPosition.lat, smoothedPosition.lng, smoothedHeading]);
 
-  return (
-    <Marker ref={markerRef} position={[smoothedPosition.lat, smoothedPosition.lng]} icon={stableIcon}>
-      <Popup>{label}</Popup>
-    </Marker>
-  );
+  useEffect(() => {
+    popupRef.current?.setText(label);
+  }, [label]);
+
+  return null;
 }
 
 /**
@@ -49,19 +96,17 @@ export function SmoothMovingMarker({ position, heading = null, label, icon }: Mo
  * in the direction of travel. The rotor is the only element that rotates, so
  * the ping/pulse animation stays intact while the bearing eases.
  */
-function createLiveDotIcon(): L.DivIcon {
-  return L.divIcon({
-    className: "synly-live-dot",
-    html: `
-      <div class="synly-live-dot-rotor" style="position:relative;width:24px;height:24px;transform-origin:50% 50%;will-change:transform;">
-        <div class="absolute inset-0 rounded-full bg-blue-500/30 animate-ping"></div>
-        <div style="position:absolute;inset:0;border-radius:9999px;background:#3b82f6;border:2px solid #ffffff;box-shadow:0 0 14px rgba(59,130,246,0.65);"></div>
-        <svg viewBox="0 0 24 24" width="13" height="13" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);fill:#ffffff;pointer-events:none;" aria-hidden="true">
-          <path d="M12 2.5 15.2 9h-3.2v6.5H10.8V9H6.8z"/>
-        </svg>
-      </div>
-    `,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
-  });
+function createLiveDotIcon(): HTMLElement {
+  const el = document.createElement("div");
+  el.className = "synly-live-dot";
+  el.innerHTML = `
+    <div class="synly-live-dot-rotor" style="position:relative;width:24px;height:24px;transform-origin:50% 50%;will-change:transform;">
+      <div class="absolute inset-0 rounded-full bg-blue-500/30 animate-ping"></div>
+      <div style="position:absolute;inset:0;border-radius:9999px;background:#3b82f6;border:2px solid #ffffff;box-shadow:0 0 14px rgba(59,130,246,0.65);"></div>
+      <svg viewBox="0 0 24 24" width="13" height="13" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);fill:#ffffff;pointer-events:none;" aria-hidden="true">
+        <path d="M12 2.5 15.2 9h-3.2v6.5H10.8V9H6.8z"/>
+      </svg>
+    </div>
+  `;
+  return el;
 }

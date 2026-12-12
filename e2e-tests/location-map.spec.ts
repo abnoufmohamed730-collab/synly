@@ -61,8 +61,10 @@ test.describe("location permission persistence and map zoom", () => {
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL(/\/user$/, { timeout: 30000 });
 
-    const map = page.locator(".leaflet-container");
+    const map = page.locator("[data-testid='maplibre-map']");
     const mapZoom = () => map.evaluate((element) => Number(element.dataset.zoom));
+    await expect(page.locator(".maplibregl-canvas")).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(".leaflet-tile")).toHaveCount(0);
     const allow = page.getByRole("button", { name: /Allow|سماح/ });
     await expect(allow).toBeVisible({ timeout: 30000 });
 

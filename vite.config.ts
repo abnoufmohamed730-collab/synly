@@ -15,5 +15,8 @@ export default defineConfig(({ mode }) => {
     server: { host: "::", port: 8080 },
     plugins: [react(), ...(mode === "development" ? [dyadComponentTagger()] : [])],
     resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+    // MapLibre's worker must be served from source in dev; pre-bundling it
+    // breaks the worker URL and leaves the map canvas uninitialized.
+    optimizeDeps: { exclude: ["maplibre-gl"] },
   };
 });

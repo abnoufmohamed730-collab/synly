@@ -1,4 +1,4 @@
-import type { Map as LeafletMap } from "leaflet";
+import type { Map as MaplibreMap } from "maplibre-gl";
 import { LOCATION_ZOOM } from "./location";
 
 /**
@@ -22,27 +22,17 @@ export const MAP_WHEEL_DEBOUNCE_TIME = 16;
 /** Duration for programmatic flyTo/pan transitions (seconds). */
 export const FLY_TO_DURATION = 0.6;
 
-export const MAP_MOTION_OPTIONS = {
-  zoomSnap: MAP_ZOOM_SNAP,
-  zoomDelta: MAP_ZOOM_DELTA,
-  wheelPxPerZoomLevel: MAP_WHEEL_PX_PER_ZOOM_LEVEL,
-  wheelDebounceTime: MAP_WHEEL_DEBOUNCE_TIME,
-  zoomAnimation: true,
-  markerZoomAnimation: true,
-  fadeAnimation: true,
-} as const;
-
 /**
- * Leaflet's flyTo is rAF-driven with an ease-out curve and an internal
+ * MapLibre's flyTo is frame-driven with an ease-out curve and an internal
  * distance/zoom coupling; duration is the only public tuning knob. Keep it
  * short enough to feel immediate but long enough to glide at 90/120Hz.
  */
 export function flyToLocation(
-  map: LeafletMap,
+  map: MaplibreMap,
   lat: number,
   lng: number,
   zoom: number = LOCATION_ZOOM,
   duration: number = FLY_TO_DURATION,
 ): void {
-  map.flyTo([lat, lng], zoom, { duration, animate: true });
+  map.flyTo({ center: [lng, lat], zoom, duration, essential: true });
 }

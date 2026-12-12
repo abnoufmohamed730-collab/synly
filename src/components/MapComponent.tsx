@@ -1,24 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  MapContainer,
-  Marker,
-  Circle,
-  Polyline,
-  Popup,
-  useMap,
-} from "react-leaflet";
-import "leaflet/dist/leaflet.css";
-import L from "leaflet";
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
 import { Navigation, Radar, AlertCircle, Plus, Minus, X, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "../context/language-context-instance";
 import { LOCATION_ZOOM } from "../lib/location";
-import { FLY_TO_DURATION, flyToLocation, MAP_MOTION_OPTIONS } from "../lib/map-motion";
+import { FLY_TO_DURATION, flyToLocation } from "../lib/map-motion";
 import { useGeolocation } from "../hooks/use-geolocation";
-import { MapTiles } from "./MapTiles";
+import { MapLibreMap } from "./MapLibreMap";
+import { useMapLibre } from "./MapLibreContext";
 import { SmoothMovingMarker } from "./SmoothMovingMarker";
+import { AccuracyCircle, CenterMarker } from "./MapOverlays";
 import {
   errorRouteState,
   idleRouteState,
@@ -51,13 +43,6 @@ interface MapComponentProps {
    */
   bottomOverlayHeight?: number;
 }
-
-const createCenterIcon = () => L.divIcon({
-  className: "synly-center-marker",
-  html: '<div style="width:32px;height:32px;border-radius:12px;background:#f97316;border:2px solid #fff;box-shadow:0 4px 16px rgba(249,115,22,.55);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px">S</div>',
-  iconSize: [32, 32],
-  iconAnchor: [16, 16],
-});
 
 // Permission notification card (side/corner glassmorphic)
 function PermissionCard({
@@ -119,19 +104,20 @@ function PermissionCard({
 }
 
 // Component to handle geolocation, live follow, and recenter button
-function LocationMarker({
+function LocationMarkerInner({
+  map,
   onLocate,
   onMapDragStart,
   onUserLocation,
   onFocusNonceChange,
 }: {
+  map: NonNullable<ReturnType<typeof useMapLibre>>;
   onLocate?: () => void;
   onMapDragStart?: () => void;
   onUserLocation?: (position: { lat: number; lng: number }) => void;
   /** Notified when an explicit focus (Allow/refresh/Recenter) bumps the focus nonce. */
   onFocusNonceChange?: (nonce: number) => void;
 }) {
-  const map = useMap();
   const { t } = useLanguage();
   const {
     hydrated,
@@ -261,7 +247,7 @@ function LocationMarker({
   useEffect(() => {
     if (focusAnimationRef.current) return;
     if (!tracking || !position) return;
-    map.panTo([position.lat, position.lng], { animate: true, duration: 0.3, easeLinearity: 0.25 });
+    map.panTo([position.lng, position.lat], { duration: 300 });
   }, [map, tracking, position]);
 
   // Smart recenter state: only recompute on moveend/zoomend, never per move frame.
@@ -275,7 +261,10 @@ function LocationMarker({
       setNeedsRecenter(false);
       return;
     }
-    setNeedsRecenter(map.distance(map.getCenter(), [pos.lat, pos.lng]) > RECENTER_DISTANCE_M);
+    const center = map.getCenter();
+    setNeedsRecenter(
+      haversineMeters({ lat: center.lat, lng: center.lng }, pos) > RECENTER_DISTANCE_M,
+    );
   }, [map]);
 
   useEffect(() => {
@@ -292,7 +281,10 @@ function LocationMarker({
       setNeedsRecenter(false);
       return;
     }
-    setNeedsRecenter(map.distance(map.getCenter(), [position.lat, position.lng]) > RECENTER_DISTANCE_M);
+    const center = map.getCenter();
+    setNeedsRecenter(
+      haversineMeters({ lat: center.lat, lng: center.lng }, position) > RECENTER_DISTANCE_M,
+    );
   }, [map, position, hydrated]);
 
   const handleRecenter = useCallback(() => {
@@ -372,13 +364,7 @@ function LocationMarker({
         <SmoothMovingMarker position={position} heading={position.heading} label={t("map.myLocation")} />
       )}
 
-      {position && (
-        <Circle
-          center={[position.lat, position.lng]}
-          radius={position.accuracy ?? 0}
-          pathOptions={{ color: "#3b82f6", fillColor: "#3b82f6", fillOpacity: 0.12 }}
-        />
-      )}
+      {position && <AccuracyCircle position={position} />}
 
       {/* Map controls: floating glass cluster, smart recenter, live follow, status */}
             <div className="absolute top-20 end-4 z-[1000] flex flex-col items-end gap-2">
@@ -469,6 +455,12 @@ function LocationMarker({
   );
 }
 
+export function LocationMarker(props: Omit<React.ComponentProps<typeof LocationMarkerInner>, "map">) {
+  const map = useMapLibre();
+  if (!map) return null;
+  return <LocationMarkerInner map={map} {...props} />;
+}
+
 /**
  * Draws the OSRM route (casing + colored line) or a dashed direct-line fallback.
  *
@@ -510,7 +502,7 @@ function RouteLayer({
   fitPaddingBottom?: number;
   theme: "light" | "dark";
 }) {
-  const map = useMap();
+  const map = useMapLibre();
   const lastPairRef = useRef<{ from: { lat: number; lng: number }; to: { lat: number; lng: number }; nonce: number } | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
@@ -567,6 +559,7 @@ function RouteLayer({
 
   // Track map movement so fitBounds never yanks the view during a flight/drag.
   useEffect(() => {
+    if (!map) return;
     const onMoveStart = () => {
       isMovingRef.current = true;
     };
@@ -596,6 +589,7 @@ function RouteLayer({
   // Leaflet's fitBounds is a programmatic movement, not a drag; a real pan fires
   // dragstart and must win over a pending auto-fit.
   useEffect(() => {
+    if (!map) return;
     const onDragStart = () => {
       userGestureRef.current = true;
     };
@@ -610,6 +604,7 @@ function RouteLayer({
   }, [fitRequestNonce]);
 
   useEffect(() => {
+    if (!map) return;
     if (fitRequestNonce === 0) return;
     if (pendingFitNonceRef.current <= fittedFitNonceRef.current) return;
     if (routeState.status === "loading" || routeState.status === "idle") return;
@@ -625,18 +620,25 @@ function RouteLayer({
     }
 
     fittedFitNonceRef.current = pendingFitNonceRef.current;
-    const positions: [number, number][] =
+    const fitPositions: [number, number][] =
       routeState.route && routeState.route.coordinates.length > 1
         ? routeState.route.coordinates
         : [[from.lat, from.lng], [to.lat, to.lng]];
-    const bounds = L.latLngBounds([...positions, [from.lat, from.lng], [to.lat, to.lng]]);
-    map.fitBounds(bounds, {
-      paddingTopLeft: [24, fitPaddingTop],
-      paddingBottomRight: [24, fitPaddingBottom],
-      maxZoom: 18,
-      animate: true,
-      duration: FLY_TO_DURATION,
-    });
+    const coordinates = fitPositions.map(([lat, lng]) => [lng, lat]);
+    const west = Math.min(...coordinates.map(([lng]) => lng));
+    const south = Math.min(...coordinates.map(([, lat]) => lat));
+    const east = Math.max(...coordinates.map(([lng]) => lng));
+    const north = Math.max(...coordinates.map(([, lat]) => lat));
+    map.fitBounds(
+      [[west, south], [east, north]] as Parameters<
+        NonNullable<ReturnType<typeof useMapLibre>>["fitBounds"]
+      >[0],
+      {
+        padding: { top: fitPaddingTop, bottom: fitPaddingBottom, left: 24, right: 24 },
+        maxZoom: 18,
+        duration: FLY_TO_DURATION,
+      },
+    );
   }, [
     fitRequestNonce,
     routeState,
@@ -657,36 +659,84 @@ function RouteLayer({
   // High-contrast casing under the line: dark casing on light basemaps, light
   // casing on dark basemaps so the route reads cleanly in both themes.
   const casingColor = theme === "dark" ? "rgba(248,250,252,0.55)" : "rgba(15,23,42,0.45)";
-  const lineColor = routeState.status === "ready" ? "#2563eb" : "#475569";
-  const dash = dashed ? { dashArray: "10 10" } : {};
+  const lineColor = theme === "dark" ? "#f8fafc" : "#111111";
+  const casingWidth = 9;
+  const lineWidth = 5;
+  const positionsKey = positions.map(([lat, lng]) => `${lat.toFixed(6)},${lng.toFixed(6)}`).join(";");
+  const positionsRef = useRef(positions);
+  positionsRef.current = positions;
+  const routeFeature = {
+    type: "Feature" as const,
+    properties: {} as Record<string, never>,
+    geometry: {
+      type: "LineString" as const,
+      coordinates: positions.map(([lat, lng]) => [lng, lat]),
+    },
+  };
+  const routeFeatureRef = useRef(routeFeature);
+  routeFeatureRef.current = routeFeature;
 
-  return (
-    <>
-      <Polyline
-        positions={positions}
-        pathOptions={{
-          color: casingColor,
-          weight: dashed ? 10 : 12,
-          opacity: dashed ? 0.4 : 0.55,
-          lineCap: "round",
-          lineJoin: "round",
-          ...dash,
-        }}
-      />
-      <Polyline
-        positions={positions}
-        pathOptions={{
-          color: lineColor,
-          weight: dashed ? 5 : 6,
-          opacity: dashed ? 0.85 : 0.95,
-          lineCap: "round",
-          lineJoin: "round",
-          ...dash,
-        }}
-      />
-    </>
-  );
+  const sourceId = "synly-route";
+  const casingId = "synly-route-casing";
+  const lineId = "synly-route-line";
+
+  useEffect(() => {
+    if (!map) return;
+
+    const addLayers = () => {
+      if (!map.getSource(sourceId)) {
+        map.addSource(sourceId, { type: "geojson", data: routeFeatureRef.current });
+      }
+      if (!map.getLayer(casingId)) {
+        map.addLayer({
+          id: casingId,
+          type: "line",
+          source: sourceId,
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": casingColor,
+            "line-width": casingWidth,
+            "line-opacity": dashed ? 0.4 : 0.55,
+            ...(dashed ? { "line-dasharray": [2, 2] } : {}),
+          },
+        });
+      }
+      if (!map.getLayer(lineId)) {
+        map.addLayer({
+          id: lineId,
+          type: "line",
+          source: sourceId,
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": lineColor,
+            "line-width": lineWidth,
+            "line-opacity": dashed ? 0.85 : 0.95,
+            ...(dashed ? { "line-dasharray": [2, 2] } : {}),
+          },
+        });
+      }
+    };
+
+    addLayers();
+    map.on("style.load", addLayers);
+
+    return () => {
+      map.off("style.load", addLayers);
+      if (map.getLayer(lineId)) map.removeLayer(lineId);
+      if (map.getLayer(casingId)) map.removeLayer(casingId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+    };
+  }, [map, positionsKey, dashed, casingColor, lineColor]);
+
+  useEffect(() => {
+    if (!map) return;
+    const source = map.getSource(sourceId) as { setData(data: unknown): void } | undefined;
+    source?.setData(routeFeatureRef.current);
+  }, [map, positionsKey]);
+
+  return null;
 }
+
 
 /** Floating distance/ETA card with fit + clear actions. */
 function RouteBadge({
@@ -767,7 +817,6 @@ export function MapComponent({
   userPosition = null,
   bottomOverlayHeight = 0,
 }: MapComponentProps) {
-  const { t } = useLanguage();
   const { resolvedTheme } = useTheme();
   const [destination, setDestination] = useState<NearbyCenter | null>(null);
   const [routeState, setRouteState] = useState<RouteState>(idleRouteState);
@@ -800,12 +849,12 @@ export function MapComponent({
     setFitBlockedUntil(Date.now() + (FLY_TO_DURATION + 0.5) * 1000);
   }, []);
 
-  const selectDestination = (target: NearbyCenter) => {
+  const selectDestination = useCallback((target: NearbyCenter) => {
     setDestination(target);
     setRouteState(loadingRouteState());
     setRouteRequestNonce((nonce) => nonce + 1);
     setFitRequestNonce((nonce) => nonce + 1);
-  };
+  }, []);
 
   const clearRoute = () => {
     setDestination(null);
@@ -829,20 +878,13 @@ export function MapComponent({
     wasRouteEnabledRef.current = routeEnabled;
   }, [routeEnabled]);
 
-    return (
+  return (
     <div className={`w-full h-full relative z-0 ${resolvedTheme === "dark" ? "map-dark" : ""}`}>
-      <MapContainer
+      <MapLibreMap
         center={center}
         zoom={zoom}
-        {...MAP_MOTION_OPTIONS}
-        preferCanvas
-        scrollWheelZoom={true}
-        doubleClickZoom={true}
-        touchZoom={true}
-        style={{ width: "100%", height: "100%", background: resolvedTheme === "dark" ? "#14171d" : "#f8fafc" }}
-        zoomControl={false}
+        theme={resolvedTheme === "dark" ? "dark" : "light"}
       >
-        <MapTiles />
         <LocationMarker
           onLocate={onLocate}
           onMapDragStart={onMapDragStart}
@@ -865,47 +907,14 @@ export function MapComponent({
           />
         )}
         {centers.map((serviceCenter) => (
-          <Marker
+          <CenterMarker
             key={serviceCenter.id}
-            position={[serviceCenter.latitude, serviceCenter.longitude]}
-            icon={
-              destination?.id === serviceCenter.id
-                ? L.divIcon({
-                    className: "map-center-destination",
-                    html: '<span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#2563eb;color:#fff;font-size:18px;box-shadow:0 0 0 6px rgba(37,99,235,0.25)">★</span>',
-                    iconSize: [34, 34],
-                    iconAnchor: [17, 17],
-                  })
-                : createCenterIcon()
-            }
-          >
-            <Popup>
-              <div className="min-w-40 space-y-2">
-                <strong>{serviceCenter.name}</strong>
-                <p className="text-xs opacity-70">{serviceCenter.service_type}</p>
-                <p className="text-xs">
-                  {t("map.centerPopupStatus", {
-                    distance: serviceCenter.distance_km.toFixed(1),
-                    unit: t("common.km"),
-                    status: serviceCenter.open_now ? t("common.openNow") : t("common.closed"),
-                  })}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => selectDestination(serviceCenter)}
-                  className={`w-full rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors interactive-scale ${
-                    destination?.id === serviceCenter.id
-                      ? "bg-blue-600 text-white hover:bg-blue-700"
-                      : "border border-border bg-card text-foreground hover:bg-accent"
-                  }`}
-                >
-                  {t("map.routeToCenter", { name: serviceCenter.name })}
-                </button>
-              </div>
-            </Popup>
-          </Marker>
+            center={serviceCenter}
+            destinationId={destination?.id ?? null}
+            onSelect={selectDestination}
+          />
         ))}
-      </MapContainer>
+      </MapLibreMap>
       {routeEnabled && (
         <RouteBadge
           routeState={routeState}

@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { MapContainer, useMap, useMapEvents } from "react-leaflet";
-import "leaflet/dist/leaflet.css";
 import { MapPin, Navigation, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "next-themes";
 import { LOCATION_ZOOM } from "../lib/location";
-import { FLY_TO_DURATION, flyToLocation, MAP_MOTION_OPTIONS } from "../lib/map-motion";
+import { FLY_TO_DURATION, flyToLocation } from "../lib/map-motion";
 import { getPinMotionClasses, PIN_DROP_MS, type PinPhase } from "../lib/map-pin";
 import { useGeolocation } from "../hooks/use-geolocation";
 import { useLanguage } from "../context/language-context-instance";
-import { MapTiles } from "./MapTiles";
+import { MapLibreMap } from "./MapLibreMap";
+import { useMapLibre } from "./MapLibreContext";
 import { useReverseGeocode } from "../hooks/use-reverse-geocode";
 
 const DEFAULT_CENTER = { lat: 30.0444, lng: 31.2357 };
@@ -26,7 +25,7 @@ interface LocationPickerProps {
  * flight by invalidating the focus token and clearing its settle timer.
  */
 function PickerFocus({ target, nonce }: { target: { lat: number; lng: number } | null; nonce: number }) {
-  const map = useMap();
+  const map = useMapLibre();
   const lastNonce = useRef<number | null>(null);
   const focusToken = useRef(0);
   const focusTimer = useRef<number | null>(null);
@@ -39,6 +38,7 @@ function PickerFocus({ target, nonce }: { target: { lat: number; lng: number } |
   );
 
   useEffect(() => {
+    if (!map) return;
     if (lastNonce.current === null) {
       lastNonce.current = nonce;
       return; // skip initial mount
@@ -56,6 +56,7 @@ function PickerFocus({ target, nonce }: { target: { lat: number; lng: number } |
   }, [map, nonce, target]);
 
   useEffect(() => {
+    if (!map) return;
     const cancelFocus = () => {
       focusToken.current += 1;
       if (focusTimer.current !== null) {
@@ -88,21 +89,29 @@ function CenterWatcher({
   onInteractionStart: () => void;
   onInteractionEnd: () => void;
 }) {
-  useMapEvents({
-    movestart: onInteractionStart,
-    dragstart: onInteractionStart,
-    zoomstart: onInteractionStart,
-    moveend: (event) => {
+  const map = useMapLibre();
+
+  useEffect(() => {
+    if (!map) return;
+    const onMoveEnd = () => {
       onInteractionEnd();
-      const center = event.target.getCenter();
+      const center = map.getCenter();
       onCenter({ lat: center.lat, lng: center.lng });
-    },
-    zoomend: (event) => {
-      onInteractionEnd();
-      const center = event.target.getCenter();
-      onCenter({ lat: center.lat, lng: center.lng });
-    },
-  });
+    };
+    map.on("movestart", onInteractionStart);
+    map.on("dragstart", onInteractionStart);
+    map.on("zoomstart", onInteractionStart);
+    map.on("moveend", onMoveEnd);
+    map.on("zoomend", onMoveEnd);
+    return () => {
+      map.off("movestart", onInteractionStart);
+      map.off("dragstart", onInteractionStart);
+      map.off("zoomstart", onInteractionStart);
+      map.off("moveend", onMoveEnd);
+      map.off("zoomend", onMoveEnd);
+    };
+  }, [map, onCenter, onInteractionStart, onInteractionEnd]);
+
   return null;
 }
 
@@ -138,17 +147,20 @@ function CenterPin({ phase }: { phase: PinPhase }) {
  * and easy to inspect from the outside (the map itself stays the source of truth).
  */
 function ZoomDataset() {
-  const map = useMap();
+  const map = useMapLibre();
 
   useEffect(() => {
+    if (!map) return;
     const container = map.getContainer();
     const sync = () => {
       container.dataset.zoom = String(map.getZoom());
     };
     sync();
-    map.on("zoomend moveend", sync);
+    map.on("zoomend", sync);
+    map.on("moveend", sync);
     return () => {
-      map.off("zoomend moveend", sync);
+      map.off("zoomend", sync);
+      map.off("moveend", sync);
     };
   }, [map]);
 
@@ -234,14 +246,12 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
   return (
     <div className={`relative h-56 w-full overflow-hidden rounded-xl border border-white/10 ${resolvedTheme === "dark" ? "map-dark" : ""}`} data-testid="location-picker">
       {/* Wheel zoom stays off so page scrolling isn't hijacked; programmatic focus still uses the smoothed flyTo. */}
-      <MapContainer
+      <MapLibreMap
         center={initialCenter}
         zoom={13}
-        {...MAP_MOTION_OPTIONS}
+        theme={resolvedTheme === "dark" ? "dark" : "light"}
         scrollWheelZoom={false}
-        style={{ width: "100%", height: "100%", background: resolvedTheme === "dark" ? "#14171d" : "#f8fafc" }}
       >
-        <MapTiles />
         <ZoomDataset />
         <PickerFocus target={center} nonce={focusNonce} />
         <CenterWatcher
@@ -249,7 +259,7 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
           onInteractionStart={handleInteractionStart}
           onInteractionEnd={handleInteractionEnd}
         />
-      </MapContainer>
+      </MapLibreMap>
 
       {/* Fixed center pin: stays at the viewport center while the map pans beneath it. */}
       <CenterPin phase={pinPhase} />
