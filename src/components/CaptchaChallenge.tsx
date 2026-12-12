@@ -13,7 +13,6 @@ type CaptchaWindow = Window & {
 
 const provider = import.meta.env.VITE_OTP_CAPTCHA_PROVIDER;
 const siteKey = import.meta.env.VITE_OTP_CAPTCHA_SITE_KEY;
-export const otpCaptchaConfigured = Boolean(siteKey && (provider === "turnstile" || provider === "hcaptcha" || provider === "recaptcha"));
 const scriptSources: Record<CaptchaProvider, string> = {
   turnstile: "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
   hcaptcha: "https://js.hcaptcha.com/1/api.js?render=explicit",

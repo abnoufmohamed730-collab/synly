@@ -5,7 +5,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Minus, Package, Plus, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { supabase } from "../integrations/supabase/client";
 
 type Center = { id: string; name: string; service_type: string };

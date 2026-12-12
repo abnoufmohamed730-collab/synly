@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Wrench, ArrowRight, ShieldCheck, Zap, Car, Sun, Moon } from "lucide-react";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { useTheme } from "next-themes";
 import { LanguageSwitcher } from "../components/language-switcher";
 

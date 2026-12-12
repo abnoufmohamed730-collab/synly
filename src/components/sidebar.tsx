@@ -15,8 +15,8 @@ import {
   ShoppingBag,
   ShieldCheck,
 } from "lucide-react";
-import { useAuth } from "../context/auth-context";
-import { useLanguage } from "../context/language-context";
+import { useAuth } from "../context/auth-context-instance";
+import { useLanguage } from "../context/language-context-instance";
 
 interface SidebarProps {
   open: boolean;

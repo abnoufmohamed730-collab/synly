@@ -1,4 +1,4 @@
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { LegalPageLayout, LegalSection } from "../components/legal-page-layout";
 
 const sections = ["collection", "location", "use", "storage", "sharing", "retention", "contact"];

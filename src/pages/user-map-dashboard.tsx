@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useLanguage } from "../context/language-context";
-import { useAuth } from "../context/auth-context";
+import { useLanguage } from "../context/language-context-instance";
+import { useAuth } from "../context/auth-context-instance";
 import { Sidebar } from "../components/sidebar";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { MapComponent } from "../components/MapComponent";

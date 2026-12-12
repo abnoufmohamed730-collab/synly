@@ -1,4 +1,4 @@
-import type { Role } from "../context/auth-context";
+import type { Role } from "../context/auth-context-instance";
 
 export interface Coordinates {
   lat: number;

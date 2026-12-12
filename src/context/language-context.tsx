@@ -1,15 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode, useEffect } from "react";
 import { translations, type Lang } from "../lib/translations";
 import { supabase } from "../integrations/supabase/client";
+import { LanguageContext } from "./language-context-instance";
 
-interface LanguageContextType {
-  lang: Lang;
-  setLang: (lang: Lang) => void;
-  applyLang: (lang: Lang) => void;
-  t: (key: string, params?: Record<string, string | number>) => string;
-}
 
-const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+
+
 
 function getInitialLanguage(): Lang {
   try {
@@ -64,8 +60,3 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
-export function useLanguage() {
-  const context = useContext(LanguageContext);
-  if (!context) throw new Error("useLanguage must be used within LanguageProvider");
-  return context;
-}

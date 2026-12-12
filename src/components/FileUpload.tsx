@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Upload, X, FileText, AlertCircle } from "lucide-react";
 import { Label } from "./ui/label";
 import { cn } from "../lib/utils";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 
 interface FileUploadProps {
   label: string;

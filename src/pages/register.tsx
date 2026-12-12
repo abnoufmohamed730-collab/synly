@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { useAuth } from "../context/auth-context";
-import { useLanguage } from "../context/language-context";
+import { useAuth } from "../context/auth-context-instance";
+import { useLanguage } from "../context/language-context-instance";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Download, ShieldAlert, Trash2 } from "lucide-react";
-import { useAuth } from "../../context/auth-context";
-import { useLanguage } from "../../context/language-context";
+import { useAuth } from "../../context/auth-context-instance";
+import { useLanguage } from "../../context/language-context-instance";
 import { supabase } from "../../integrations/supabase/client";
 import { exportAccountData, getLatestDeletionRequest, requestAccountDeletion, type AccountDeletionRequest } from "../../services/account-data-service";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";

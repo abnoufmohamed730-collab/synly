@@ -7,7 +7,7 @@ import { Input } from "../components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { MapPin, Phone, Navigation, Wrench, Search, LocateFixed } from "lucide-react";
 import { toast } from "sonner";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { searchNearbyCenters, type NearbyCenter } from "../services/request-service";
 import { directionsUrl } from "../lib/map-config";
 

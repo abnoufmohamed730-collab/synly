@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../integrations/supabase/client";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 
 export function AuthCallbackPage() {
   const navigate = useNavigate();

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { LanguageSwitcher } from "./language-switcher";
 
 export function LegalPageLayout({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {

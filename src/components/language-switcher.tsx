@@ -1,4 +1,4 @@
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { cn } from "../lib/utils";
 import { Languages } from "lucide-react";
 

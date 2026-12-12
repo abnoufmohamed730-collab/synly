@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
 import { Navigation, Radar, AlertCircle, Plus, Minus, X, RotateCw } from "lucide-react";
 import { toast } from "sonner";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { LOCATION_ZOOM } from "../lib/location";
 import { FLY_TO_DURATION, flyToLocation, MAP_MOTION_OPTIONS } from "../lib/map-motion";
 import { useGeolocation } from "../hooks/use-geolocation";

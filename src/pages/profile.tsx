@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/auth-context";
-import { useLanguage } from "../context/language-context";
+import { useAuth } from "../context/auth-context-instance";
+import { useLanguage } from "../context/language-context-instance";
 import { UserProfileForm } from "../components/profile/UserProfileForm";
 import { AccountDataPanel } from "../components/profile/AccountDataPanel";
 import { fetchProfileSnapshot, savePreferences as savePreferencesToDatabase } from "../services/profile-service";

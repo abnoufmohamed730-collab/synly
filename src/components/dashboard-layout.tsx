@@ -2,7 +2,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
-import { useAuth } from "../context/auth-context";
+import { useAuth } from "../context/auth-context-instance";
 
 export function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);

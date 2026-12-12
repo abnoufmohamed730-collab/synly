@@ -12,8 +12,8 @@ import {
   Car,
   Store,
 } from "lucide-react";
-import { useAuth } from "../context/auth-context";
-import { useLanguage } from "../context/language-context";
+import { useAuth } from "../context/auth-context-instance";
+import { useLanguage } from "../context/language-context-instance";
 import { LanguageSwitcher } from "./language-switcher";
 import { NotificationBell } from "./NotificationBell";
 import { Badge } from "./ui/badge";

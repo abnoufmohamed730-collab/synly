@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../../context/auth-context";
-import { useLanguage } from "../../context/language-context";
+import { useAuth } from "../../context/auth-context-instance";
+import { useLanguage } from "../../context/language-context-instance";
 import { supabase } from "../../integrations/supabase/client";
 import { normalizeE164 } from "../../lib/phone";
 import { fetchProfileSnapshot, savePreferences, saveVehicleAndContact } from "../../services/profile-service";

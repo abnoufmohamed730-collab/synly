@@ -11,7 +11,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { supabase } from "../integrations/supabase/client";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";

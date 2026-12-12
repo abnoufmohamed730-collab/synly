@@ -17,10 +17,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "../integrations/supabase/client";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { Button } from "../components/ui/button";
-import { CaptchaChallenge, otpCaptchaConfigured } from "../components/CaptchaChallenge";
+import { CaptchaChallenge } from "../components/CaptchaChallenge";
+import { otpCaptchaConfigured } from "@/lib/otp-captcha-config";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { usePasswordRecovery } from "../hooks/use-password-recovery";

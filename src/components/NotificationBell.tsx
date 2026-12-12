@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "../context/auth-context";
+import { useAuth } from "../context/auth-context-instance";
 import { supabase } from "../integrations/supabase/client";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 
 type NotificationRecord = {
   id: string;

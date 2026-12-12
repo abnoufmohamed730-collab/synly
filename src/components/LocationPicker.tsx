@@ -8,7 +8,7 @@ import { LOCATION_ZOOM } from "../lib/location";
 import { FLY_TO_DURATION, flyToLocation, MAP_MOTION_OPTIONS } from "../lib/map-motion";
 import { getPinMotionClasses, PIN_DROP_MS, type PinPhase } from "../lib/map-pin";
 import { useGeolocation } from "../hooks/use-geolocation";
-import { useLanguage } from "../context/language-context";
+import { useLanguage } from "../context/language-context-instance";
 import { MapTiles } from "./MapTiles";
 import { useReverseGeocode } from "../hooks/use-reverse-geocode";
 

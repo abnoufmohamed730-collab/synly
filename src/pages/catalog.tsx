@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useAuth } from "../context/auth-context";
-import { useLanguage } from "../context/language-context";
+import { useAuth } from "../context/auth-context-instance";
+import { useLanguage } from "../context/language-context-instance";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";

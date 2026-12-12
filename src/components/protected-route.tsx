@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useEffect } from "react";
-import { useAuth, Role, AppMode } from "../context/auth-context";
-import { useLanguage } from "../context/language-context";
+import { useAuth, Role, AppMode } from "../context/auth-context-instance";
+import { useLanguage } from "../context/language-context-instance";
 import { toast } from "sonner";
 
 interface ProtectedRouteProps {

@@ -4,11 +4,12 @@ import { supabase } from "../integrations/supabase/client";
 import { readStoredMode, writeStoredMode } from "./auth-session";
 import { buildSignupMetadata, fetchProfileSnapshot, mapSnapshotToUser } from "../services/profile-service";
 import { normalizeE164 } from "../lib/phone";
-import { useLanguage } from "./language-context";
+import { useLanguage } from "./language-context-instance";
+import { AuthContext } from "./auth-context-instance";
 
-export type { AppMode, AuthContextType, RegisterData, Role, User } from "./auth-types";
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { applyLang } = useLanguage();
@@ -245,10 +246,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error("useAuth must be used within an AuthProvider");
-  return context;
-}
 
-export default AuthContext;

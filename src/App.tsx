@@ -8,7 +8,7 @@ import { DashboardLayout } from "./components/dashboard-layout";
 import { ProtectedRoute } from "./components/protected-route";
 import { PageTransition } from "./components/PageTransition";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { useLanguage } from "./context/language-context";
+import { useLanguage } from "./context/language-context-instance";
 
 function LanguageAwareToaster() {
   const { lang } = useLanguage();
