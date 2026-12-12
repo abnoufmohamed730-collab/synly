@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "../context/language-context";
 import { useAuth } from "../context/auth-context";
@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { getCustomerRequests, searchNearbyCenters, subscribeToCustomerRequestChanges, type NearbyCenter, type ServiceRequest } from "../services/request-service";
 import { Menu, Car, Siren, Package, Stethoscope, Search, Navigation, Plus, ArrowRight, Wrench, CircleDot, Battery, Fuel, Lock, ChevronUp } from "lucide-react";
 import { cn } from "../lib/utils";
+import { useBottomOverlayHeight } from "../hooks/use-bottom-overlay-height";
 import { toast } from "sonner";
 
 const quickActions = [
@@ -45,6 +46,8 @@ export function UserMapDashboardPage() {
   const [centers, setCenters] = useState<NearbyCenter[]>([]);
   const [activeRequest, setActiveRequest] = useState<ServiceRequest | null>(null);
   const [nearbyLoading, setNearbyLoading] = useState(false);
+  const sheetCardRef = useRef<HTMLDivElement>(null);
+  const bottomOverlayHeight = useBottomOverlayHeight(sheetCardRef, sheetExpanded);
 
   useEffect(() => {
     if (!position) return;
@@ -125,13 +128,14 @@ export function UserMapDashboardPage() {
 
       {/* Map */}
       <MapComponent
-              zoom={12}
-        centers={centers}
-        onUserLocation={setPosition}
-        onLocate={handleLocate}
-        onMapDragStart={handleMapDragStart}
-        userPosition={position}
-      />
+            zoom={12}
+            centers={centers}
+            onUserLocation={setPosition}
+            onLocate={handleLocate}
+            onMapDragStart={handleMapDragStart}
+            userPosition={position}
+            bottomOverlayHeight={bottomOverlayHeight}
+          />
 
       {/* Top-left: hamburger + language switcher */}
       <div className="absolute top-4 start-4 z-30 flex items-center gap-2">
@@ -197,7 +201,7 @@ export function UserMapDashboardPage() {
             />
           </button>
 
-          <div className="glass-sheet rounded-3xl p-4 md:p-5">
+          <div ref={sheetCardRef} className="glass-sheet rounded-3xl p-4 md:p-5">
             {/* Greeting */}
             <div className="mb-4 flex items-center justify-between">
               <div>

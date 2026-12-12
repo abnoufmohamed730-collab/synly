@@ -17,6 +17,55 @@ export interface RouteResult {
   fallback: boolean;
 }
 
+export type RouteStatus = "idle" | "loading" | "ready" | "error";
+
+export interface RouteState {
+  status: RouteStatus;
+  route: RouteResult | null;
+}
+
+export interface RoutePair {
+  from: { lat: number; lng: number };
+  to: { lat: number; lng: number };
+}
+
+/** Ignore sub-300m endpoint jitter so GPS noise doesn't hammer OSRM. */
+export const ROUTE_ENDPOINT_MOVE_METER_THRESHOLD = 300;
+
+/** Per-request ceiling; callers also abort stale requests via AbortController. */
+export const ROUTE_REQUEST_TIMEOUT_MS = 8000;
+
+export function idleRouteState(): RouteState {
+  return { status: "idle", route: null };
+}
+
+export function loadingRouteState(): RouteState {
+  return { status: "loading", route: null };
+}
+
+export function readyRouteState(route: RouteResult): RouteState {
+  return { status: "ready", route };
+}
+
+export function errorRouteState(): RouteState {
+  return { status: "error", route: null };
+}
+
+/**
+ * A refetch is required for a new destination, or when the origin has moved
+ * meaningfully (a new fix, not GPS jitter). Small origin changes keep the
+ * existing route so live tracking doesn't refetch on every fix.
+ */
+export function shouldFetchRoute(
+  previous: RoutePair | null,
+  next: RoutePair,
+  thresholdMeters: number = ROUTE_ENDPOINT_MOVE_METER_THRESHOLD,
+): boolean {
+  if (!previous) return true;
+  if (previous.to.lat !== next.to.lat || previous.to.lng !== next.to.lng) return true;
+  return haversineMeters(previous.from, next.from) > thresholdMeters;
+}
+
 const DEFAULT_ENDPOINT = "https://router.project-osrm.org";
 
 export function resolveOsrmEndpoint(): string {

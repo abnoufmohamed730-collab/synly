@@ -18,9 +18,21 @@ import { LOCATION_ZOOM } from "../lib/location";
 import { FLY_TO_DURATION, flyToLocation, MAP_MOTION_OPTIONS } from "../lib/map-motion";
 import { useGeolocation } from "../hooks/use-geolocation";
 import { MapTiles } from "./MapTiles";
+import { SmoothMovingMarker } from "./SmoothMovingMarker";
+import {
+  errorRouteState,
+  idleRouteState,
+  loadingRouteState,
+  readyRouteState,
+  routeBetween,
+  ROUTE_REQUEST_TIMEOUT_MS,
+  shouldFetchRoute,
+  type RouteState,
+} from "../lib/routing";
+import { formatRouteDistance, formatRouteEta } from "../lib/route-format";
 import type { LocationRequestResult } from "../lib/location";
 import type { NearbyCenter } from "../services/request-service";
-import { haversineMeters, routeBetween, type RouteResult } from "../lib/routing";
+import { haversineMeters } from "../lib/routing";
 
 const RECENTER_DISTANCE_M = 250;
 
@@ -32,6 +44,12 @@ interface MapComponentProps {
   onUserLocation?: (position: { lat: number; lng: number }) => void;
   centers?: NearbyCenter[];
   userPosition?: { lat: number; lng: number } | null;
+  /**
+   * Visible height of overlays anchored to the bottom of the map (e.g. the
+   * page's bottom sheet). fitBounds reserves this so route endpoints are not
+   * hidden behind overlays; defaults to 0 (220px minimum inset is applied).
+   */
+  bottomOverlayHeight?: number;
 }
 
 const createCenterIcon = () => L.divIcon({
@@ -40,19 +58,6 @@ const createCenterIcon = () => L.divIcon({
   iconSize: [32, 32],
   iconAnchor: [16, 16],
 });
-
-const createLiveDotIcon = (heading?: number): L.DivIcon =>
-  L.divIcon({
-    className: "synly-live-dot",
-    html: `
-      <div style="position:relative;width:24px;height:24px;${heading ? `transform:rotate(${heading}deg);transform-origin:center;` : ""}">
-        <div class="absolute inset-0 rounded-full bg-blue-500/30 animate-ping"></div>
-        <div style="position:absolute;inset:0;border-radius:9999px;background:#3b82f6;border:2px solid #ffffff;box-shadow:0 0 14px rgba(59,130,246,0.65);"></div>
-      </div>
-    `,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
-  });
 
 // Permission notification card (side/corner glassmorphic)
 function PermissionCard({
@@ -118,10 +123,13 @@ function LocationMarker({
   onLocate,
   onMapDragStart,
   onUserLocation,
+  onFocusNonceChange,
 }: {
   onLocate?: () => void;
   onMapDragStart?: () => void;
   onUserLocation?: (position: { lat: number; lng: number }) => void;
+  /** Notified when an explicit focus (Allow/refresh/Recenter) bumps the focus nonce. */
+  onFocusNonceChange?: (nonce: number) => void;
 }) {
   const map = useMap();
   const { t } = useLanguage();
@@ -148,6 +156,20 @@ function LocationMarker({
   const [focusNonce, setFocusNonce] = useState(0);
   const [needsRecenter, setNeedsRecenter] = useState(false);
   const positionRef = useRef(position);
+  const lastFocusNotificationRef = useRef<number | null>(null);
+
+  // Report explicit focus changes (Allow/refresh/Recenter) so the route layer
+  // can avoid fitting over an in-flight programmatic flyTo. The initial mount
+  // is not reported; it is not a user request and must not block the first fit.
+  useEffect(() => {
+    if (lastFocusNotificationRef.current === null) {
+      lastFocusNotificationRef.current = focusNonce;
+      return;
+    }
+    if (lastFocusNotificationRef.current === focusNonce) return;
+    lastFocusNotificationRef.current = focusNonce;
+    onFocusNonceChange?.(focusNonce);
+  }, [focusNonce, onFocusNonceChange]);
 
   useEffect(() => {
     onLocateRef.current = onLocate;
@@ -314,8 +336,6 @@ function LocationMarker({
     dismissLocation();
   }, [dismissLocation]);
 
-  const icon = useMemo(() => createLiveDotIcon(position?.heading), [position?.heading]);
-
   const statusContent =
     status === "loading"
       ? t("map.locating")
@@ -349,7 +369,7 @@ function LocationMarker({
 
       {/* Live location marker + accuracy circle */}
       {position && (
-        <SmoothLiveMarker position={position} icon={icon} />
+        <SmoothMovingMarker position={position} heading={position.heading} label={t("map.myLocation")} />
       )}
 
       {position && (
@@ -450,117 +470,109 @@ function LocationMarker({
 }
 
 /**
- * Live location dot that glides between GPS fixes via requestAnimationFrame
- * instead of jumping, and rotates by heading. Renders a declarative react-leaflet
- * Marker (popup preserved) with a memoized icon so only the position updates per frame.
- */
-function SmoothLiveMarker({
-  position,
-  icon,
-}: {
-  position: { lat: number; lng: number };
-  icon: L.DivIcon;
-}) {
-  const { t } = useLanguage();
-  const [display, setDisplay] = useState(position);
-  const displayRef = useRef(position);
-  const targetRef = useRef(position);
-  const rafRef = useRef<number | null>(null);
-  const runningRef = useRef(false);
-
-  useEffect(() => {
-    targetRef.current = position;
-    if (runningRef.current) return;
-    runningRef.current = true;
-    const step = () => {
-      const target = targetRef.current;
-      const cur = displayRef.current;
-      const dLat = target.lat - cur.lat;
-      const dLng = target.lng - cur.lng;
-      if (Math.hypot(dLat, dLng) < 1e-6) {
-        displayRef.current = target;
-        setDisplay(target);
-        runningRef.current = false;
-        return;
-      }
-      const k = 0.25;
-      const next = { lat: cur.lat + dLat * k, lng: cur.lng + dLng * k };
-      displayRef.current = next;
-      setDisplay(next);
-      rafRef.current = requestAnimationFrame(step);
-    };
-    rafRef.current = requestAnimationFrame(step);
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-      runningRef.current = false;
-    };
-  }, [position]);
-
-  return (
-    <Marker position={[display.lat, display.lng]} icon={icon}>
-      <Popup>{t("map.myLocation")}</Popup>
-    </Marker>
-  );
-}
-
-/**
- * Draws the OSRM route (casing + colored line) or a dashed direct-line fallback,
- * refetches on destination/origin changes (skipping small GPS jitter), and fits
- * the route bounds when an explicit fit token changes — never yanking the view
- * over a user drag/zoom or an in-flight focus flight.
+ * Draws the OSRM route (casing + colored line) or a dashed direct-line fallback.
+ *
+ * Request lifecycle:
+ * - A new destination or a real origin move (>300m) aborts any in-flight request
+ *   and starts a new one with its own AbortController/request id, so a slow
+ *   older response can never overwrite the current route.
+ * - Sub-300m origin jitter keeps the current route and the in-flight request.
+ * - Failures/timeouts resolve to an error state; the layer renders a dashed
+ *   direct line so the pair is still visible.
+ *
+ * Fit lifecycle: a fit request is pending until the route settles (ready or
+ * fallback). It then fitBounds()s with padding for the top badge and the page's
+ * bottom overlay, but only when the map is stationary and no explicit focus
+ * flight/Recenter/refresh has taken over since the fit was requested.
  */
 function RouteLayer({
   from,
   to,
-  route,
+  routeState,
   onRouteChange,
-  fitToken,
-  fitPaddingBottom = 220,
+  routeRequestNonce,
+  fitRequestNonce,
+  focusNonce,
+  fitBlockedUntil,
+  fitPaddingTop = 112,
+  fitPaddingBottom = 240,
   theme,
 }: {
   from: { lat: number; lng: number };
   to: { lat: number; lng: number };
-  route: RouteResult | null;
-  onRouteChange: (route: RouteResult | null) => void;
-  fitToken: number;
+  routeState: RouteState;
+  onRouteChange: (state: RouteState) => void;
+  routeRequestNonce: number;
+  fitRequestNonce: number;
+  focusNonce: number;
+  fitBlockedUntil: number;
+  fitPaddingTop?: number;
   fitPaddingBottom?: number;
   theme: "light" | "dark";
 }) {
   const map = useMap();
-  const lastToRef = useRef<{ lat: number; lng: number } | null>(null);
-  const lastFromRef = useRef<{ lat: number; lng: number } | null>(null);
+  const lastPairRef = useRef<{ from: { lat: number; lng: number }; to: { lat: number; lng: number }; nonce: number } | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
+  const pendingFitNonceRef = useRef(-1);
+  const fittedFitNonceRef = useRef(-1);
+  const lastFitFocusNonceRef = useRef<number | null>(null);
+  const blockedFitNonceRef = useRef<number | null>(null);
+  const userGestureRef = useRef(false);
   const isMovingRef = useRef(false);
-  const lastFitToken = useRef(-1);
-  // High-contrast casing under the blue line: dark casing on light basemaps,
-  // light casing on dark basemaps so the route reads cleanly in both themes.
-  const casingColor = theme === "dark" ? "rgba(248,250,252,0.5)" : "rgba(15,23,42,0.40)";
+  const fromRef = useRef(from);
+  const toRef = useRef(to);
+  const focusNonceRef = useRef(focusNonce);
 
+  fromRef.current = from;
+  toRef.current = to;
+  focusNonceRef.current = focusNonce;
+
+  // Abort an in-flight request when the layer unmounts (route cleared/page
+  // change). Reset the cached pair so a remount (e.g. dev StrictMode's simulated
+  // unmount/remount) starts a fresh request instead of skipping the fetch.
   useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    const toChanged =
-      lastToRef.current === null || lastToRef.current.lat !== to.lat || lastToRef.current.lng !== to.lng;
-    const fromMoved = lastFromRef.current === null || haversineMeters(lastFromRef.current, from) > 300;
-    if (toChanged || fromMoved) {
-      lastToRef.current = to;
-      lastFromRef.current = from;
-      if (toChanged) onRouteChange(null);
-      routeBetween(from, to, { signal: controller.signal }).then((res) => {
-        if (active) onRouteChange(res);
-      });
-    }
     return () => {
-      active = false;
-      controller.abort();
+      controllerRef.current?.abort();
+      controllerRef.current = null;
+      lastPairRef.current = null;
     };
-  }, [from, to, onRouteChange]);
+  }, []);
 
-  // Track any map movement (user drag/zoom OR programmatic flyTo/Recenter) so
-  // fitBounds never yanks the view away from an explicit user flight.
   useEffect(() => {
-    const onMoveStart = () => { isMovingRef.current = true; };
-    const onMoveEnd = () => { isMovingRef.current = false; };
+    const currentFrom = fromRef.current;
+    const currentTo = toRef.current;
+    const last = lastPairRef.current;
+    const pairChanged =
+      last === null ||
+      last.nonce !== routeRequestNonce ||
+      shouldFetchRoute({ from: last.from, to: last.to }, { from: currentFrom, to: currentTo });
+    if (!pairChanged) return;
+
+    lastPairRef.current = { from: currentFrom, to: currentTo, nonce: routeRequestNonce };
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    const requestId = ++requestIdRef.current;
+    onRouteChange(loadingRouteState());
+
+    void routeBetween(currentFrom, currentTo, {
+      signal: controller.signal,
+      timeoutMs: ROUTE_REQUEST_TIMEOUT_MS,
+    }).then((result) => {
+      if (requestId !== requestIdRef.current) return;
+      onRouteChange(result ? readyRouteState(result) : errorRouteState());
+    });
+  }, [routeRequestNonce, from, to, onRouteChange]);
+
+  // Track map movement so fitBounds never yanks the view during a flight/drag.
+  useEffect(() => {
+    const onMoveStart = () => {
+      isMovingRef.current = true;
+    };
+    const onMoveEnd = () => {
+      isMovingRef.current = false;
+    };
     map.on("movestart", onMoveStart);
     map.on("moveend", onMoveEnd);
     map.on("zoomstart", onMoveStart);
@@ -573,23 +585,80 @@ function RouteLayer({
     };
   }, [map]);
 
+  // A new fit request (destination selection or the Fit button) cancels the
+  // "user just dragged" guard and re-arms fitting for the current focus.
   useEffect(() => {
-    if (!route) return;
-    if (fitToken === lastFitToken.current) return;
-    lastFitToken.current = fitToken;
-    // Don't override an in-flight programmatic flyTo / Recenter (or an active
-    // user drag/zoom) — only fit when the map is stationary.
-    if (isMovingRef.current) return;
-    map.fitBounds(route.coordinates as [number, number][], {
-      paddingTopLeft: [24, 24],
+    userGestureRef.current = false;
+    lastFitFocusNonceRef.current = focusNonceRef.current;
+    blockedFitNonceRef.current = null;
+  }, [fitRequestNonce]);
+
+  // Leaflet's fitBounds is a programmatic movement, not a drag; a real pan fires
+  // dragstart and must win over a pending auto-fit.
+  useEffect(() => {
+    const onDragStart = () => {
+      userGestureRef.current = true;
+    };
+    map.on("dragstart", onDragStart);
+    return () => {
+      map.off("dragstart", onDragStart);
+    };
+  }, [map]);
+
+  useEffect(() => {
+    pendingFitNonceRef.current = fitRequestNonce;
+  }, [fitRequestNonce]);
+
+  useEffect(() => {
+    if (fitRequestNonce === 0) return;
+    if (pendingFitNonceRef.current <= fittedFitNonceRef.current) return;
+    if (routeState.status === "loading" || routeState.status === "idle") return;
+    if (isMovingRef.current || userGestureRef.current) return;
+    if (Date.now() < fitBlockedUntil) return;
+    if (blockedFitNonceRef.current === focusNonce) return;
+    // A Recenter/refresh/Allow happened after the fit request: that explicit
+    // flight wins; don't auto-fit over it for this focus session.
+    if (lastFitFocusNonceRef.current !== focusNonce) {
+      lastFitFocusNonceRef.current = focusNonce;
+      blockedFitNonceRef.current = focusNonce;
+      return;
+    }
+
+    fittedFitNonceRef.current = pendingFitNonceRef.current;
+    const positions: [number, number][] =
+      routeState.route && routeState.route.coordinates.length > 1
+        ? routeState.route.coordinates
+        : [[from.lat, from.lng], [to.lat, to.lng]];
+    const bounds = L.latLngBounds([...positions, [from.lat, from.lng], [to.lat, to.lng]]);
+    map.fitBounds(bounds, {
+      paddingTopLeft: [24, fitPaddingTop],
       paddingBottomRight: [24, fitPaddingBottom],
       maxZoom: 18,
+      animate: true,
+      duration: FLY_TO_DURATION,
     });
-  }, [fitToken, route, map, fitPaddingBottom]);
+  }, [
+    fitRequestNonce,
+    routeState,
+    fitBlockedUntil,
+    focusNonce,
+    map,
+    from,
+    to,
+    fitPaddingTop,
+    fitPaddingBottom,
+  ]);
 
   const positions: [number, number][] =
-    route && route.coordinates.length > 1 ? route.coordinates : [[from.lat, from.lng], [to.lat, to.lng]];
-  const dashed = !route;
+    routeState.route && routeState.route.coordinates.length > 1
+      ? routeState.route.coordinates
+      : [[from.lat, from.lng], [to.lat, to.lng]];
+  const dashed = routeState.status !== "ready";
+  // High-contrast casing under the line: dark casing on light basemaps, light
+  // casing on dark basemaps so the route reads cleanly in both themes.
+  const casingColor = theme === "dark" ? "rgba(248,250,252,0.55)" : "rgba(15,23,42,0.45)";
+  const lineColor = routeState.status === "ready" ? "#2563eb" : "#475569";
+  const dash = dashed ? { dashArray: "10 10" } : {};
 
   return (
     <>
@@ -597,22 +666,22 @@ function RouteLayer({
         positions={positions}
         pathOptions={{
           color: casingColor,
-          weight: 12,
-          opacity: 0.55,
+          weight: dashed ? 10 : 12,
+          opacity: dashed ? 0.4 : 0.55,
           lineCap: "round",
           lineJoin: "round",
-          ...(dashed ? { dashArray: "10 10" } : {}),
+          ...dash,
         }}
       />
       <Polyline
         positions={positions}
         pathOptions={{
-          color: "#2563eb",
-          weight: 6,
-          opacity: 0.95,
+          color: lineColor,
+          weight: dashed ? 5 : 6,
+          opacity: dashed ? 0.85 : 0.95,
           lineCap: "round",
           lineJoin: "round",
-          ...(dashed ? { dashArray: "10 10" } : {}),
+          ...dash,
         }}
       />
     </>
@@ -621,33 +690,51 @@ function RouteLayer({
 
 /** Floating distance/ETA card with fit + clear actions. */
 function RouteBadge({
-  route,
+  routeState,
   from,
   to,
   onClear,
   onFit,
 }: {
-  route: RouteResult | null;
+  routeState: RouteState;
   from: { lat: number; lng: number };
   to: { lat: number; lng: number };
   onClear: () => void;
   onFit: () => void;
 }) {
-  const { t } = useLanguage();
-  const distanceMeters = route ? route.distanceMeters : haversineMeters(from, to);
-  const etaSeconds = route ? route.durationSeconds : null;
+  const { t, lang } = useLanguage();
+  const route = routeState.route;
+  // Fallback displays the straight-line distance, never a fake ETA.
+  const distance = formatRouteDistance(route?.distanceMeters ?? haversineMeters(from, to), lang);
+  const eta = route ? formatRouteEta(route.durationSeconds, lang) : null;
+  const ready = routeState.status === "ready" && route !== null && eta !== null;
+
   return (
-    <div className="absolute top-4 start-1/2 z-[1000] w-max max-w-[90vw] -translate-x-1/2 rounded-2xl border border-border bg-card/90 px-4 py-2.5 text-center shadow-2xl backdrop-blur-xl">
+    <div
+      data-testid="route-badge"
+      role="status"
+      aria-live="polite"
+      className="absolute top-4 start-1/2 z-[1000] w-max max-w-[90vw] -translate-x-1/2 rounded-2xl border border-border bg-card/90 px-4 py-2.5 text-center shadow-2xl backdrop-blur-xl"
+    >
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
-        <span className="font-semibold text-foreground">
-          {t("map.routeDistance", { distance: (distanceMeters / 1000).toFixed(1), unit: t("common.km") })}
-        </span>
-        {etaSeconds !== null ? (
-          <span className="text-muted-foreground">
-            · {t("map.routeEta", { eta: String(Math.max(1, Math.round(etaSeconds / 60))), unit: t("map.minutes") })}
-          </span>
+        {ready && eta ? (
+          <>
+            <span className="font-semibold text-foreground">
+              {t("map.routeDistance", { distance: distance.value, unit: distance.unit })}
+            </span>
+            <span className="text-muted-foreground">
+              · {t("map.routeEta", { eta: eta.value, unit: eta.unit })}
+            </span>
+          </>
+        ) : routeState.status === "loading" ? (
+          <span className="font-medium text-muted-foreground">{t("map.routeLoading")}</span>
         ) : (
-          <span className="text-amber-600 dark:text-amber-400">{t("map.routeUnavailable")}</span>
+          <>
+            <span className="font-semibold text-foreground">
+              {t("map.routeDistance", { distance: distance.value, unit: distance.unit })}
+            </span>
+            <span className="text-amber-600 dark:text-amber-400">· {t("map.routeUnavailable")}</span>
+          </>
         )}
       </div>
       <div className="mt-2 flex items-center justify-center gap-2">
@@ -672,33 +759,75 @@ function RouteBadge({
 
 export function MapComponent({
   center = [31.2001, 29.9187],
-    zoom = 12,
+  zoom = 12,
   onLocate,
   onMapDragStart,
   onUserLocation,
   centers = [],
   userPosition = null,
-  }: MapComponentProps) {
-    const { t } = useLanguage();
-    const { resolvedTheme } = useTheme();
-    const [destination, setDestination] = useState<NearbyCenter | null>(null);
-    const [route, setRoute] = useState<RouteResult | null>(null);
-    const [fitToken, setFitToken] = useState(0);
+  bottomOverlayHeight = 0,
+}: MapComponentProps) {
+  const { t } = useLanguage();
+  const { resolvedTheme } = useTheme();
+  const [destination, setDestination] = useState<NearbyCenter | null>(null);
+  const [routeState, setRouteState] = useState<RouteState>(idleRouteState);
+  const [routeRequestNonce, setRouteRequestNonce] = useState(0);
+  const [fitRequestNonce, setFitRequestNonce] = useState(0);
+  const [focusNonce, setFocusNonce] = useState(0);
+  const [fitBlockedUntil, setFitBlockedUntil] = useState(0);
 
-    const from = userPosition ?? { lat: center[0], lng: center[1] };
-    const to = destination ? { lat: destination.latitude, lng: destination.longitude } : from;
-    const routeEnabled = Boolean(userPosition && destination);
+  const centerLat = center[0];
+  const centerLng = center[1];
+  // Memoize the pair so route requests are keyed by coordinates, not by the
+  // fresh object identities React creates on every render.
+  const from = useMemo<{ lat: number; lng: number }>(
+    () => userPosition ?? { lat: centerLat, lng: centerLng },
+    [userPosition, centerLat, centerLng],
+  );
+  const to = useMemo<{ lat: number; lng: number }>(
+    () => (destination ? { lat: destination.latitude, lng: destination.longitude } : from),
+    [destination, from],
+  );
+  const routeEnabled = Boolean(userPosition && destination);
+  // Keep the route above the page's bottom sheet/expand pill when fitting.
+  const fitPaddingBottom = Math.max(220, bottomOverlayHeight + 24);
 
-    const selectDestination = (target: NearbyCenter) => {
-      setDestination(target);
-      setRoute(null);
-      setFitToken((token) => token + 1);
-    };
+  const handleFocusNonceChange = useCallback((nonce: number) => {
+    if (nonce === 0) return;
+    setFocusNonce(nonce);
+    // An explicit focus flight (Allow/refresh/Recenter) wins over an automatic
+    // bounds fit for the flight duration plus a settle margin.
+    setFitBlockedUntil(Date.now() + (FLY_TO_DURATION + 0.5) * 1000);
+  }, []);
 
-    const clearRoute = () => {
-      setDestination(null);
-      setRoute(null);
-    };
+  const selectDestination = (target: NearbyCenter) => {
+    setDestination(target);
+    setRouteState(loadingRouteState());
+    setRouteRequestNonce((nonce) => nonce + 1);
+    setFitRequestNonce((nonce) => nonce + 1);
+  };
+
+  const clearRoute = () => {
+    setDestination(null);
+    setRouteState(idleRouteState());
+  };
+
+  const handleFitRoute = useCallback(() => {
+    // An explicit Fit always wins over a recent focus/recenter block.
+    setFitBlockedUntil(0);
+    setFitRequestNonce((nonce) => nonce + 1);
+  }, []);
+
+  // When a pair becomes active because location arrives (or a destination is
+  // chosen while location was still pending), fit once the route settles. The
+  // focus block above still protects an explicit in-flight flight.
+  const wasRouteEnabledRef = useRef(false);
+  useEffect(() => {
+    if (routeEnabled && !wasRouteEnabledRef.current) {
+      setFitRequestNonce((nonce) => nonce + 1);
+    }
+    wasRouteEnabledRef.current = routeEnabled;
+  }, [routeEnabled]);
 
     return (
     <div className="w-full h-full relative z-0">
@@ -714,14 +843,24 @@ export function MapComponent({
         zoomControl={false}
       >
         <MapTiles />
-        <LocationMarker onLocate={onLocate} onMapDragStart={onMapDragStart} onUserLocation={onUserLocation} />
+        <LocationMarker
+          onLocate={onLocate}
+          onMapDragStart={onMapDragStart}
+          onUserLocation={onUserLocation}
+          onFocusNonceChange={handleFocusNonceChange}
+        />
         {routeEnabled && (
           <RouteLayer
             from={from}
             to={to}
-            route={route}
-            onRouteChange={setRoute}
-            fitToken={fitToken}
+            routeState={routeState}
+            onRouteChange={setRouteState}
+            routeRequestNonce={routeRequestNonce}
+            fitRequestNonce={fitRequestNonce}
+            focusNonce={focusNonce}
+            fitBlockedUntil={fitBlockedUntil}
+            fitPaddingTop={112}
+            fitPaddingBottom={fitPaddingBottom}
             theme={resolvedTheme === "dark" ? "dark" : "light"}
           />
         )}
@@ -769,10 +908,10 @@ export function MapComponent({
       </MapContainer>
       {routeEnabled && (
         <RouteBadge
-          route={route}
+          routeState={routeState}
           from={from}
           to={to}
-          onFit={() => setFitToken((token) => token + 1)}
+          onFit={handleFitRoute}
           onClear={clearRoute}
         />
       )}
