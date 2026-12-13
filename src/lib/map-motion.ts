@@ -19,8 +19,70 @@ export const MAP_WHEEL_PX_PER_ZOOM_LEVEL = 80;
 /** Frame-aligned wheel coalescing (~16ms): absorbs trackpad bursts without lag. */
 export const MAP_WHEEL_DEBOUNCE_TIME = 16;
 
-/** Duration for programmatic flyTo/pan transitions (seconds). */
+/** Duration for programmatic flyTo/pan transitions (milliseconds). */
 export const FLY_TO_DURATION = 0.6;
+
+/**
+ * Duration (milliseconds) of the cinematic initial-location flight. MapLibre's
+ * `duration` is in milliseconds, hence the explicit suffix.
+ */
+export const FOCUS_FLIGHT_DURATION_MS = 2600;
+
+/** Subtle pitch (degrees) the cinematic flight settles on. */
+export const FOCUS_FLIGHT_PITCH = 22;
+
+/**
+ * Zoom curve for the cinematic flight. MapLibre's default is 1.42; 1.35 is a
+ * calmer arc that keeps the zoom subordinate to the travel.
+ */
+export const FOCUS_FLIGHT_CURVE = 1.35;
+
+/**
+ * Cubic ease-in-out: slow start, steady middle, gentle arrival. MapLibre passes
+ * a 0..1 progress value to the easing callback.
+ */
+export function easeInOutCubic(progress: number): number {
+  if (progress < 0.5) return 4 * progress * progress * progress;
+  return 1 - Math.pow(-2 * progress + 2, 3) / 2;
+}
+
+export interface CinematicFocusOptions {
+  /** Target zoom; defaults to LOCATION_ZOOM (16). */
+  zoom?: number;
+  /** Camera pitch in degrees; defaults to FOCUS_FLIGHT_PITCH. */
+  pitch?: number;
+  /** Flight curve; defaults to FOCUS_FLIGHT_CURVE. */
+  curve?: number;
+  /** Progress easing; defaults to easeInOutCubic. */
+  easing?: (progress: number) => number;
+  /** Duration in milliseconds; defaults to FOCUS_FLIGHT_DURATION_MS. */
+  duration?: number;
+}
+
+/**
+ * Fly the camera to a user coordinate with a calm, cinematic arc.
+ *
+ * `essential: false` is intentional: MapLibre resolves a zero-duration ease
+ * under `prefers-reduced-motion` instead of animating. Callers must not use
+ * this for every GPS fix — reserve it for the initial acquisition or an
+ * explicit recenter, and let tracking use panTo.
+ */
+export function flyToCinematicFocus(
+  map: MaplibreMap,
+  lat: number,
+  lng: number,
+  options: CinematicFocusOptions = {},
+): void {
+  map.flyTo({
+    center: [lng, lat],
+    zoom: options.zoom ?? LOCATION_ZOOM,
+    pitch: options.pitch ?? FOCUS_FLIGHT_PITCH,
+    curve: options.curve ?? FOCUS_FLIGHT_CURVE,
+    easing: options.easing ?? easeInOutCubic,
+    duration: options.duration ?? FOCUS_FLIGHT_DURATION_MS,
+    essential: false,
+  });
+}
 
 /**
  * MapLibre's flyTo is frame-driven with an ease-out curve and an internal
