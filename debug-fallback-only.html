@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Vector fallback only</title>
+    <style>html, body { margin: 0; background: #090a0f; } #m { width: 760px; height: 420px; }</style>
+  </head>
+  <body>
+    <div id="m"></div>
+    <pre id="log" style="color:#7fe;font:12px monospace;white-space:pre-wrap"></pre>
+    <script type="module">
+      import * as maplibregl from "maplibre-gl";
+      import "maplibre-gl/dist/maplibre-gl.css";
+      maplibregl.setWorkerUrl(new URL("maplibre-gl-worker.mjs", location.origin).href);
+      const log = (s) => { document.getElementById("log").textContent += s + "\n"; console.log(s); };
+      const map = new maplibregl.Map({
+        container: "m",
+        style: "/carto-vector-fallback-light-style.json",
+        center: [31.2, 29.92],
+        zoom: 12,
+        attributionControl: false,
+        preserveDrawingBuffer: true,
+      });
+      window.__map = map;
+      const errors = [];
+      window.__errors = errors;
+      map.on("error", (e) => errors.push(e?.error?.message ?? String(e)));
+      map.on("style.load", () => log("style.load layers=" + map.getStyle().layers.length));
+      setTimeout(() => {
+        const layers = ["road-casing", "roads", "place-labels", "road-labels", "waterway-labels", "water", "building"];
+        const features = {};
+        for (const l of layers) {
+          try { features[l] = map.queryRenderedFeatures({ layers: [l] }).length; } catch (e) { features[l] = String(e).slice(0, 80); }
+        }
+        log("REPORT " + JSON.stringify({
+          center: map.getCenter(),
+          zoom: map.getZoom(),
+          styleLoaded: map.isStyleLoaded(),
+          tilesLoaded: map.areTilesLoaded(),
+          layers: map.getStyle()?.layers?.length,
+          sources: map.getStyle() ? Object.keys(map.getStyle().sources) : [],
+          features,
+          errors: errors.slice(-5),
+          mvtRequests: performance.getEntriesByType("resource").filter((r) => r.name.includes(".mvt")).length,
+        }));
+      }, 20000);
+    </script>
+  </body>
+</html>

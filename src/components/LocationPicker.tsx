@@ -143,7 +143,7 @@ function CenterPin({ phase }: { phase: PinPhase }) {
 }
 
 /**
- * Keeps `data-zoom` in sync with Leaflet so the map's current zoom is testable
+ * Keeps `data-zoom` in sync with MapLibre so the map's current zoom is testable
  * and easy to inspect from the outside (the map itself stays the source of truth).
  */
 function ZoomDataset() {

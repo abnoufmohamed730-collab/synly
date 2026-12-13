@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { getMapStyleUrl, type MapTheme } from "../lib/map-tiles";
+import { getMapStyleUrl, MAP_STYLE_FALLBACK, type MapTheme } from "../lib/map-tiles";
 import { MapLibreContext, useMapLibre } from "./MapLibreContext";
 
 /**
@@ -52,9 +52,13 @@ export function MapLibreMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const initializedRef = useRef(false);
   const themeRef = useRef(theme);
+  const styleLoadedRef = useRef(false);
+  const fallbackRef = useRef(false);
   const [map, setMap] = useState<MLMap | null>(null);
   const [styleUrl, setStyleUrl] = useState(getMapStyleUrl(theme));
 
+  // Create exactly one map per mounted MapLibreMap.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -109,9 +113,27 @@ export function MapLibreMap({
       instance.remove();
       setMap(null);
     };
-    // Create exactly one map per mounted MapLibreMap.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Fallback: if the primary style.json never loads (unavailable/blocked), swap
+  // to the inline minimal style so labels + geometry still render. Fires once,
+  // only if the primary style hasn't loaded, and never overrides a good style.
+  useEffect(() => {
+    if (!map) return;
+    const onStyleLoad = () => {
+      styleLoadedRef.current = true;
+    };
+    map.on("style.load", onStyleLoad);
+    const timer = window.setTimeout(() => {
+      if (styleLoadedRef.current || fallbackRef.current) return;
+      fallbackRef.current = true;
+      map.setStyle(MAP_STYLE_FALLBACK as unknown as Parameters<MLMap["setStyle"]>[0]);
+    }, 10000);
+    return () => {
+      map.off("style.load", onStyleLoad);
+      window.clearTimeout(timer);
+    };
+  }, [map]);
 
   // Keep the drawing surface in sync with the container. MapLibre does not
   // always observe size changes on its own, and a stale canvas is a common
@@ -130,10 +152,12 @@ export function MapLibreMap({
   }, [map]);
 
   // Theme swaps swap the vector style; MapLibre preserves the camera.
+  // Once the fallback is active we keep it (do not re-switch to the primary).
   useEffect(() => {
     if (themeRef.current === theme) return;
     themeRef.current = theme;
     if (!map) return;
+    if (fallbackRef.current) return;
     map.setStyle(getMapStyleUrl(theme));
   }, [map, theme]);
 

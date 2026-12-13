@@ -1,0 +1,175 @@
+{
+  "version": 8,
+  "name": "Synly CARTO vector fallback (dark)",
+  "glyphs": "https://tiles.basemaps.cartocdn.com/v/20261118-01/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "carto": {
+      "type": "vector",
+      "tiles": [
+        "https://tiles.basemaps.cartocdn.com/v/20261118-01/vectortiles/carto.streets/v2/{z}/{x}/{y}.mvt"
+      ],
+      "minzoom": 0,
+      "maxzoom": 15,
+      "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors &copy; <a href=\"https://carto.com/attributions\">CARTO</a>"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#14171d"
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "carto",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#1b2733"
+      }
+    },
+    {
+      "id": "landuse",
+      "type": "fill",
+      "source": "carto",
+      "source-layer": "landuse",
+      "minzoom": 6,
+      "paint": {
+        "fill-color": "#1b1f26"
+      }
+    },
+    {
+      "id": "road-casing",
+      "type": "line",
+      "source": "carto",
+      "source-layer": "roads",
+      "minzoom": 8,
+      "paint": {
+        "line-color": "#2b313a",
+        "line-width": 3.2
+      },
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      }
+    },
+    {
+      "id": "roads",
+      "type": "line",
+      "source": "carto",
+      "source-layer": "roads",
+      "minzoom": 8,
+      "paint": {
+        "line-color": "#3a414c",
+        "line-width": 1.8
+      },
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      }
+    },
+    {
+      "id": "building",
+      "type": "fill",
+      "source": "carto",
+      "source-layer": "buildings",
+      "minzoom": 14,
+      "paint": {
+        "fill-color": "#222831"
+      }
+    },
+    {
+      "id": "place-labels",
+      "type": "symbol",
+      "source": "carto",
+      "source-layer": "places",
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name"
+          ],
+          [
+            "get",
+            "name:en"
+          ]
+        ],
+        "text-font": [
+          "Open Sans Regular"
+        ],
+        "text-size": 12,
+        "text-max-width": 10
+      },
+      "paint": {
+        "text-color": "#e6e6e6",
+        "text-halo-color": "#14171d",
+        "text-halo-width": 1
+      }
+    },
+    {
+      "id": "road-labels",
+      "type": "symbol",
+      "source": "carto",
+      "source-layer": "roads",
+      "minzoom": 12,
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name"
+          ],
+          [
+            "get",
+            "name:en"
+          ]
+        ],
+        "text-font": [
+          "Open Sans Regular"
+        ],
+        "text-size": 11,
+        "symbol-placement": "line",
+        "symbol-spacing": 240
+      },
+      "paint": {
+        "text-color": "#9aa4b0",
+        "text-halo-color": "#14171d",
+        "text-halo-width": 1
+      }
+    },
+    {
+      "id": "waterway-labels",
+      "type": "symbol",
+      "source": "carto",
+      "source-layer": "water",
+      "minzoom": 12,
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name"
+          ],
+          [
+            "get",
+            "name:en"
+          ]
+        ],
+        "text-font": [
+          "Open Sans Regular Italic",
+          "Open Sans Regular"
+        ],
+        "text-size": 11,
+        "symbol-placement": "line"
+      },
+      "paint": {
+        "text-color": "#7fa8b8",
+        "text-halo-color": "#14171d",
+        "text-halo-width": 1
+      }
+    }
+  ]
+}

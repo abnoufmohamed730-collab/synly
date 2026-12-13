@@ -1,0 +1,16 @@
+{
+  "version": 8,
+  "name": "Synly CARTO raster fallback (dark)",
+  "sources": {
+    "carto": {
+      "type": "raster",
+      "tiles": ["https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],
+      "tileSize": 256,
+      "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors &copy; <a href=\"https://carto.com/attributions\">CARTO</a>"
+    }
+  },
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#14171d" } },
+    { "id": "carto-raster", "type": "raster", "source": "carto", "paint": { "raster-opacity": 1 } }
+  ]
+}

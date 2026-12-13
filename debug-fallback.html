@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fallback probes</title>
+    <style>
+      html, body { margin: 0; background: #090a0f; }
+      .probe { position: relative; width: 100%; height: 110px; overflow: hidden; }
+      #log { position: fixed; left: 0; right: 0; bottom: 0; max-height: 160px; overflow: auto; background: #000c; color: #7fe; font: 11px/1.35 monospace; white-space: pre-wrap; z-index: 9999; padding: 6px; }
+    </style>
+  </head>
+  <body>
+    <div id="a" class="probe"></div>
+    <div id="b" class="probe"></div>
+    <div id="c" class="probe"></div>
+    <pre id="log"></pre>
+    <script type="module">
+      import * as maplibregl from "maplibre-gl";
+      import "maplibre-gl/dist/maplibre-gl.css";
+      import { MAP_STYLE_FALLBACK, getMapStyleUrl } from "/src/lib/map-tiles.ts";
+
+      window.__ml = maplibregl;
+      window.__fb = MAP_STYLE_FALLBACK;
+
+      const logEl = document.getElementById("log");
+      const log = (s) => { logEl.textContent += s + "\n"; console.log(s); };
+
+      const rasterDark = {
+        version: 8,
+        sources: {
+          carto: {
+            type: "raster",
+            tiles: ["https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],
+            tileSize: 256,
+            attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+          },
+        },
+        layers: [
+          { id: "background", type: "background", paint: { "background-color": "#14171d" } },
+          { id: "carto-raster", type: "raster", source: "carto", paint: { "raster-opacity": 1 } },
+        ],
+      };
+
+      window.__raster = rasterDark;
+
+      const sample = (map) => {
+        const canvas = map.getCanvas();
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+        const w = canvas.width, h = canvas.height;
+        const data = ctx.getImageData(0, 0, w, h).data;
+        const colors = new Set();
+        let nonBg = 0;
+        for (let i = 0; i < data.length; i += 4 * 53) {
+          const key = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+          colors.add(key);
+          if (key !== "20,23,29" && key !== "0,0,0") nonBg++;
+        }
+        return { w, h, distinctColors: colors.size, nonBackgroundSamples: nonBg };
+      };
+
+      const make = (id, style, label) => {
+        const map = new maplibregl.Map({
+          container: id,
+          style,
+          center: [31.2001, 29.9187],
+          zoom: 12,
+          attributionControl: false,
+          preserveDrawingBuffer: true,
+        });
+        const events = [];
+        map.on("error", (e) => events.push({ error: e?.error?.message ?? String(e), url: e?.error?.url }));
+        map.on("style.load", () => log(`[${label}] style.load`));
+        map.on("styledata", () => log(`[${label}] styledata`));
+        setTimeout(() => {
+          let features = {};
+          try {
+            for (const layer of ["roads", "place-labels", "road-labels", "water"]) {
+              features[layer] = map.queryRenderedFeatures({ layers: [layer] }).length;
+            }
+          } catch (e) { features.error = String(e); }
+          log(`[${label}] report ${JSON.stringify({
+            loaded: map.isStyleLoaded(),
+            tiles: map.areTilesLoaded(),
+            layers: map.getStyle()?.layers?.length,
+            sources: Object.keys(map.getStyle()?.sources ?? {}),
+            features,
+            pixels: sample(map),
+            errors: events.slice(0, 5),
+          })}`);
+        }, 12000);
+        return map;
+      };
+
+      make("a", getMapStyleUrl("dark"), "primary-dark-vector");
+      make("b", MAP_STYLE_FALLBACK, "vector-fallback-inline");
+      make("c", rasterDark, "raster-dark-carto");
+    </script>
+  </body>
+</html>

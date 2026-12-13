@@ -586,8 +586,8 @@ function RouteLayer({
     blockedFitNonceRef.current = null;
   }, [fitRequestNonce]);
 
-  // Leaflet's fitBounds is a programmatic movement, not a drag; a real pan fires
-  // dragstart and must win over a pending auto-fit.
+  // MapLibre's fitBounds is a programmatic movement, not a drag; a real pan fires
+    // dragstart and must win over a pending auto-fit.
   useEffect(() => {
     if (!map) return;
     const onDragStart = () => {
