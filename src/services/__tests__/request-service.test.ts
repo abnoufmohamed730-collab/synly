@@ -293,3 +293,35 @@ describe("getVendorOffers", () => {
     expect(q?.ops).toContainEqual(["eq", ["service_center_id", "c1"]]);
   });
 });
+
+describe("getCustomerRequests authorization", () => {
+  it("rejects when there is no authenticated user", async () => {
+    supabaseMock.setUser(null);
+    supabaseMock.setRead("service_requests", [{ id: "r1", customer_id: "u1" }]);
+    await expect(getCustomerRequests("u1")).rejects.toThrow(/Unauthorized/i);
+    expect(supabaseMock.queries.some((q) => q.table === "service_requests")).toBe(false);
+  });
+
+  it("rejects a customerId that does not match the authenticated user", async () => {
+    supabaseMock.setUser({ id: "u2" });
+    supabaseMock.setRead("service_requests", [{ id: "r1", customer_id: "u1" }]);
+    await expect(getCustomerRequests("u1")).rejects.toThrow(/Forbidden/i);
+    expect(supabaseMock.queries.some((q) => q.table === "service_requests")).toBe(false);
+  });
+});
+
+describe("getVendorRequests authorization", () => {
+  it("rejects a non-vendor caller before querying requests", async () => {
+    supabaseMock.setUser({ id: "u1" });
+    supabaseMock.setRead("profiles", { role: "user" });
+    supabaseMock.setRead("service_requests", [{ id: "r1" }]);
+    await expect(getVendorRequests()).rejects.toThrow(/Forbidden/i);
+    expect(supabaseMock.queries.some((q) => q.table === "service_requests")).toBe(false);
+  });
+
+  it("rejects when there is no authenticated user", async () => {
+    supabaseMock.setUser(null);
+    await expect(getVendorRequests()).rejects.toThrow(/Unauthorized/i);
+    expect(supabaseMock.queries.some((q) => q.table === "service_requests")).toBe(false);
+  });
+});
