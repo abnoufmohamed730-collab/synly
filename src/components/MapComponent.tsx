@@ -151,63 +151,63 @@ function LocationMarkerInner({
   const positionRef = useRef(position);
   const lastFocusNotificationRef = useRef<number | null>(null);
 
-    /**
-     * Stop tracking the active cinematic flight: remove its moveend listener,
-     * clear its settle timer and release the follow guard. MapLibre interrupts
-     * the flight itself as soon as a user gesture starts; this only clears our
-     * guard so live follow cannot re-centre over the user's view.
-     */
-    const cancelFocusFlight = useCallback(() => {
-      if (focusMoveEndRef.current !== null) {
-        map.off("moveend", focusMoveEndRef.current);
-        focusMoveEndRef.current = null;
-      }
-      focusAnimationRef.current = false;
-      if (focusTimerRef.current !== null) {
-        window.clearTimeout(focusTimerRef.current);
-        focusTimerRef.current = null;
-      }
-    }, [map]);
+  /**
+   * Stop tracking the active cinematic flight: remove its moveend listener,
+   * clear its settle timer and release the follow guard. MapLibre interrupts
+   * the flight itself as soon as a user gesture starts; this only clears our
+   * guard so live follow cannot re-centre over the user's view.
+   */
+  const cancelFocusFlight = useCallback(() => {
+    if (focusMoveEndRef.current !== null) {
+      map.off("moveend", focusMoveEndRef.current);
+      focusMoveEndRef.current = null;
+    }
+    focusAnimationRef.current = false;
+    if (focusTimerRef.current !== null) {
+      window.clearTimeout(focusTimerRef.current);
+      focusTimerRef.current = null;
+    }
+  }, [map]);
 
-    /**
-     * Start one cinematic flight. A per-flight token keeps an interrupted or
-     * replaced flight from clearing the guard/timer of the flight that replaced
-     * it (e.g. a refresh arriving mid-flight).
-     */
-    const startFocusFlight = useCallback(
-      (target: { lat: number; lng: number }) => {
-        cancelFocusFlight();
+  /**
+   * Start one cinematic flight. A per-flight token keeps an interrupted or
+   * replaced flight from clearing the guard/timer of the flight that replaced
+   * it (e.g. a refresh arriving mid-flight).
+   */
+  const startFocusFlight = useCallback(
+    (target: { lat: number; lng: number }) => {
+      cancelFocusFlight();
 
-        const token = ++focusFlightTokenRef.current;
-        focusAnimationRef.current = true;
+      const token = ++focusFlightTokenRef.current;
+      focusAnimationRef.current = true;
 
-        const handleMoveEnd = () => {
-          if (focusFlightTokenRef.current !== token) return;
-          focusAnimationRef.current = false;
-          if (focusTimerRef.current !== null) {
-            window.clearTimeout(focusTimerRef.current);
-            focusTimerRef.current = null;
-          }
-          if (focusMoveEndRef.current === handleMoveEnd) focusMoveEndRef.current = null;
-        };
-
-        focusMoveEndRef.current = handleMoveEnd;
-        map.on("moveend", handleMoveEnd);
-
-        // Fallback in case moveend is missed (e.g. the map is removed).
-        focusTimerRef.current = window.setTimeout(() => {
-          if (focusFlightTokenRef.current !== token) return;
-          focusAnimationRef.current = false;
+      const handleMoveEnd = () => {
+        if (focusFlightTokenRef.current !== token) return;
+        focusAnimationRef.current = false;
+        if (focusTimerRef.current !== null) {
+          window.clearTimeout(focusTimerRef.current);
           focusTimerRef.current = null;
-        }, FOCUS_FLIGHT_DURATION_MS + 200);
+        }
+        if (focusMoveEndRef.current === handleMoveEnd) focusMoveEndRef.current = null;
+      };
 
-        flyToCinematicFocus(map, target.lat, target.lng, {
-          zoom: LOCATION_ZOOM,
-          duration: FOCUS_FLIGHT_DURATION_MS,
-        });
-      },
-      [map, cancelFocusFlight],
-    );
+      focusMoveEndRef.current = handleMoveEnd;
+      map.on("moveend", handleMoveEnd);
+
+      // Fallback in case moveend is missed (e.g. the map is removed).
+      focusTimerRef.current = window.setTimeout(() => {
+        if (focusFlightTokenRef.current !== token) return;
+        focusAnimationRef.current = false;
+        focusTimerRef.current = null;
+      }, FOCUS_FLIGHT_DURATION_MS + 200);
+
+      flyToCinematicFocus(map, target.lat, target.lng, {
+        zoom: LOCATION_ZOOM,
+        duration: FOCUS_FLIGHT_DURATION_MS,
+      });
+    },
+    [map, cancelFocusFlight],
+  );
 
   // Report explicit focus changes (Allow/refresh/Recenter) so the route layer
   // can avoid fitting over an in-flight programmatic flyTo. The initial mount
