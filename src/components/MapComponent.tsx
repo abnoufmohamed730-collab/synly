@@ -191,9 +191,6 @@ function LocationMarkerInner({
         if (focusMoveEndRef.current === handleMoveEnd) focusMoveEndRef.current = null;
       };
 
-      focusMoveEndRef.current = handleMoveEnd;
-      map.on("moveend", handleMoveEnd);
-
       // Fallback in case moveend is missed (e.g. the map is removed).
       focusTimerRef.current = window.setTimeout(() => {
         if (focusFlightTokenRef.current !== token) return;
@@ -205,6 +202,11 @@ function LocationMarkerInner({
         zoom: LOCATION_ZOOM,
         duration: FOCUS_FLIGHT_DURATION_MS,
       });
+
+      // Register after flyTo so an interrupted flight's synchronous moveend
+      // cannot clear the guard of the flight that replaced it.
+      focusMoveEndRef.current = handleMoveEnd;
+      map.on("moveend", handleMoveEnd);
     },
     [map, cancelFocusFlight],
   );
