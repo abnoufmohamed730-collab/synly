@@ -2,9 +2,9 @@
  * Cloudflare Edge Worker for Synly geo requests (OSRM routing + reverse geocoding).
  *
  * Strict allowlist proxy (no open proxy):
- *   GET /osrm/route/v1/*   -> UPSTREAM_OSRM     (default router.project-osrm.org)
- *   GET /geocode/reverse   -> UPSTREAM_GEOCODER  (default nominatim.openstreetmap.org)
- * Any other path/method is rejected (404/405).
+ *   GET /osrm/route/v1/driving/* -> UPSTREAM_OSRM     (default router.project-osrm.org; driving-only)
+ *   GET /geocode/reverse         -> UPSTREAM_GEOCODER  (default nominatim.openstreetmap.org)
+ * Any other path/method/profile is rejected (404/405).
  *
  * - Edge caching via the Cache API with Cache-Control TTLs (routes 60s, geocode 1h).
  * - Per-client-IP rate limiting (in-memory per isolate; see README for global limits).
@@ -84,7 +84,8 @@ function mapUpstream(pathname: string, search: string, env: Env): URL | null {
   const osrm = (env.UPSTREAM_OSRM ?? "https://router.project-osrm.org").replace(/\/+$/, "");
   const geocoder = (env.UPSTREAM_GEOCODER ?? "https://nominatim.openstreetmap.org").replace(/\/+$/, "");
   try {
-    if (pathname.startsWith("/osrm/route/v1/")) {
+    // Driving-only (the app's routing profile); other OSRM profiles are rejected.
+    if (pathname.startsWith("/osrm/route/v1/driving/")) {
       return new URL(`${osrm}${pathname.slice("/osrm".length)}${search}`);
     }
     if (pathname === "/geocode/reverse") {

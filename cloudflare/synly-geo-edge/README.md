@@ -9,13 +9,14 @@ is unset, requests go direct to the upstream services (no behavior change).
 
 ## Endpoints (allowed)
 
-| Method | Path                     | Upstream                              | Edge cache |
-| ------ | ------------------------ | ------------------------------------ | --------- |
-| GET    | `/osrm/route/v1/*`       | `UPSTREAM_OSRM` (default `router.project-osrm.org`) | 60s  |
-| GET    | `/geocode/reverse`       | `UPSTREAM_GEOCODER` (default `nominatim.openstreetmap.org`) | 1h |
+| Method | Path                       | Upstream                                        | Edge cache |
+| ------ | -------------------------- | ----------------------------------------------- | --------- |
+| GET    | `/osrm/route/v1/driving/*` | `UPSTREAM_OSRM` (default `router.project-osrm.org`) | 60s    |
+| GET    | `/geocode/reverse`         | `UPSTREAM_GEOCODER` (default `nominatim.openstreetmap.org`) | 1h |
 
-Everything else (other paths, POST/PUT/etc., other geocode endpoints) returns
-`404`/`405` — this is **not** an open proxy.
+OSRM is **driving-only** (the app's routing profile); other OSRM profiles
+(e.g. walking/cycling/table) and other paths return `404`. Non-GET methods and
+other geocode endpoints also return `404`/`405` — this is **not** an open proxy.
 
 ## Configuration (Worker vars / secrets)
 
@@ -27,12 +28,14 @@ Set via `wrangler.toml` `[vars]`, `wrangler deploy` vars, or the dashboard:
   `https://app.example.com,https://www.example.com`). Use `*` to allow any origin.
   **Required for browser traffic**; when unset the worker fails closed (403) for
   origin-bearing requests. (No secrets are needed — the upstreams are public.)
+  Keep this in sync with the CSP `connect-src` in `vercel.json`.
 - `RATE_LIMIT_MAX` — requests per client IP per window (default `60`).
 - `RATE_LIMIT_WINDOW_SECONDS` — window length (default `60`).
 
-Rate limiting is an in-memory per-isolate counter (approximate, per isolate).
-For a global/per-colo limit use a Cloudflare Rate Limiting rule or a KV/Durable
-Object counter; the built-in limit is a first line of defense.
+Rate limiting is an in-memory per-isolate counter (approximate, per isolate —
+not a global/distributed cap). For a true global/per-colo limit use a Cloudflare
+Rate Limiting rule or a KV/Durable Object counter; the built-in limit is a first
+line of defense.
 
 ## Deploy
 
@@ -55,11 +58,12 @@ dashboard or `wrangler secret put`/vars.
    ```
 
    When unset, the app calls OSRM/Nominatim directly (the worker is not used).
-3. **CSP:** add the edge origin to the `connect-src` directive in `vercel.json`
-   (it currently contains the placeholder `https://synly-geo-edge.example.com` —
-   replace it with your deployed edge origin, or remove it if using direct-only).
-   If you forget, the browser will block edge requests (the app falls back to a
-   direct line / coordinate label, but routing/geocoding will not use the edge).
+3. **CSP:** `vercel.json` already includes `https://*.workers.dev` in the CSP
+   `connect-src` (covers workers.dev deployments). If you deploy the edge on a
+   **custom domain** instead, add that exact origin to the CSP `connect-src` too
+   (the wildcard only covers `*.workers.dev`). If you forget, the browser will
+   block edge requests (the app falls back to a direct line / coordinate label,
+   but routing/geocoding will not use the edge).
 4. Set `ALLOWED_ORIGINS` on the worker to your app origins (must match the CSP).
 
 The worker adds CORS headers and handles `OPTIONS` preflight, so the browser can
@@ -80,11 +84,16 @@ request, so the edge (and the frontend cache) see stable keys.
 curl -i -X OPTIONS https://synly-geo-edge.<sub>.workers.dev/geocode/reverse \
   -H "Origin: https://app.example.com"
 
+# proxy a driving route (driving-only allowlist)
+curl "https://synly-geo-edge.<sub>.workers.dev/osrm/route/v1/driving/31.2357,30.0444;31.2400,30.0500?overview=false" \
+  -H "Origin: https://app.example.com"
+
 # proxy a reverse geocode (ensure ALLOWED_ORIGINS includes your origin, or send no Origin for a server call)
 curl "https://synly-geo-edge.<sub>.workers.dev/geocode/reverse?format=jsonv2&lat=30.0444&lon=31.2357" \
   -H "Origin: https://app.example.com"
 
-# disallowed path -> 404
+# non-driving OSRM profile / disallowed path -> 404
+curl -i "https://synly-geo-edge.<sub>.workers.dev/osrm/route/v1/walking/31.2357,30.0444;31.2400,30.0500"
 curl -i "https://synly-geo-edge.<sub>.workers.dev/anything"
 ```
 
