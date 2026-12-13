@@ -237,11 +237,9 @@ function LocationMarkerInner({
   useEffect(() => {
     const handleDragStart = () => {
       hasInteractedRef.current = true;
-      focusAnimationRef.current = false;
-      if (focusTimerRef.current !== null) {
-        window.clearTimeout(focusTimerRef.current);
-        focusTimerRef.current = null;
-      }
+      // A user drag wins over the focus flight: MapLibre interrupts the
+      // animation natively, and we clear the follow guard immediately.
+      cancelFocusFlight();
       setTracking(false);
       onMapDragStartRef.current?.();
     };
@@ -249,7 +247,7 @@ function LocationMarkerInner({
     return () => {
       map.off("dragstart", handleDragStart);
     };
-  }, [map, setTracking]);
+  }, [map, setTracking, cancelFocusFlight]);
 
   // Expose the current zoom on the map container for E2E/automation checks, and
   // clear the focus-flight guard once the map settles.
