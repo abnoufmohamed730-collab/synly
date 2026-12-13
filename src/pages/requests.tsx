@@ -8,9 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Label } from "../components/ui/label";
-import { Send, X, MapPin, Clock, Car, LoaderCircle, Play, CheckCircle, Navigation } from "lucide-react";
+import { Send, X, MapPin, Clock, Car, LoaderCircle, Navigation } from "lucide-react";
 import { toast } from "sonner";
-import { declineServiceRequest, getOwnCenter, getVendorOffers, getVendorRequests, submitRequestOffer, subscribeToCenterRequestChanges, transitionServiceRequest, type RequestOffer, type ServiceRequest } from "../services/request-service";
+import { declineServiceRequest, getOwnCenter, getVendorOffers, getVendorRequests, submitRequestOffer, subscribeToCenterRequestChanges, type RequestOffer, type ServiceRequest } from "../services/request-service";
+import { ProviderStageControls } from "../components/live-tracking/ProviderStageControls";
 import { useLanguage } from "../context/language-context-instance";
 import { mapViewUrl } from "../lib/map-config";
 
@@ -142,6 +143,8 @@ export function RequestsPage() {
   };
 
   const selectedRequest = requests.find((request) => request.id === selectedRequestId) ?? null;
+  const [manageRequestId, setManageRequestId] = useState<string | null>(null);
+  const managedRequest = requests.find((request) => request.id === manageRequestId) ?? null;
   const filteredRequests = requests;
   const ownOfferByRequest = useMemo(() => new Map(offers.map((offer) => [offer.request_id, offer])), [offers]);
 
@@ -179,15 +182,7 @@ export function RequestsPage() {
     }
   };
 
-  const handleTransition = async (requestId: string, status: "in_progress" | "completed") => {
-    try {
-      await transitionServiceRequest(requestId, status);
-      await refresh(centerId ?? undefined);
-      toast.success(status === "completed" ? t("screens.jobCompleted") : t("screens.jobStarted"));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("screens.statusUpdateFailed"));
-    }
-  };
+
 
   return (
     <div className="space-y-6">
@@ -214,8 +209,7 @@ export function RequestsPage() {
                 <Button variant="outline" size="sm" onClick={() => { setSelectedRequestId(request.id); setOfferPrice(""); setOfferMessage(""); setArrival(""); }}>{t("requests.viewDetails")}</Button>
                 {(["pending", "offered"].includes(request.status) && !ownOffer) && <Button size="sm" onClick={() => { setSelectedRequestId(request.id); setOfferPrice(""); setOfferMessage(""); setArrival(""); }} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white"><Send className="me-1.5 h-4 w-4" />{t("requests.sendOffer")}</Button>}
                 {(["pending", "offered"].includes(request.status) && !ownOffer) && <Button variant="outline" size="sm" onClick={() => void handleDecline(request.id)} className="border-red-500/20 text-red-400 hover:bg-red-500/10"><X className="me-1 h-4 w-4" />{t("requests.decline")}</Button>}
-                {request.status === "accepted" && request.assigned_center_id === centerId && <Button size="sm" onClick={() => void handleTransition(request.id, "in_progress")} className="bg-blue-600 text-white hover:bg-blue-500"><Play className="me-1.5 h-4 w-4" />{t("requests.startJob")}</Button>}
-                {request.status === "in_progress" && request.assigned_center_id === centerId && <Button size="sm" onClick={() => void handleTransition(request.id, "completed")} className="bg-green-600 text-white hover:bg-green-500"><CheckCircle className="me-1.5 h-4 w-4" />{t("requests.completeJob")}</Button>}
+                {["accepted", "in_progress"].includes(request.status) && request.assigned_center_id === centerId && <Button size="sm" onClick={() => setManageRequestId(request.id)} className="bg-blue-600 text-white hover:bg-blue-500">{t("requests.manageJob")}</Button>}
               </div>
             </CardContent></Card>;
           })}</div>}
@@ -230,6 +224,12 @@ export function RequestsPage() {
               {selectedRequest.status === "pending" || selectedRequest.status === "offered" ? ownOfferByRequest.has(selectedRequest.id) ? <div className="rounded-xl border border-blue-400/20 bg-blue-400/5 p-4 text-sm text-blue-200">{t("requests.alreadySentOffer")}</div> : <form onSubmit={handleSendOffer} className="space-y-3 border-t border-white/10 pt-4"><h3 className="font-semibold text-foreground">{t("requests.sendPriceOffer")}</h3><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="offerPrice">{t("requests.offerPrice")}</Label><Input id="offerPrice" type="number" min="0.01" step="0.01" required value={offerPrice} onChange={(event) => setOfferPrice(event.target.value)} placeholder={t("screens.offerAmountPlaceholder")} /></div><div className="space-y-2"><Label htmlFor="offerArrival">{t("requests.estimatedArrival")}</Label><Input id="offerArrival" type="number" min="0" max="1440" value={arrival} onChange={(event) => setArrival(event.target.value)} placeholder={t("screens.optional")} /></div></div><div className="space-y-2"><Label htmlFor="offerMessage">{t("requests.messageOptional")}</Label><Textarea id="offerMessage" value={offerMessage} onChange={(event) => setOfferMessage(event.target.value)} placeholder={t("screens.offerMessagePlaceholder")} /></div><DialogFooter><Button type="button" variant="outline" onClick={() => setSelectedRequestId(null)}>{t("requests.close")}</Button><Button type="submit" disabled={saving} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white">{saving && <LoaderCircle className="me-2 h-4 w-4 animate-spin" />}{t("requests.sendOffer")}</Button></DialogFooter></form> : null}
             </div>
           </>}</DialogContent>
+      </Dialog>
+
+      <Dialog open={!!manageRequestId} onOpenChange={(open) => !open && setManageRequestId(null)}>
+        <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+          {managedRequest && <ProviderStageControls request={managedRequest} centerId={centerId} onUpdate={() => void refresh(centerId ?? undefined)} onClose={() => setManageRequestId(null)} />}
+        </DialogContent>
       </Dialog>
     </div>
   );

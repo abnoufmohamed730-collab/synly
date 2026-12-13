@@ -68,7 +68,15 @@ const map: TranslationModule = {
         "map.clearRoute": "Clear",
         "map.routeToCenter": "Route to {name}",
         "map.minutes": "min",
-      },
+        "map.youAreHere": "You are here",
+        "map.remaining": "{distance} {unit} remaining",
+        "map.eta": "Arriving in {eta} {unit}",
+        "map.waitingCourier": "Waiting for the courier",
+        "map.delayed": "Delayed — {reason}",
+        "map.recenter": "Recenter",
+        "map.courier": "Courier/provider",
+    "map.destination": "Destination",
+  },
   ar: {
     // User Map Dashboard
     "map.greeting": "أهلاً بك مرة أخرى، أحمد 👋",
@@ -136,6 +144,14 @@ const map: TranslationModule = {
         "map.clearRoute": "إلغاء",
         "map.routeToCenter": "مسار إلى {name}",
         "map.minutes": "دقائق",
+        "map.youAreHere": "أنت هنا",
+        "map.remaining": "تبقّى {distance} {unit}",
+        "map.eta": "الوصول بعد {eta} {unit}",
+        "map.waitingCourier": "في انتظار المندوب",
+        "map.delayed": "متأخر — {reason}",
+        "map.recenter": "تركيز على الموقع",
+        "map.courier": "المندوب/المزود",
+        "map.destination": "الوجهة",
       },
 };
 

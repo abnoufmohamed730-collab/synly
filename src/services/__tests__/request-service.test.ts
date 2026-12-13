@@ -11,6 +11,7 @@ import {
   cancelServiceRequest,
   createServiceRequest,
   declineServiceRequest,
+  completeServiceRequestWithPin,
   getCustomerRequests,
   getCustomerVehicles,
   getOwnCenter,
@@ -259,13 +260,26 @@ describe("offer/transition RPCs", () => {
 
     supabaseMock.setRpc("cancel_service_request", "ok");
     expect(await cancelServiceRequest("r1")).toBe("ok");
-    expect(supabaseMock.rpc).toHaveBeenCalledWith("cancel_service_request", { p_request_id: "r1" });
+    expect(supabaseMock.rpc).toHaveBeenCalledWith("cancel_service_request", {
+      p_request_id: "r1",
+      p_reason_code: null,
+      p_note: null,
+    });
 
     supabaseMock.setRpc("transition_service_request", "ok");
-    expect(await transitionServiceRequest("r1", "completed")).toBe("ok");
+    expect(await transitionServiceRequest("r1", "in_progress")).toBe("ok");
     expect(supabaseMock.rpc).toHaveBeenCalledWith("transition_service_request", {
       p_request_id: "r1",
-      p_to_status: "completed",
+      p_to_status: "in_progress",
+    });
+
+    supabaseMock.setRpc("complete_service_request_with_pin", "ok");
+    expect(await completeServiceRequestWithPin("r1", "1234")).toBe("ok");
+    expect(supabaseMock.rpc).toHaveBeenCalledWith("complete_service_request_with_pin", {
+      p_request_id: "r1",
+      p_pin: "1234",
+      p_reason_code: null,
+      p_note: null,
     });
   });
 });

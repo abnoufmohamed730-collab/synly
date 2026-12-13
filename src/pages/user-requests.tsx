@@ -24,6 +24,7 @@ import {
   type RequestUrgency,
   type ServiceRequest,
 } from "../services/request-service";
+import { OrderTrackingPanel } from "../components/live-tracking/OrderTrackingPanel";
 
 const requestTypes: RequestType[] = [
   "towing",
@@ -37,7 +38,7 @@ const requestTypes: RequestType[] = [
   "other",
 ];
 
-const activeStatuses = ["pending", "offered", "accepted"];
+const activeStatuses = ["pending", "offered", "accepted", "in_progress", "completed", "cancelled"];
 
 const statusTranslationKeys: Record<string, string> = {
   pending: "ops.pending",
@@ -75,9 +76,10 @@ export function UserRequestsPage() {
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [vehicles, setVehicles] = useState<Array<{ id: string; make: string | null; model: string; year: number | null; plate_number: string }>>([]);
   const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [actionRequestId, setActionRequestId] = useState<string | null>(null);
-    const [createOpen, setCreateOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [actionRequestId, setActionRequestId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [trackingRequestId, setTrackingRequestId] = useState<string | null>(null);
   const [form, setForm] = useState({
     requestType: preferredType,
     urgency: "emergency" as RequestUrgency,
@@ -112,8 +114,8 @@ export function UserRequestsPage() {
       }
     };
     void load();
-        return () => { active = false; };
-      }, [user?.id, t]);
+    return () => { active = false; };
+  }, [user?.id, t]);
 
   useEffect(() => {
     if (!user) return;
@@ -187,19 +189,9 @@ export function UserRequestsPage() {
     }
   };
 
-  const handleCancel = async (requestId: string) => {
-    if (!window.confirm(t("ops.confirmCancelRequest"))) return;
-    setActionRequestId(requestId);
-    try {
-      await cancelServiceRequest(requestId);
-      await refreshRequests();
-      toast.success(t("ops.requestCancelled"));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("screens.cancelFailed"));
-    } finally {
-      setActionRequestId(null);
-    }
-  };
+  
+
+  const trackingRequest = requests.find((request) => request.id === trackingRequestId) ?? null;
 
   return (
     <div className="space-y-6">
@@ -235,7 +227,12 @@ export function UserRequestsPage() {
                       <span className="capitalize">{t(`userRequests.urgency${request.urgency.charAt(0).toUpperCase()}${request.urgency.slice(1)}`)}</span>
                     </div>
                   </div>
-                  {activeStatuses.includes(request.status) && <Button variant="outline" size="sm" disabled={actionRequestId === request.id} onClick={() => void handleCancel(request.id)} className="shrink-0 border-white/10 text-muted-foreground hover:text-red-400"><X className="me-1.5 h-4 w-4" />{t("ops.cancelRequest")}</Button>}
+                  {activeStatuses.includes(request.status) && (
+                    <Button variant="outline" size="sm" onClick={() => setTrackingRequestId(request.id)} className="shrink-0 border-white/10 text-muted-foreground hover:text-foreground">
+                      <MapPin className="me-1.5 h-4 w-4" />
+                      {t("ops.track")}
+                    </Button>
+                  )}
                 </div>
 
                 {request.offers?.length ? <div className="grid gap-3 border-t border-white/10 pt-4 md:grid-cols-2">
@@ -273,6 +270,12 @@ export function UserRequestsPage() {
             <div className="space-y-2"><div className="flex items-center justify-between gap-3"><Label>{t("screens.requestLocation")}</Label><Button type="button" variant="outline" size="sm" onClick={locate}><LocateFixed className="me-1.5 h-4 w-4" />{t("ops.locate")}</Button></div><div className="grid grid-cols-2 gap-3"><div className="space-y-1"><Label htmlFor="requestLatitude" className="text-xs text-muted-foreground">{t("screens.latitude")}</Label><Input id="requestLatitude" type="number" step="any" required value={form.latitude} onChange={(event) => setForm({ ...form, latitude: event.target.value })} /></div><div className="space-y-1"><Label htmlFor="requestLongitude" className="text-xs text-muted-foreground">{t("screens.longitude")}</Label><Input id="requestLongitude" type="number" step="any" required value={form.longitude} onChange={(event) => setForm({ ...form, longitude: event.target.value })} /></div></div></div>
             <DialogFooter><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>{t("ops.cancel")}</Button><Button type="submit" disabled={saving} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white">{saving ? <LoaderCircle className="me-2 h-4 w-4 animate-spin" /> : <Plus className="me-2 h-4 w-4" />}{saving ? t("screens.sending") : t("ops.sendRequest")}</Button></DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={trackingRequestId !== null} onOpenChange={(open) => !open && setTrackingRequestId(null)}>
+        <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+          {trackingRequest && <OrderTrackingPanel request={trackingRequest} onClose={() => setTrackingRequestId(null)} onUpdate={refreshRequests} />}
         </DialogContent>
       </Dialog>
     </div>

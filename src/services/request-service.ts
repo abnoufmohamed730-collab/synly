@@ -21,6 +21,12 @@ export interface ServiceRequest {
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Live-tracking columns (added in the live-tracking migration); optional so
+   *  pre-migration/legacy rows still type-check. */
+  completed_at?: string | null;
+  pin_verified_at?: string | null;
+  last_reason_code?: string | null;
+  last_note?: string | null;
   offers?: RequestOffer[];
 }
 
@@ -136,8 +142,30 @@ export async function submitRequestOffer(requestId: string, price: number, messa
 
 export async function acceptRequestOffer(offerId: string) { return unwrap<string>(supabase.rpc("accept_request_offer", { p_offer_id: offerId })); }
 export async function declineServiceRequest(requestId: string) { await unwrap(supabase.rpc("decline_service_request", { p_request_id: requestId })); }
-export async function cancelServiceRequest(requestId: string) { return unwrap<string>(supabase.rpc("cancel_service_request", { p_request_id: requestId })); }
-export async function transitionServiceRequest(requestId: string, status: "in_progress" | "completed") { return unwrap<string>(supabase.rpc("transition_service_request", { p_request_id: requestId, p_to_status: status })); }
+export async function cancelServiceRequest(requestId: string, reasonCode: string | null = null, note: string | null = null) {
+  return unwrap<string>(supabase.rpc("cancel_service_request", {
+    p_request_id: requestId,
+    p_reason_code: reasonCode,
+    p_note: note,
+  }));
+}
+export async function transitionServiceRequest(requestId: string, status: "in_progress") {
+  return unwrap<string>(supabase.rpc("transition_service_request", { p_request_id: requestId, p_to_status: status }));
+}
+
+export async function completeServiceRequestWithPin(
+  requestId: string,
+  pin: string,
+  reasonCode: string | null = null,
+  note: string | null = null,
+) {
+  return unwrap<string>(supabase.rpc("complete_service_request_with_pin", {
+    p_request_id: requestId,
+    p_pin: pin,
+    p_reason_code: reasonCode,
+    p_note: note,
+  }));
+}
 
 type SubscriptionCleanup = () => void;
 
