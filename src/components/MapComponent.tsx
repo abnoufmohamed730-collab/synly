@@ -717,16 +717,15 @@ function RouteLayer({
       }
     };
 
-    addLayers();
-    map.on("style.load", addLayers);
+    const sync = whenMapStyleReady(map, addLayers);
 
-    return () => {
-      map.off("style.load", addLayers);
-      if (map.getLayer(lineId)) map.removeLayer(lineId);
-      if (map.getLayer(casingId)) map.removeLayer(casingId);
-      if (map.getSource(sourceId)) map.removeSource(sourceId);
-    };
-  }, [map, positionsKey, dashed, casingColor, lineColor]);
+        return () => {
+          sync();
+          if (map.getLayer(lineId)) map.removeLayer(lineId);
+          if (map.getLayer(casingId)) map.removeLayer(casingId);
+          if (map.getSource(sourceId)) map.removeSource(sourceId);
+        };
+      }, [map, positionsKey, dashed, casingColor, lineColor]);
 
   useEffect(() => {
     if (!map) return;

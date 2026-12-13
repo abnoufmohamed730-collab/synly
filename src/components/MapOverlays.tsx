@@ -1,7 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MLMap } from "maplibre-gl";
-import { useMapLibre } from "./MapLibreContext";
+import { useMapLibre, whenMapStyleReady } from "./MapLibreContext";
 import { useLanguage } from "../context/language-context-instance";
 import type { NearbyCenter } from "../services/request-service";
 import type { MapTheme } from "../lib/map-tiles";
@@ -210,15 +210,14 @@ export function AccuracyCircle({
       }
     };
 
-    addLayers();
-    map.on("style.load", addLayers);
+    const sync = whenMapStyleReady(map, addLayers);
 
-    return () => {
-      map.off("style.load", addLayers);
-      if (map.getLayer(layerId)) map.removeLayer(layerId);
-      if (map.getSource(sourceId)) map.removeSource(sourceId);
-    };
-  }, [map, feature]);
+        return () => {
+          sync();
+          if (map.getLayer(layerId)) map.removeLayer(layerId);
+          if (map.getSource(sourceId)) map.removeSource(sourceId);
+        };
+      }, [map, feature]);
 
   useEffect(() => {
     if (!map) return;
