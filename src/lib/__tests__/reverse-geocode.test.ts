@@ -1,6 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REVERSE_GEOCODE_DEBOUNCE_MS } from "../../hooks/use-reverse-geocode";
 import { reverseGeocode } from "../reverse-geocode";
+import { clearGeoCaches } from "../geo-cache";
+
+beforeEach(() => {
+  clearGeoCaches();
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();

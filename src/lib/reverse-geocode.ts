@@ -7,6 +7,16 @@
  * timeout, bad payload) it returns null so callers can fall back to coordinates.
  */
 
+import {
+  cachedFetch,
+  HttpStatusError,
+  REVERSE_GEOCODE_COORD_DECIMALS,
+  REVERSE_GEOCODE_CACHE_TTL_MS,
+  resolveGeoApiBase,
+  reverseGeocodeCacheKey,
+  roundCoord,
+} from "./geo-cache";
+
 const DEFAULT_ENDPOINT = "https://nominatim.openstreetmap.org/reverse";
 
 function resolveEndpoint(): string {
@@ -53,34 +63,46 @@ export async function reverseGeocode(
     return null;
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 5000);
-  const onExternalAbort = () => controller.abort();
-  options.signal?.addEventListener("abort", onExternalAbort, { once: true });
+  const base = resolveGeoApiBase("geocoding", resolveEndpoint());
+  const key = reverseGeocodeCacheKey(lat, lng, base, options.language);
+  const rLat = roundCoord(lat, REVERSE_GEOCODE_COORD_DECIMALS);
+  const rLng = roundCoord(lng, REVERSE_GEOCODE_COORD_DECIMALS);
 
-  try {
-    const params = new URLSearchParams({
-      format: "jsonv2",
-      lat: String(lat),
-      lon: String(lng),
-      addressdetails: "1",
-    });
-    if (options.language) params.set("accept-language", options.language);
+  return cachedFetch<string>(key, {
+    ttlMs: REVERSE_GEOCODE_CACHE_TTL_MS,
+    signal: options.signal,
+    fetchFn: async (signal) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 5000);
+      const onExternalAbort = () => controller.abort();
+      signal?.addEventListener("abort", onExternalAbort, { once: true });
 
-    const response = await fetch(`${resolveEndpoint()}?${params.toString()}`, {
-      signal: controller.signal,
-      headers: { Accept: "application/json" },
-    });
+      try {
+        const params = new URLSearchParams({
+          format: "jsonv2",
+          lat: String(rLat),
+          lon: String(rLng),
+          addressdetails: "1",
+        });
+        if (options.language) params.set("accept-language", options.language);
 
-    if (!response.ok) return null;
-    return buildAddress(await response.json());
-  } catch {
-    // Aborted (stale/timeout) or network/parse failure -> caller falls back.
-    return null;
-  } finally {
-    clearTimeout(timeout);
-    options.signal?.removeEventListener("abort", onExternalAbort);
-  }
+        const response = await fetch(`${base}/reverse?${params.toString()}`, {
+          signal: controller.signal,
+          headers: { Accept: "application/json" },
+        });
+
+        // Backpressure (429/5xx) -> the cache applies a cooldown and serves stale data.
+        if (response.status === 429 || (response.status >= 500 && response.status < 600)) {
+          throw new HttpStatusError(response.status);
+        }
+        if (!response.ok) return null;
+        return buildAddress(await response.json());
+      } finally {
+        clearTimeout(timeout);
+        signal?.removeEventListener("abort", onExternalAbort);
+      }
+    },
+  });
 }
 
 export { formatCoords };

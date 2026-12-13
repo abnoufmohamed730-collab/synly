@@ -7,6 +7,11 @@ import {
   routeBetween,
   shouldFetchRoute,
 } from "../routing";
+import { clearGeoCaches } from "../geo-cache";
+
+beforeEach(() => {
+  clearGeoCaches();
+});
 
 const from = { lat: 30.06, lng: 31.26 };
 const to = { lat: 30.07, lng: 31.27 };
