@@ -143,13 +143,13 @@ function LocationMarkerInner({
   const hasInitialFocusRef = useRef(false);
   const lastFocusNonceRef = useRef(-1);
   const focusAnimationRef = useRef(false);
-    const focusTimerRef = useRef<number | null>(null);
-    const focusFlightTokenRef = useRef(0);
-    const focusMoveEndRef = useRef<(() => void) | null>(null);
-    const [focusNonce, setFocusNonce] = useState(0);
-    const [needsRecenter, setNeedsRecenter] = useState(false);
-    const positionRef = useRef(position);
-    const lastFocusNotificationRef = useRef<number | null>(null);
+  const focusTimerRef = useRef<number | null>(null);
+  const focusFlightTokenRef = useRef(0);
+  const focusMoveEndRef = useRef<(() => void) | null>(null);
+  const [focusNonce, setFocusNonce] = useState(0);
+  const [needsRecenter, setNeedsRecenter] = useState(false);
+  const positionRef = useRef(position);
+  const lastFocusNotificationRef = useRef<number | null>(null);
 
     /**
      * Stop tracking the active cinematic flight: remove its moveend listener,
