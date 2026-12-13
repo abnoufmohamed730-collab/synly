@@ -906,7 +906,7 @@ export function MapComponent({
     setFocusNonce(nonce);
     // An explicit focus flight (Allow/refresh/Recenter) wins over an automatic
     // bounds fit for the flight duration plus a settle margin.
-    setFitBlockedUntil(Date.now() + (FLY_TO_DURATION + 0.5) * 1000);
+    setFitBlockedUntil(Date.now() + (FOCUS_FLIGHT_DURATION_MS + 500));
   }, []);
 
   const selectDestination = useCallback((target: NearbyCenter) => {

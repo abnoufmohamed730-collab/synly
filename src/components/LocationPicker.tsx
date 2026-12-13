@@ -52,7 +52,7 @@ function PickerFocus({ target, nonce }: { target: { lat: number; lng: number } |
     flyToLocation(map, target.lat, target.lng, LOCATION_ZOOM, FLY_TO_DURATION);
     focusTimer.current = window.setTimeout(() => {
       if (focusToken.current === token) focusTimer.current = null;
-    }, (FLY_TO_DURATION + 0.2) * 1000);
+    }, FLY_TO_DURATION + 200);
   }, [map, nonce, target]);
 
   useEffect(() => {
