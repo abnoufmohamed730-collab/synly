@@ -115,50 +115,64 @@ export async function routeBetween(
     return null;
   }
 
-  const endpoint = resolveOsrmEndpoint();
-  const url =
-    `${endpoint}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}` +
-    `?overview=full&geometries=geojson&steps=false`;
+  const base = resolveGeoApiBase("routing", resolveOsrmEndpoint());
+  const key = routeCacheKey(from.lat, from.lng, to.lat, to.lng, base);
+  const fLat = roundCoord(from.lat, ROUTE_COORD_DECIMALS);
+  const fLng = roundCoord(from.lng, ROUTE_COORD_DECIMALS);
+  const tLat = roundCoord(to.lat, ROUTE_COORD_DECIMALS);
+  const tLng = roundCoord(to.lng, ROUTE_COORD_DECIMALS);
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 8000);
-  const onExternalAbort = () => controller.abort();
-  options.signal?.addEventListener("abort", onExternalAbort, { once: true });
+  return cachedFetch<RouteResult>(key, {
+    ttlMs: ROUTE_CACHE_TTL_MS,
+    signal: options.signal,
+    fetchFn: async (signal) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? ROUTE_REQUEST_TIMEOUT_MS);
+      const onExternalAbort = () => controller.abort();
+      signal?.addEventListener("abort", onExternalAbort, { once: true });
 
-  try {
-    const response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
-    if (!response.ok) return null;
-    const data = (await response.json()) as {
-      routes?: Array<{
-        distance?: number;
-        duration?: number;
-        geometry?: { coordinates?: Array<[number, number]> };
-      }>;
-    };
-    const route = data.routes?.[0];
-    const coordinates = route?.geometry?.coordinates;
-    if (
-      !coordinates ||
-      coordinates.length < 2 ||
-      typeof route?.distance !== "number" ||
-      !Number.isFinite(route.distance) ||
-      typeof route?.duration !== "number" ||
-      !Number.isFinite(route.duration)
-    ) {
-      return null;
-    }
-    // OSRM geojson is [lng, lat]; Leaflet wants [lat, lng].
-    return {
-      distanceMeters: route.distance,
-      durationSeconds: route.duration,
-      coordinates: coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
-      fallback: false,
-    };
-  } catch {
-    // Aborted (stale/timeout) or network/parse failure -> caller falls back to a direct line.
-    return null;
-  } finally {
-    clearTimeout(timeout);
-    options.signal?.removeEventListener("abort", onExternalAbort);
-  }
+      try {
+        const url =
+          `${base}/route/v1/driving/${fLng},${fLat};${tLng},${tLat}` +
+          `?overview=full&geometries=geojson&steps=false`;
+        const response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+
+        // Backpressure (429/5xx) -> the cache applies a cooldown and serves stale data.
+        if (response.status === 429 || (response.status >= 500 && response.status < 600)) {
+          throw new HttpStatusError(response.status);
+        }
+        if (!response.ok) return null; // other 4xx: no route, no cooldown
+
+        const data = (await response.json()) as {
+          routes?: Array<{
+            distance?: number;
+            duration?: number;
+            geometry?: { coordinates?: Array<[number, number]> };
+          }>;
+        };
+        const route = data.routes?.[0];
+        const coordinates = route?.geometry?.coordinates;
+        if (
+          !coordinates ||
+          coordinates.length < 2 ||
+          typeof route?.distance !== "number" ||
+          !Number.isFinite(route.distance) ||
+          typeof route?.duration !== "number" ||
+          !Number.isFinite(route.duration)
+        ) {
+          return null;
+        }
+        // OSRM geojson is [lng, lat]; Leaflet wants [lat, lng].
+        return {
+          distanceMeters: route.distance,
+          durationSeconds: route.duration,
+          coordinates: coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
+          fallback: false,
+        };
+      } finally {
+        clearTimeout(timeout);
+        signal?.removeEventListener("abort", onExternalAbort);
+      }
+    },
+  });
 }
