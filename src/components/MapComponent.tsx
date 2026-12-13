@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MapMovementEvent } from "maplibre-gl";
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
 import { Navigation, Radar, AlertCircle, Plus, Minus, X, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "../context/language-context-instance";
 import { LOCATION_ZOOM } from "../lib/location";
-import { FLY_TO_DURATION, flyToLocation } from "../lib/map-motion";
+import {
+  FOCUS_FLIGHT_DURATION_MS,
+  FLY_TO_DURATION,
+  flyToCinematicFocus,
+} from "../lib/map-motion";
 import { useGeolocation } from "../hooks/use-geolocation";
 import { MapLibreMap } from "./MapLibreMap";
 import { useMapLibre, whenMapStyleReady } from "./MapLibreContext";
@@ -138,8 +143,10 @@ function LocationMarkerInner({
   const hasInitialFocusRef = useRef(false);
   const lastFocusNonceRef = useRef(-1);
   const focusAnimationRef = useRef(false);
-  const focusTimerRef = useRef<number | null>(null);
-  const [focusNonce, setFocusNonce] = useState(0);
+    const focusTimerRef = useRef<number | null>(null);
+    const focusFlightTokenRef = useRef(0);
+    const focusMoveEndRef = useRef<(() => void) | null>(null);
+    const [focusNonce, setFocusNonce] = useState(0);
   const [needsRecenter, setNeedsRecenter] = useState(false);
   const positionRef = useRef(position);
   const lastFocusNotificationRef = useRef<number | null>(null);
