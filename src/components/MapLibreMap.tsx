@@ -57,8 +57,14 @@ export function MapLibreMap({
   const [map, setMap] = useState<MLMap | null>(null);
   const [styleUrl, setStyleUrl] = useState(getMapStyleUrl(theme));
 
+  // Initial map config captured once; the init effect below runs only on mount
+  // and reads these so the map is never recreated when props change.
+  const initialCenterRef = useRef(center);
+  const initialZoomRef = useRef(zoom);
+  const initialThemeRef = useRef(theme);
+  const initialScrollZoomRef = useRef(scrollWheelZoom);
+
   // Create exactly one map per mounted MapLibreMap.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -67,13 +73,13 @@ export function MapLibreMap({
 
     const instance = new maplibregl.Map({
       container,
-      style: getMapStyleUrl(theme),
-      center: [center[1], center[0]],
-      zoom,
+      style: getMapStyleUrl(initialThemeRef.current),
+      center: [initialCenterRef.current[1], initialCenterRef.current[0]],
+      zoom: initialZoomRef.current,
       attributionControl: { compact: true },
       fadeDuration: 0,
       maxZoom: 22,
-      scrollZoom: scrollWheelZoom,
+      scrollZoom: initialScrollZoomRef.current,
     });
 
     setMap(instance);
@@ -104,7 +110,15 @@ export function MapLibreMap({
       container.dataset.zoom = String(instance.getZoom());
     };
 
-    instance.on("style.load", syncView);
+    // Re-measure whenever the style (re)loads: the container can change size
+    // during style swaps (panels, theme transitions, route overlays mounting)
+    // and a stale canvas size is what produces blank/clipped map geometry.
+    const handleStyleLoad = () => {
+      syncView();
+      instance.resize();
+    };
+
+    instance.on("style.load", handleStyleLoad);
     instance.on("zoom", syncView);
     instance.on("move", syncView);
     syncView();
@@ -179,7 +193,12 @@ export function MapLibreMap({
     >
       <div
         ref={containerRef}
-        className={`absolute inset-0 ${theme === "dark" ? "map-dark" : ""}`}
+        // MapLibre's own stylesheet sets `.maplibregl-map { position: relative }`,
+        // which overrides Tailwind's `absolute` utility (same specificity, later
+        // sheet) and collapses this container to height 0. Inline positioning
+        // wins the cascade and keeps the canvas filling the desktop viewport.
+        style={{ position: "absolute", inset: 0 }}
+        className={`${theme === "dark" ? "map-dark" : ""}`}
         data-testid="maplibre-map"
         data-map-style={styleUrl}
         data-theme={theme}

@@ -8,7 +8,7 @@ import { LOCATION_ZOOM } from "../lib/location";
 import { FLY_TO_DURATION, flyToLocation } from "../lib/map-motion";
 import { useGeolocation } from "../hooks/use-geolocation";
 import { MapLibreMap } from "./MapLibreMap";
-import { useMapLibre } from "./MapLibreContext";
+import { useMapLibre, whenMapStyleReady } from "./MapLibreContext";
 import { SmoothMovingMarker } from "./SmoothMovingMarker";
 import { AccuracyCircle, CenterMarker } from "./MapOverlays";
 import {
@@ -587,7 +587,7 @@ function RouteLayer({
   }, [fitRequestNonce]);
 
   // MapLibre's fitBounds is a programmatic movement, not a drag; a real pan fires
-    // dragstart and must win over a pending auto-fit.
+  // dragstart and must win over a pending auto-fit.
   useEffect(() => {
     if (!map) return;
     const onDragStart = () => {
