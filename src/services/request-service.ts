@@ -1,4 +1,5 @@
 import { supabase } from "../integrations/supabase/client";
+import { getAuthenticatedUser, requireProfileRole } from "./auth-guards";
 
 export type RequestStatus = "pending" | "offered" | "accepted" | "in_progress" | "completed" | "cancelled";
 export type RequestUrgency = "normal" | "urgent" | "emergency" | "scheduled";
@@ -101,6 +102,10 @@ export async function getCustomerVehicles(userId: string) {
 }
 
 export async function getCustomerRequests(customerId: string) {
+  // Defense-in-depth: never trust a caller-supplied customer id. The caller may
+  // only ever read their own requests; cross-user ids are blocked before any query.
+  const user = await getAuthenticatedUser();
+  if (customerId !== user.id) throw new Error("Forbidden: you can only view your own requests.");
   const requests = await unwrap<ServiceRequest[]>(supabase.from("service_requests").select("*").eq("customer_id", customerId).order("created_at", { ascending: false }).limit(200));
   if (!requests.length) return requests;
   const offers = await unwrap<RequestOffer[]>(supabase.from("request_offers").select("*,service_centers(name,service_type,phone_e164)").in("request_id", requests.map((request) => request.id)).order("created_at"));
@@ -108,6 +113,9 @@ export async function getCustomerRequests(customerId: string) {
 }
 
 export async function getVendorRequests(page = 0, pageSize = 50, status?: RequestStatus) {
+  // Vendor boards are restricted to authenticated vendors (the route is vendor-only).
+  const user = await getAuthenticatedUser();
+  await requireProfileRole(user.id, ["vendor"]);
   const size = Math.min(100, Math.max(1, pageSize));
   const from = Math.max(0, page) * size;
   const to = from + size - 1;

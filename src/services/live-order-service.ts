@@ -1,4 +1,5 @@
 import { supabase } from "../integrations/supabase/client";
+import { getAuthenticatedUser, getRole, isServiceCenterOwner } from "./auth-guards";
 import type { RequestOffer, ServiceRequest } from "./request-service";
 import type {
   LiveEntityType,
@@ -133,7 +134,15 @@ function normalizeOrderEvent(event: OrderEventRow): LiveStatusEvent {
   };
 }
 
+async function assertParticipant(customerId: string, centerId: string | null, userId: string): Promise<void> {
+  if (customerId === userId) return;
+  if (await isServiceCenterOwner(centerId, userId)) return;
+  if ((await getRole(userId)) === "admin") return;
+  throw new Error("Forbidden: you are not authorized to view this live timeline.");
+}
+
 export async function fetchLiveTimeline(entityType: LiveEntityType, entityId: string): Promise<LiveTimeline | null> {
+  const user = await getAuthenticatedUser();
   if (entityType === "service_request") {
     const { data: request, error: requestError } = await supabase
       .from("service_requests")
@@ -145,6 +154,9 @@ export async function fetchLiveTimeline(entityType: LiveEntityType, entityId: st
 
     const serviceRequest = request as ServiceRequest;
     const centerId = serviceRequest.assigned_center_id;
+
+    // Fail fast before loading offers/updates/messages/PIN/ratings/events.
+    await assertParticipant(serviceRequest.customer_id, centerId, user.id);
 
     const [offers, updates, messages, events, code, rating, center] = await Promise.all([
       supabase
@@ -213,6 +225,9 @@ export async function fetchLiveTimeline(entityType: LiveEntityType, entityId: st
   if (!order) return null;
 
   const liveOrder = order as LiveOrder;
+
+  // Fail fast before loading the order timeline data.
+  await assertParticipant(liveOrder.customer_id, liveOrder.service_center_id, user.id);
   const [updates, messages, events, code, rating, center] = await Promise.all([
     supabase
       .from("live_order_updates")

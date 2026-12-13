@@ -147,6 +147,7 @@ describe("getVendorDashboardStats", () => {
 
 describe("getCustomerRequests", () => {
   it("attaches offers to each request and queries offers by request ids", async () => {
+    supabaseMock.setUser({ id: "u1" });
     supabaseMock.setRead("service_requests", [
       { id: "r1", customer_id: "u1", status: "pending" },
       { id: "r2", customer_id: "u1", status: "offered" },
@@ -166,6 +167,7 @@ describe("getCustomerRequests", () => {
   });
 
   it("returns an empty list and does not query offers when there are no requests", async () => {
+    supabaseMock.setUser({ id: "u1" });
     supabaseMock.setRead("service_requests", []);
     const result = await getCustomerRequests("u1");
     expect(result).toEqual([]);
@@ -175,6 +177,8 @@ describe("getCustomerRequests", () => {
 
 describe("getVendorRequests", () => {
   it("paginates and filters by the given status", async () => {
+    supabaseMock.setUser({ id: "v1" });
+    supabaseMock.setRead("profiles", { role: "vendor" });
     supabaseMock.setRead("service_requests", [{ id: "r1" }]);
     const result = await getVendorRequests(2, 10, "pending");
     expect(result).toHaveLength(1);
@@ -185,6 +189,8 @@ describe("getVendorRequests", () => {
   });
 
   it("clamps page size to 100 and defaults to open statuses when no status is given", async () => {
+    supabaseMock.setUser({ id: "v1" });
+    supabaseMock.setRead("profiles", { role: "vendor" });
     supabaseMock.setRead("service_requests", []);
     await getVendorRequests(0, 500);
     const q = supabaseMock.queries.find((x) => x.table === "service_requests");
