@@ -249,28 +249,33 @@ function LocationMarkerInner({
     };
   }, [map, setTracking, cancelFocusFlight]);
 
-  // Expose the current zoom on the map container for E2E/automation checks, and
-  // clear the focus-flight guard once the map settles.
+  // Expose the current zoom on the map container for E2E/automation checks.
   useEffect(() => {
     const container = map.getContainer();
     const updateZoom = () => {
       container.dataset.zoom = String(map.getZoom());
     };
-    const handleMoveEnd = () => {
-      focusAnimationRef.current = false;
-      if (focusTimerRef.current !== null) {
-        window.clearTimeout(focusTimerRef.current);
-        focusTimerRef.current = null;
-      }
-    };
     updateZoom();
     map.on("zoomend", updateZoom);
-    map.on("moveend", handleMoveEnd);
     return () => {
       map.off("zoomend", updateZoom);
-      map.off("moveend", handleMoveEnd);
     };
   }, [map]);
+
+  // A user-driven zoom (wheel/pinch/double-click) interrupts the cinematic
+  // flight. MapLibre attaches originalEvent to user gestures but not to
+  // programmatic camera moves, so use it to tell them apart.
+  useEffect(() => {
+    if (!map) return;
+    const handleZoomStart = (event: MapMovementEvent) => {
+      if (!event.originalEvent) return;
+      cancelFocusFlight();
+    };
+    map.on("zoomstart", handleZoomStart);
+    return () => {
+      map.off("zoomstart", handleZoomStart);
+    };
+  }, [map, cancelFocusFlight]);
 
   useEffect(() => {
     if (!position) return;
@@ -293,17 +298,10 @@ function LocationMarkerInner({
     hasInitialFocusRef.current = true;
     lastFocusNonceRef.current = focusNonce;
 
-    // Hold off live-follow pans until this flight settles so a watchPosition
-    // update can't cancel the flyTo mid-animation.
-    focusAnimationRef.current = true;
-    if (focusTimerRef.current !== null) window.clearTimeout(focusTimerRef.current);
-    focusTimerRef.current = window.setTimeout(() => {
-      focusAnimationRef.current = false;
-      focusTimerRef.current = null;
-    }, (FLY_TO_DURATION + 0.2) * 1000);
-
-    flyToLocation(map, position.lat, position.lng, LOCATION_ZOOM, FLY_TO_DURATION);
-  }, [map, position, focusNonce, hydrated]);
+    // Cinematic initial focus, or an explicit recenter/refresh. Later GPS
+    // fixes while tracking are ignored here and handled by the panTo effect.
+    startFocusFlight(position);
+  }, [map, position, focusNonce, hydrated, startFocusFlight]);
 
   // While live follow is enabled, keep the map centered without forcing a zoom change.
   // Skip while a programmatic focus flight is running so it can't be cancelled.
