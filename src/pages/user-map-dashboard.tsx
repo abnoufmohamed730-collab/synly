@@ -190,12 +190,12 @@ export function UserMapDashboardPage() {
           {/* Drag handle / expand pill */}
           <button
             onClick={() => setSheetExpanded((v) => !v)}
-            className="mx-auto mb-3 flex h-6 w-16 items-center justify-center rounded-full bg-blue-500/20 transition-colors hover:bg-blue-500/30 interactive-scale"
+            className="mx-auto mb-3 flex h-6 w-16 items-center justify-center rounded-full bg-blue-600/25 transition-colors hover:bg-blue-600/35 interactive-scale"
             aria-label={sheetExpanded ? t("screens.collapsePanel") : t("screens.expandPanel")}
           >
             <ChevronUp
               className={cn(
-                "h-4 w-4 text-blue-400 transition-transform duration-400 ease-out",
+                "h-4 w-4 text-blue-300 transition-transform duration-400 ease-out",
                 sheetExpanded ? "rotate-0" : "rotate-180"
               )}
             />
