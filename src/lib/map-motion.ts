@@ -19,8 +19,11 @@ export const MAP_WHEEL_PX_PER_ZOOM_LEVEL = 80;
 /** Frame-aligned wheel coalescing (~16ms): absorbs trackpad bursts without lag. */
 export const MAP_WHEEL_DEBOUNCE_TIME = 16;
 
-/** Duration for programmatic flyTo/pan transitions (milliseconds). */
-export const FLY_TO_DURATION = 0.6;
+/**
+ * Duration (milliseconds) for short programmatic transitions (picker autofill,
+ * route fit). MapLibre's `duration` is in milliseconds.
+ */
+export const FLY_TO_DURATION = 600;
 
 /**
  * Duration (milliseconds) of the cinematic initial-location flight. MapLibre's
