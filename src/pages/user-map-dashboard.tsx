@@ -5,23 +5,34 @@ import { useAuth } from "../context/auth-context-instance";
 import { Sidebar } from "../components/sidebar";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { MapComponent } from "../components/MapComponent";
+import {
+  BatteryIcon,
+  DiagnosticsIcon,
+  FuelDeliveryIcon,
+  LockoutIcon,
+  MechanicalIcon,
+  RoadsideAssistanceIcon,
+  SparePartsIcon,
+  TireChangeIcon,
+  TowingIcon,
+} from "../components/ServiceClayIcons";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { getCustomerRequests, searchNearbyCenters, subscribeToCustomerRequestChanges, type NearbyCenter, type ServiceRequest } from "../services/request-service";
-import { Menu, Car, Siren, Package, Stethoscope, Search, Navigation, Plus, ArrowRight, Wrench, CircleDot, Battery, Fuel, Lock, ChevronUp } from "lucide-react";
+import { Menu, Car, Search, Navigation, Plus, ArrowRight, ChevronUp } from "lucide-react";
 import { cn } from "../lib/utils";
 import { useBottomOverlayHeight } from "../hooks/use-bottom-overlay-height";
 import { toast } from "sonner";
 
 const quickActions = [
-  { key: "map.towing", icon: Car, color: "bg-blue-500/10 text-blue-400" },
-  { key: "map.battery", icon: Battery, color: "bg-green-500/10 text-green-400" },
-  { key: "map.tire", icon: CircleDot, color: "bg-amber-500/10 text-amber-400" },
-  { key: "map.fuel", icon: Fuel, color: "bg-orange-500/10 text-orange-400" },
-  { key: "map.lockout", icon: Lock, color: "bg-purple-500/10 text-purple-400" },
-  { key: "map.mechanical", icon: Wrench, color: "bg-rose-500/10 text-rose-400" },
+  { key: "map.towing", icon: TowingIcon, color: "bg-blue-500/10 text-blue-400" },
+  { key: "map.battery", icon: BatteryIcon, color: "bg-green-500/10 text-green-400" },
+  { key: "map.tire", icon: TireChangeIcon, color: "bg-amber-500/10 text-amber-400" },
+  { key: "map.fuel", icon: FuelDeliveryIcon, color: "bg-orange-500/10 text-orange-400" },
+  { key: "map.lockout", icon: LockoutIcon, color: "bg-purple-500/10 text-purple-400" },
+  { key: "map.mechanical", icon: MechanicalIcon, color: "bg-rose-500/10 text-rose-400" },
 ];
 
 const statusTranslationKeys: Record<string, string> = {
@@ -229,7 +240,7 @@ export function UserMapDashboardPage() {
                 <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-orange-500/10 blur-2xl transition-all group-hover:bg-orange-500/20" />
                 <div className="relative flex items-center gap-4">
                   <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30 transition-transform group-hover:scale-105">
-                    <Siren className="h-7 w-7 text-white" />
+                    <RoadsideAssistanceIcon className="h-7 w-7" tone="ivory" />
                   </div>
                   <div className="flex-1">
                     <p className="text-lg font-bold text-white">{t("map.roadside")}</p>
@@ -249,7 +260,7 @@ export function UserMapDashboardPage() {
               >
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 transition-transform group-hover:scale-105">
-                    <Package className="h-5 w-5" />
+                    <SparePartsIcon className="h-5 w-5" />
                   </div>
                   <div>
                     <p className="font-semibold text-white">{t("map.spareParts")}</p>
@@ -265,7 +276,7 @@ export function UserMapDashboardPage() {
               >
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 transition-transform group-hover:scale-105">
-                    <Stethoscope className="h-5 w-5" />
+                    <DiagnosticsIcon className="h-5 w-5" />
                   </div>
                   <div>
                     <p className="font-semibold text-white">{t("map.diagnostics")}</p>

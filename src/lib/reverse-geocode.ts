@@ -12,16 +12,31 @@ import {
   HttpStatusError,
   REVERSE_GEOCODE_COORD_DECIMALS,
   REVERSE_GEOCODE_CACHE_TTL_MS,
-  resolveGeoApiBase,
+  resolveEdgeBase,
   reverseGeocodeCacheKey,
   roundCoord,
 } from "./geo-cache";
 
-const DEFAULT_ENDPOINT = "https://nominatim.openstreetmap.org/reverse";
+const GEOCODE_DEFAULT_ORIGIN = "https://nominatim.openstreetmap.org";
 
-function resolveEndpoint(): string {
+interface GeocodeTarget {
+  /** endpoint identity, used as part of the cache key */
+  base: string;
+  /** builds the full reverse-geocoding URL for a query string (including "?") */
+  url: (query: string) => string;
+}
+
+function geocodeTarget(): GeocodeTarget {
+  const edge = resolveEdgeBase();
+  if (edge) {
+    return { base: `${edge}/geocode`, url: (query) => `${edge}/geocode/reverse${query}` };
+  }
   const configured = (import.meta.env as unknown as Record<string, string | undefined>).VITE_REVERSE_GEOCODE_URL;
-  return configured && configured.trim() ? configured.trim() : DEFAULT_ENDPOINT;
+  if (configured && configured.trim()) {
+    const full = configured.trim();
+    return { base: full, url: (query) => `${full}${query}` }; // full endpoint (original contract)
+  }
+  return { base: GEOCODE_DEFAULT_ORIGIN, url: (query) => `${GEOCODE_DEFAULT_ORIGIN}/reverse${query}` };
 }
 
 function formatCoords(lat: number, lng: number): string {
@@ -63,7 +78,7 @@ export async function reverseGeocode(
     return null;
   }
 
-  const base = resolveGeoApiBase("geocoding", resolveEndpoint());
+  const { base, url } = geocodeTarget();
   const key = reverseGeocodeCacheKey(lat, lng, base, options.language);
   const rLat = roundCoord(lat, REVERSE_GEOCODE_COORD_DECIMALS);
   const rLng = roundCoord(lng, REVERSE_GEOCODE_COORD_DECIMALS);
@@ -86,7 +101,7 @@ export async function reverseGeocode(
         });
         if (options.language) params.set("accept-language", options.language);
 
-        const response = await fetch(`${base}/reverse?${params.toString()}`, {
+        const response = await fetch(url(`?${params.toString()}`), {
           signal: controller.signal,
           headers: { Accept: "application/json" },
         });

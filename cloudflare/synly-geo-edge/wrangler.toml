@@ -1,0 +1,15 @@
+name = "synly-geo-edge"
+main = "./worker.ts"
+compatibility_date = "2025-01-01"
+
+# Non-secret configuration. Set real values with `wrangler deploy` vars or the
+# Cloudflare dashboard, or via secrets only if you later add a private upstream.
+# [vars]
+# ALLOWED_ORIGINS = "https://app.example.com,https://www.example.com"
+# RATE_LIMIT_MAX = "60"
+# RATE_LIMIT_WINDOW_SECONDS = "60"
+# UPSTREAM_OSRM = "https://router.project-osrm.org"
+# UPSTREAM_GEOCODER = "https://nominatim.openstreetmap.org"
+
+# Optional: route a custom domain / route to the worker (set in the dashboard or below).
+# routes = [{ pattern = "geo.example.com/*", zone_name = "example.com" }]

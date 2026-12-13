@@ -1,0 +1,97 @@
+# Synly Geo Edge (Cloudflare Worker)
+
+A small, deployment-ready Cloudflare Worker that proxies OSRM routing and
+Nominatim reverse-geocoding through Cloudflare's edge with strict path
+allowlisting, edge caching, per-IP rate limiting, and CORS allowlisting.
+
+The frontend optionally points at it via `VITE_GEO_EDGE_URL`; when that variable
+is unset, requests go direct to the upstream services (no behavior change).
+
+## Endpoints (allowed)
+
+| Method | Path                     | Upstream                              | Edge cache |
+| ------ | ------------------------ | ------------------------------------ | --------- |
+| GET    | `/osrm/route/v1/*`       | `UPSTREAM_OSRM` (default `router.project-osrm.org`) | 60s  |
+| GET    | `/geocode/reverse`       | `UPSTREAM_GEOCODER` (default `nominatim.openstreetmap.org`) | 1h |
+
+Everything else (other paths, POST/PUT/etc., other geocode endpoints) returns
+`404`/`405` — this is **not** an open proxy.
+
+## Configuration (Worker vars / secrets)
+
+Set via `wrangler.toml` `[vars]`, `wrangler deploy` vars, or the dashboard:
+
+- `UPSTREAM_OSRM` — OSRM base URL (default `https://router.project-osrm.org`).
+- `UPSTREAM_GEOCODER` — Nominatim base URL (default `https://nominatim.openstreetmap.org`).
+- `ALLOWED_ORIGINS` — comma-separated allowed browser origins (e.g.
+  `https://app.example.com,https://www.example.com`). Use `*` to allow any origin.
+  **Required for browser traffic**; when unset the worker fails closed (403) for
+  origin-bearing requests. (No secrets are needed — the upstreams are public.)
+- `RATE_LIMIT_MAX` — requests per client IP per window (default `60`).
+- `RATE_LIMIT_WINDOW_SECONDS` — window length (default `60`).
+
+Rate limiting is an in-memory per-isolate counter (approximate, per isolate).
+For a global/per-colo limit use a Cloudflare Rate Limiting rule or a KV/Durable
+Object counter; the built-in limit is a first line of defense.
+
+## Deploy
+
+```bash
+cd cloudflare/synly-geo-edge
+npx wrangler deploy            # or: pnpm --dir ... exec wrangler deploy
+```
+
+Set `ALLOWED_ORIGINS` (and any upstream overrides) before/after deploy via the
+dashboard or `wrangler secret put`/vars.
+
+## Frontend integration
+
+1. Deploy the worker and note its URL, e.g. `https://synly-geo-edge.<subdomain>.workers.dev`
+   (or a custom domain).
+2. Set the frontend env var (build-time) to that URL:
+
+   ```bash
+   VITE_GEO_EDGE_URL=https://synly-geo-edge.<subdomain>.workers.dev
+   ```
+
+   When unset, the app calls OSRM/Nominatim directly (the worker is not used).
+3. **CSP:** add the edge origin to the `connect-src` directive in `vercel.json`
+   (it currently contains the placeholder `https://synly-geo-edge.example.com` —
+   replace it with your deployed edge origin, or remove it if using direct-only).
+   If you forget, the browser will block edge requests (the app falls back to a
+   direct line / coordinate label, but routing/geocoding will not use the edge).
+4. Set `ALLOWED_ORIGINS` on the worker to your app origins (must match the CSP).
+
+The worker adds CORS headers and handles `OPTIONS` preflight, so the browser can
+call it cross-origin.
+
+## Cache headers
+
+- Routes: `public, max-age=60` (routes can change as the road network updates).
+- Reverse geocoding: `public, max-age=3600` (addresses are stable).
+
+Coordinates are rounded client-side (~111m routing / ~11m geocoding) before the
+request, so the edge (and the frontend cache) see stable keys.
+
+## Quick test
+
+```bash
+# preflight
+curl -i -X OPTIONS https://synly-geo-edge.<sub>.workers.dev/geocode/reverse \
+  -H "Origin: https://app.example.com"
+
+# proxy a reverse geocode (ensure ALLOWED_ORIGINS includes your origin, or send no Origin for a server call)
+curl "https://synly-geo-edge.<sub>.workers.dev/geocode/reverse?format=jsonv2&lat=30.0444&lon=31.2357" \
+  -H "Origin: https://app.example.com"
+
+# disallowed path -> 404
+curl -i "https://synly-geo-edge.<sub>.workers.dev/anything"
+```
+
+## Notes
+
+- No secrets are required (the proxied upstreams are public). If you move to a
+  private/self-hosted upstream requiring auth, add a header via `wrangler secret`
+  and inject it in `worker.ts` before forwarding.
+- The worker is standalone (not part of the Vite app build). Type-check/deploy it
+  with `wrangler` (Cloudflare provides Workers types).

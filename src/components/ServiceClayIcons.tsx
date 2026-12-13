@@ -1,3 +1,10 @@
+/**
+ * Minimal 3D-matte service icons for the user dashboard.
+ *
+ * Static vector artwork with no animation, so prefers-reduced-motion is respected
+ * without extra logic. Warm clay/ivory forms, amber accents, and soft slate shading
+ * keep the set legible from hero scale down to compact quick-tile scale.
+ */
 import { useId } from "react";
 import type { ReactNode, SVGProps } from "react";
 
