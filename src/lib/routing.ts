@@ -8,6 +8,16 @@
  * bad payload) it returns null so callers can fall back to a direct line.
  */
 
+import {
+  cachedFetch,
+  HttpStatusError,
+  ROUTE_COORD_DECIMALS,
+  ROUTE_CACHE_TTL_MS,
+  resolveGeoApiBase,
+  routeCacheKey,
+  roundCoord,
+} from "./geo-cache";
+
 export interface RouteResult {
   distanceMeters: number;
   durationSeconds: number;
