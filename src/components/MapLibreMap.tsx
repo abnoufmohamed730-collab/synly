@@ -11,6 +11,20 @@ import {
 import { getMapStyleUrl, type MapTheme } from "../lib/map-tiles";
 import { MapLibreContext, useMapLibre } from "./MapLibreContext";
 
+/**
+ * MapLibre derives its worker URL from the main chunk location by default.
+ * In a bundled build that URL points at a file Vite did not emit, so workers
+ * fail and the style loads but no tiles render. Serve the self-contained
+ * worker from public/ and point MapLibre at it explicitly.
+ */
+function configureMaplibreWorker() {
+  if (typeof window === "undefined") return;
+  const workerUrl = new URL("maplibre-gl-worker.mjs", `${window.location.origin}/`).href;
+  if (maplibregl.getWorkerUrl() !== workerUrl) {
+    maplibregl.setWorkerUrl(workerUrl);
+  }
+}
+
 export interface MapLibreMapProps {
   center: [number, number];
   zoom: number;
@@ -45,6 +59,8 @@ export function MapLibreMap({
     const container = containerRef.current;
     if (!container) return;
 
+    configureMaplibreWorker();
+
     const instance = new maplibregl.Map({
       container,
       style: getMapStyleUrl(theme),
@@ -57,6 +73,23 @@ export function MapLibreMap({
     });
 
     setMap(instance);
+
+    instance.on("error", (event) => {
+      const errorEvent = event as {
+        error?: { message?: string; status?: number; url?: string };
+      };
+      console.error("[MapLibre] map error", {
+        message: errorEvent.error?.message ?? String(event),
+        status: errorEvent.error?.status,
+        url: errorEvent.error?.url,
+        styleLoaded: instance.isStyleLoaded(),
+        loaded: instance.loaded(),
+        tilesLoaded: instance.areTilesLoaded(),
+      });
+    });
+    instance.on("styleimagemissing", (event) => {
+      console.warn("[MapLibre] style image missing", event);
+    });
 
     const syncView = () => {
       // getStyle() does not always expose the source URL; derive it from the
@@ -79,6 +112,22 @@ export function MapLibreMap({
     // Create exactly one map per mounted MapLibreMap.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Keep the drawing surface in sync with the container. MapLibre does not
+  // always observe size changes on its own, and a stale canvas is a common
+  // cause of a blank/black map after layout changes or responsive resizing.
+  useEffect(() => {
+    if (!map) return;
+    const container = containerRef.current;
+    if (!container) return;
+
+    const resize = () => map.resize();
+    resize();
+
+    const observer = new ResizeObserver(resize);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [map]);
 
   // Theme swaps swap the vector style; MapLibre preserves the camera.
   useEffect(() => {
