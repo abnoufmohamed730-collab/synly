@@ -75,76 +75,76 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-                    warn() { echo "::warning::$*"; }
-                    die()  { echo "::error::$*"; exit 1; }
-                    note() { echo "::notice::$*"; }
+          warn() { echo "::warning::$*"; }
+          die()  { echo "::error::$*"; exit 1; }
+          note() { echo "::notice::$*"; }
 
-                    command -v supabase >/dev/null 2>&1 || die "Supabase CLI not found on PATH."
+          command -v supabase >/dev/null 2>&1 || die "Supabase CLI not found on PATH."
 
-                    # Intentional disable escape hatch (operator explicitly opting out).
-                    if [ "${E2E_SKIP_E2E:-}" = "true" ]; then
-                      note "E2E_SKIP_E2E=true - skipping E2E DB preparation intentionally."
-                      exit 0
-                    fi
+          # Intentional disable escape hatch (operator explicitly opting out).
+          if [ "${E2E_SKIP_E2E:-}" = "true" ]; then
+            note "E2E_SKIP_E2E=true - skipping E2E DB preparation intentionally."
+            exit 0
+          fi
 
-                    # Fail closed: E2E must target an explicit, isolated Supabase project.
-                    [ -n "${E2E_SUPABASE_URL:-}" ] || die "E2E_SUPABASE_URL is not set. Refusing to silently skip E2E DB prep. Set the E2E_SUPABASE_URL secret (or E2E_SKIP_E2E=true to disable E2E intentionally)."
+          # Fail closed: E2E must target an explicit, isolated Supabase project.
+          [ -n "${E2E_SUPABASE_URL:-}" ] || die "E2E_SUPABASE_URL is not set. Refusing to silently skip E2E DB prep. Set the E2E_SUPABASE_URL secret (or E2E_SKIP_E2E=true to disable E2E intentionally)."
 
-                    DB_URL="${E2E_DB_URL:-}"
-                    ACCESS_TOKEN="${SUPABASE_ACCESS_TOKEN:-}"
-                    DB_PASSWORD="${SUPABASE_DB_PASSWORD:-}"
-                    if [ -n "$DB_URL" ]; then
-                      MIGRATIONS_READY=1
-                    elif [ -n "$ACCESS_TOKEN" ] && [ -n "$DB_PASSWORD" ]; then
-                      MIGRATIONS_READY=1
-                    else
-                      MIGRATIONS_READY=0
-                    fi
+          DB_URL="${E2E_DB_URL:-}"
+          ACCESS_TOKEN="${SUPABASE_ACCESS_TOKEN:-}"
+          DB_PASSWORD="${SUPABASE_DB_PASSWORD:-}"
+          if [ -n "$DB_URL" ]; then
+            MIGRATIONS_READY=1
+          elif [ -n "$ACCESS_TOKEN" ] && [ -n "$DB_PASSWORD" ]; then
+            MIGRATIONS_READY=1
+          else
+            MIGRATIONS_READY=0
+          fi
 
-                    SEED_READY=0
-                    if [ -n "${E2E_SERVICE_ROLE_KEY:-}" ] && [ -n "${E2E_TEST_USER_EMAIL:-}" ] && [ -n "${E2E_TEST_USER_PASSWORD:-}" ]; then
-                      SEED_READY=1
-                    fi
+          SEED_READY=0
+          if [ -n "${E2E_SERVICE_ROLE_KEY:-}" ] && [ -n "${E2E_TEST_USER_EMAIL:-}" ] && [ -n "${E2E_TEST_USER_PASSWORD:-}" ]; then
+            SEED_READY=1
+          fi
 
-                    # Fail closed when E2E is configured but cannot be prepared/seeded.
-                    if [ "$MIGRATIONS_READY" -eq 0 ]; then
-                      die "E2E is configured (E2E_SUPABASE_URL set) but no DB connection method is available (need E2E_DB_URL, or SUPABASE_ACCESS_TOKEN + SUPABASE_DB_PASSWORD) to apply migrations. Refusing to run E2E against an unprepared database."
-                    fi
-                    if [ "$SEED_READY" -eq 0 ] && [ "${E2E_SKIP_SEED:-}" != "true" ]; then
-                      die "E2E seed credentials incomplete: need E2E_SERVICE_ROLE_KEY + E2E_TEST_USER_EMAIL + E2E_TEST_USER_PASSWORD (or set E2E_SKIP_SEED=true if the test project already has users)."
-                    fi
+          # Fail closed when E2E is configured but cannot be prepared/seeded.
+          if [ "$MIGRATIONS_READY" -eq 0 ]; then
+            die "E2E is configured (E2E_SUPABASE_URL set) but no DB connection method is available (need E2E_DB_URL, or SUPABASE_ACCESS_TOKEN + SUPABASE_DB_PASSWORD) to apply migrations. Refusing to run E2E against an unprepared database."
+          fi
+          if [ "$SEED_READY" -eq 0 ] && [ "${E2E_SKIP_SEED:-}" != "true" ]; then
+            die "E2E seed credentials incomplete: need E2E_SERVICE_ROLE_KEY + E2E_TEST_USER_EMAIL + E2E_TEST_USER_PASSWORD (or set E2E_SKIP_SEED=true if the test project already has users)."
+          fi
 
-                    if [ -n "$DB_URL" ]; then
-                      note "Applying Supabase migrations to the test database..."
-                      supabase db push --db-url "$DB_URL"
-                    else
-                      note "Applying Supabase migrations to the test database..."
-                      HOST="${E2E_SUPABASE_URL#*://}"
-                      HOST="${HOST%%/*}"
-                      PROJECT_REF="${HOST%%.*}"
-                      [ -n "$PROJECT_REF" ] || die "Could not derive project ref from E2E_SUPABASE_URL ($E2E_SUPABASE_URL)."
-                      supabase link --project-ref "$PROJECT_REF" --password "$DB_PASSWORD"
-                      supabase db push
-                    fi
-                    note "Migrations applied."
+          if [ -n "$DB_URL" ]; then
+            note "Applying Supabase migrations to the test database..."
+            supabase db push --db-url "$DB_URL"
+          else
+            note "Applying Supabase migrations to the test database..."
+            HOST="${E2E_SUPABASE_URL#*://}"
+            HOST="${HOST%%/*}"
+            PROJECT_REF="${HOST%%.*}"
+            [ -n "$PROJECT_REF" ] || die "Could not derive project ref from E2E_SUPABASE_URL ($E2E_SUPABASE_URL)."
+            supabase link --project-ref "$PROJECT_REF" --password "$DB_PASSWORD"
+            supabase db push
+          fi
+          note "Migrations applied."
 
-                    if [ "${E2E_SKIP_SEED:-}" = "true" ]; then
-                      warn "Skipping seed (E2E_SKIP_SEED=true); the test project is assumed already provisioned."
-                    else
-                      note "Seeding E2E users (idempotent)..."
-                      SUPABASE_URL="$E2E_SUPABASE_URL" \
-                      SUPABASE_SERVICE_ROLE_KEY="$E2E_SERVICE_ROLE_KEY" \
-                      E2E_TEST_USER_EMAIL="$E2E_TEST_USER_EMAIL" \
-                      E2E_TEST_USER_PASSWORD="$E2E_TEST_USER_PASSWORD" \
-                      E2E_TEST_VENDOR_EMAIL="${E2E_TEST_VENDOR_EMAIL:-}" \
-                      E2E_TEST_VENDOR_PASSWORD="${E2E_TEST_VENDOR_PASSWORD:-}" \
-                      E2E_TEST_ADMIN_EMAIL="${E2E_TEST_ADMIN_EMAIL:-}" \
-                      E2E_TEST_ADMIN_PASSWORD="${E2E_TEST_ADMIN_PASSWORD:-}" \
-                        node scripts/seed-e2e-users.mjs
-                      note "E2E users ensured."
-                    fi
+          if [ "${E2E_SKIP_SEED:-}" = "true" ]; then
+            warn "Skipping seed (E2E_SKIP_SEED=true); the test project is assumed already provisioned."
+          else
+            note "Seeding E2E users (idempotent)..."
+            SUPABASE_URL="$E2E_SUPABASE_URL" \
+            SUPABASE_SERVICE_ROLE_KEY="$E2E_SERVICE_ROLE_KEY" \
+            E2E_TEST_USER_EMAIL="$E2E_TEST_USER_EMAIL" \
+            E2E_TEST_USER_PASSWORD="$E2E_TEST_USER_PASSWORD" \
+            E2E_TEST_VENDOR_EMAIL="${E2E_TEST_VENDOR_EMAIL:-}" \
+            E2E_TEST_VENDOR_PASSWORD="${E2E_TEST_VENDOR_PASSWORD:-}" \
+            E2E_TEST_ADMIN_EMAIL="${E2E_TEST_ADMIN_EMAIL:-}" \
+            E2E_TEST_ADMIN_PASSWORD="${E2E_TEST_ADMIN_PASSWORD:-}" \
+              node scripts/seed-e2e-users.mjs
+            note "E2E users ensured."
+          fi
 
-                    note "Test DB preparation finished."
+          note "Test DB preparation finished."
 
       - name: Run Playwright E2E
         run: pnpm exec playwright test --config playwright-dyad.config.ts

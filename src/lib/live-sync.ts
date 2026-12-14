@@ -82,7 +82,13 @@ export function createLiveTimelineSync(
   options: LiveSyncOptions = {},
 ): LiveTimelineSync {
   const isOnline =
-    options.isOnline ?? (() => (typeof navigator === "undefined" ? true : navigator.onLine));
+    options.isOnline ??
+    (() => {
+      if (typeof navigator === "undefined") return true;
+      // `navigator.onLine` is a boolean in browsers; treat a missing value as
+      // online so non-browser/test environments don't get stuck offline.
+      return navigator.onLine !== false;
+    });
   const isVisible =
     options.isVisible ??
     (() => (typeof document === "undefined" ? true : document.visibilityState === "visible"));
@@ -242,6 +248,7 @@ export function createLiveTimelineSync(
       clearRetry();
       retryAttempt = 0;
       emitCurrentStatus();
+      clearPoll();
       if (recovering) {
         scheduleResync();
       }

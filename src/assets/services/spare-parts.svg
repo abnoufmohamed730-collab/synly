@@ -11,8 +11,8 @@
       </feMerge>
     </filter>
     <linearGradient id="cobaltGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1E40AF"/>
-      <stop offset="100%" stop-color="#1E3A8A"/>
+      <stop offset="0%" stop-color="#B45309"/>
+      <stop offset="100%" stop-color="#78350F"/>
     </linearGradient>
     <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#CBD5E1"/>
@@ -20,8 +20,8 @@
       <stop offset="100%" stop-color="#94A3B8"/>
     </linearGradient>
     <linearGradient id="boxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#1E40AF"/>
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
     </linearGradient>
     <radialGradient id="highlightGrad" cx="30%" cy="30%" r="70%">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5"/>

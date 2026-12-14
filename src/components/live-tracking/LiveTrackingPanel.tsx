@@ -480,7 +480,11 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
           className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200"
         >
           <span className="flex items-start gap-2">
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
+            {connectionBanner === "offline" ? (
+              <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
+            ) : (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            )}
             <span>{connectionMessage}</span>
           </span>
           <Button variant="outline" size="sm" onClick={() => void requestLoad()} disabled={refreshing}>

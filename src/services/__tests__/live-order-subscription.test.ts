@@ -259,11 +259,9 @@ describe("subscribeToLiveTimeline resilience", () => {
 
   it("keeps the original three-argument signature working with default polling", () => {
     const onChange = vi.fn();
-    const unsubscribe = subscribeToLiveTimeline("service_request", "r1", onChange, {
-      target,
-      isOnline: () => true,
-      isVisible: () => true,
-    });
+    // Original signature: no options object, so defaults (20s poll, 2s retry)
+    // and the real window/navigator probes are exercised.
+    const unsubscribe = subscribeToLiveTimeline("service_request", "r1", onChange);
     const channel = channels[0];
 
     channel.emitStatus("SUBSCRIBED");

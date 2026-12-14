@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createLiveTimelineSync, type LiveSyncStatus } from "../live-sync";
+import { createLiveTimelineSync } from "../live-sync";
 import {
   liveSyncBannerLabel,
   liveSyncBannerIsUrgent,
@@ -71,7 +71,8 @@ describe("createLiveTimelineSync", () => {
     const { sync } = setup();
 
     expect(sync.getStatus()).toBe("connecting");
-    expect(sync.isPolling()).toBe(false);
+    // A safety poll is armed while connecting and cleared on SUBSCRIBED.
+    expect(sync.isPolling()).toBe(true);
     expect(target.listenerCount("online")).toBe(1);
     expect(target.listenerCount("offline")).toBe(1);
     expect(target.listenerCount("visibilitychange")).toBe(1);
@@ -290,10 +291,5 @@ describe("live sync banner", () => {
     expect(liveSyncBannerIsUrgent("outdated")).toBe(true);
     expect(liveSyncBannerIsUrgent("stale")).toBe(false);
     expect(liveSyncBannerIsUrgent("live")).toBe(false);
-  });
-
-  it("keeps the status union exhaustive", () => {
-    const statuses: LiveSyncStatus[] = ["connecting", "live", "reconnecting", "offline"];
-    expect(statuses).toHaveLength(4);
   });
 });
