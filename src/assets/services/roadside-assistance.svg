@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="clayShadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="28" result="blur"/>
+      <feOffset in="blur" dx="0" dy="42" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.25" result="color"/>
+      <feComposite in="color" in2="offsetBlur" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16" result="blur"/>
+      <feOffset in="blur" dx="0" dy="24" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.18" result="color"/>
+      <feComposite in="color" in2="offsetBlur" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <linearGradient id="truckBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <linearGradient id="amberGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="slateGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <radialGradient id="highlightGrad" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.6"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Group with clay shadow -->
+  <g filter="url(#clayShadow)">
+    <!-- Service van (background, left) -->
+    <g transform="translate(120, 420)">
+      <rect x="0" y="120" width="340" height="180" rx="42" fill="url(#truckBodyGrad)"/>
+      <rect x="10" y="130" width="320" height="160" rx="36" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+      <rect x="20" y="140" width="140" height="40" rx="12" fill="url(#amberGrad)"/>
+      <rect x="180" y="140" width="140" height="40" rx="12" fill="url(#amberGrad)"/>
+      <circle cx="70" cy="310" r="26" fill="#0F172A"/>
+      <circle cx="70" cy="310" r="14" fill="#334155"/>
+      <circle cx="270" cy="310" r="26" fill="#0F172A"/>
+      <circle cx="270" cy="310" r="14" fill="#334155"/>
+      <rect x="20" y="100" width="60" height="24" rx="8" fill="#F1F5F9"/>
+      <rect x="260" y="100" width="60" height="24" rx="8" fill="#F1F5F9"/>
+    </g>
+
+    <!-- Flatbed tow truck (foreground, right) -->
+    <g transform="translate(380, 300)">
+      <!-- Cab -->
+      <rect x="0" y="140" width="200" height="160" rx="34" fill="url(#truckBodyGrad)"/>
+      <rect x="10" y="150" width="180" height="140" rx="28" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+      <rect x="20" y="160" width="70" height="50" rx="10" fill="#F1F5F9"/>
+      <rect x="110" y="160" width="70" height="50" rx="10" fill="#F1F5F9"/>
+      <!-- Flatbed -->
+      <rect x="210" y="180" width="260" height="60" rx="20" fill="url(#truckBodyGrad)"/>
+      <rect x="220" y="190" width="240" height="40" rx="16" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+      <!-- Amber-orange accent stripe -->
+      <rect x="0" y="290" width="470" height="20" rx="10" fill="url(#amberGrad)"/>
+      <!-- Wheels -->
+      <circle cx="60" cy="330" r="30" fill="#0F172A"/>
+      <circle cx="60" cy="330" r="16" fill="#334155"/>
+      <circle cx="330" cy="330" r="30" fill="#0F172A"/>
+      <circle cx="330" cy="330" r="16" fill="#334155"/>
+      <!-- Highlight -->
+      <ellipse cx="100" cy="200" rx="60" ry="40" fill="url(#highlightGrad)"/>
+    </g>
+  </g>
+</svg>

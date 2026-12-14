@@ -8,6 +8,7 @@ import {
   Pin,
   RefreshCw,
   Star,
+  WifiOff,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -57,6 +58,8 @@ import {
   type LiveStatusEvent,
 } from "../../lib/live-order";
 import { haversineMeters } from "../../lib/routing";
+import { resolveLiveSyncBanner, liveSyncBannerIsUrgent, liveSyncBannerLabel } from "../../lib/live-freshness";
+import type { LiveSyncStatus } from "../../lib/live-sync";
 import {
   cancelLiveRequest,
   cancelLiveRequestByProvider,
@@ -69,6 +72,7 @@ import {
   subscribeToLiveTimeline,
   transitionLiveRequest,
   submitLiveRating,
+  toLiveTrackingErrorMessage,
   updateLiveLocation,
   type LiveTimeline,
 } from "../../services/live-order-service";
@@ -112,10 +116,18 @@ export interface LiveTrackingPanelProps {
 export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: LiveTrackingPanelProps) {
   const { t, lang } = useLanguage();
 
+  // Latest translator for async callbacks (geolocation), so error copy stays
+  // current without re-registering the position watcher on every language change.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
   const [timeline, setTimeline] = useState<LiveTimeline | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
+  const [syncStatus, setSyncStatus] = useState<LiveSyncStatus>("connecting");
+  const [refreshing, setRefreshing] = useState(false);
 
   const [action, setAction] = useState<"start" | "complete" | "cancel" | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -131,34 +143,56 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
   const [liveLocation, setLiveLocation] = useState(true);
   const [recenterNonce, setRecenterNonce] = useState(0);
   const ensuredPinFor = useRef<string | null>(null);
+  // Guards state writes from a previous entity_id / unmounted component and
+  // coalesces overlapping refetches (poll + Realtime + manual refresh).
+  const activeEntityRef = useRef<string | null>(entityId);
+  const inFlightRef = useRef(false);
+  const queuedRef = useRef(false);
 
-  const load = useCallback(async () => {
+  const requestLoad = useCallback(async () => {
+    if (activeEntityRef.current !== entityId) return;
+    if (inFlightRef.current) {
+      queuedRef.current = true;
+      return;
+    }
+    inFlightRef.current = true;
+    setRefreshing(true);
+    setLoading(true);
     try {
       const next = await fetchLiveTimeline("service_request", entityId);
+      if (activeEntityRef.current !== entityId) return;
       setTimeline(next);
       setError(null);
     } catch (caught) {
+      if (activeEntityRef.current !== entityId) return;
       setError(caught instanceof Error ? caught.message : "Unable to load live tracking");
     } finally {
-      setLoading(false);
+      if (activeEntityRef.current === entityId) {
+        setLoading(false);
+        setRefreshing(false);
+        inFlightRef.current = false;
+        if (queuedRef.current) {
+          queuedRef.current = false;
+          void requestLoad();
+        }
+      }
     }
   }, [entityId]);
 
   useEffect(() => {
-    void load();
-    const cleanup = subscribeToLiveTimeline("service_request", entityId, () => void load());
-    const handleOnline = () => void load();
-    const interval = window.setInterval(() => {
-      if (navigator.onLine) void load();
-    }, 20_000);
-
-    window.addEventListener("online", handleOnline);
+    activeEntityRef.current = entityId;
+    void requestLoad();
+    // Realtime + lifecycle (online/offline/visibilitychange) + fallback polling
+    // are owned by the service subscription; cleanup removes the channel and
+    // every timer/listener it created.
+    const unsubscribe = subscribeToLiveTimeline("service_request", entityId, requestLoad, {
+      onStatusChange: setSyncStatus,
+    });
     return () => {
-      cleanup();
-      window.removeEventListener("online", handleOnline);
-      window.clearInterval(interval);
+      activeEntityRef.current = null;
+      unsubscribe();
     };
-  }, [load, entityId]);
+  }, [entityId, requestLoad]);
 
   useEffect(() => {
     void markLiveMessagesRead("service_request", entityId).catch(() => undefined);
@@ -189,6 +223,38 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
       : null;
   const freshnessIso = latest?.created_at ?? request?.updated_at ?? null;
   const freshnessState = freshness(freshnessIso);
+  const connectionBanner = resolveLiveSyncBanner({
+    syncStatus,
+    freshness: freshnessState,
+    hasData: timeline !== null,
+    initialLoading: loading && !timeline,
+  });
+  const connectionLabel = liveSyncBannerLabel(connectionBanner, lang);
+  const showConnectionBanner = liveSyncBannerIsUrgent(connectionBanner);
+  const connectionMessage =
+    connectionBanner === "offline"
+      ? lang === "ar"
+        ? "أنت غير متصل. ستُعيد المزامنة تلقائياً عند عودة الشبكة."
+        : "You are offline. Changes will resync when the connection returns."
+      : connectionBanner === "reconnecting"
+        ? lang === "ar"
+          ? "توقف تحديثات المباشرة أثناء إعادة الاتصال. تظل عرض آخر بيانات متاحة."
+          : "Live updates are paused while reconnecting. Your last available data is still shown."
+        : lang === "ar"
+          ? "التحديثات أقدم من 5 دقائق. حدّث للحصول على أحدث البيانات."
+          : "Updates are more than 5 minutes old. Refresh to get the latest.";
+  const dotClass =
+    connectionBanner === "live"
+      ? "bg-green-400"
+      : connectionBanner === "offline" || connectionBanner === "outdated"
+        ? "bg-red-400"
+        : "bg-amber-400";
+  const badgeClass =
+    connectionBanner === "live"
+      ? "border-green-400/30 bg-green-400/10 text-green-300"
+      : connectionBanner === "offline" || connectionBanner === "outdated"
+        ? "border-red-400/30 bg-red-400/10 text-red-200"
+        : "border-amber-400/30 bg-amber-400/10 text-amber-200";
   const delayedCode = latest?.reason_code ?? reasonFromEvents(timeline?.events ?? []);
   const delayedLabel = delayedCode ? reasonLabel(delayedCode, lang) : null;
 
@@ -205,13 +271,19 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
       if (!alive) return;
       try {
         await updateLiveLocation("service_request", entityId, coords.latitude, coords.longitude, {
-          heading: coords.heading != null && Number.isFinite(coords.heading) ? Math.round(coords.heading) : null,
+          heading:
+            coords.heading != null && Number.isFinite(coords.heading)
+              ? ((Math.round(coords.heading) % 360) + 360) % 360
+              : null,
           etaMinutes: eta,
           status,
         });
         await load();
-      } catch {
-        // Retry on the next GPS fix; stale data stays visible rather than hiding it.
+      } catch (caught) {
+        // Surface telemetry validation feedback; otherwise retry on the next GPS fix.
+        const mapped = toLiveTrackingErrorMessage(caught, tRef.current);
+        const raw = caught instanceof Error ? caught.message : String(caught);
+        if (mapped !== raw) toast.error(mapped);
       }
     };
 
@@ -276,7 +348,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
       setConfirming(false);
       await load();
     } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : lang === "ar" ? "تعذّر تنفيذ الإجراء" : "Unable to update the request");
+      toast.error(toLiveTrackingErrorMessage(caught, t));
     } finally {
       setSubmitting(false);
     }

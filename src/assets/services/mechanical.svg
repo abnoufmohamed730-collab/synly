@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="clayShadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="28" result="blur"/>
+      <feOffset in="blur" dx="0" dy="42" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.25" result="color"/>
+      <feComposite in="color" in2="offsetBlur" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <linearGradient id="toolboxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#B91C1C"/>
+    </linearGradient>
+    <linearGradient id="amberGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#CBD5E1"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+    <radialGradient id="highlightGrad" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g filter="url(#clayShadow)">
+    <!-- Toolbox (slightly open) -->
+    <g transform="translate(240, 320)">
+      <!-- Base -->
+      <rect x="0" y="80" width="340" height="200" rx="40" fill="url(#toolboxGrad)"/>
+      <rect x="10" y="90" width="320" height="180" rx="34" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+      <!-- Lid (slightly open, angled) -->
+      <path d="M 20 80 Q 170 40 320 80 L 320 140 Q 170 100 20 140 Z" fill="url(#toolboxGrad)"/>
+      <path d="M 20 80 Q 170 40 320 80" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+      <!-- Handle -->
+      <path d="M 100 80 Q 170 20 240 80" fill="none" stroke="url(#metalGrad)" stroke-width="16" stroke-linecap="round"/>
+      <!-- Latch -->
+      <rect x="160" y="130" width="20" height="40" rx="6" fill="url(#amberGrad)"/>
+      <!-- Interior shadow -->
+      <rect x="30" y="150" width="280" height="100" rx="20" fill="#0F172A" fill-opacity="0.25"/>
+      <!-- Highlight -->
+      <ellipse cx="140" cy="140" rx="80" ry="60" fill="url(#highlightGrad)"/>
+    </g>
+
+    <!-- Chrome wrench -->
+    <g transform="translate(420, 480)">
+      <rect x="-8" y="0" width="16" height="140" rx="5" fill="url(#metalGrad)"/>
+      <rect x="0" y="-8" width="140" height="16" rx="5" fill="url(#metalGrad)"/>
+      <rect x="-4" y="-4" width="8" height="8" rx="2" fill="#FFFFFF"/>
+      <rect x="136" y="-4" width="8" height="8" rx="2" fill="#FFFFFF"/>
+      <rect x="-4" y="136" width="8" height="8" rx="2" fill="#FFFFFF"/>
+      <rect x="136" y="136" width="8" height="8" rx="2" fill="#FFFFFF"/>
+      <circle cx="70" cy="70" r="12" fill="#0F172A"/>
+      <circle cx="70" cy="70" r="7" fill="#334155"/>
+      <ellipse cx="70" cy="70" rx="80" ry="15" fill="#000000" fill-opacity="0.15"/>
+    </g>
+
+    <!-- Screwdriver -->
+    <g transform="translate(560, 520)">
+      <rect x="0" y="0" width="12" height="120" rx="4" fill="url(#metalGrad)"/>
+      <rect x="-10" y="110" width="32" height="50" rx="12" fill="url(#amberGrad)"/>
+      <rect x="-5" y="120" width="22" height="40" rx="8" fill="url(#amberGrad)"/>
+      <ellipse cx="6" cy="60" rx="30" ry="6" fill="#000000" fill-opacity="0.15"/>
+    </g>
+
+    <ellipse cx="500" cy="740" rx="180" ry="30" fill="#000000" fill-opacity="0.2"/>
+  </g>
+</svg>

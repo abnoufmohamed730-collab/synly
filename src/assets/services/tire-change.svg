@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="clayShadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="28" result="blur"/>
+      <feOffset in="blur" dx="0" dy="42" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.25" result="color"/>
+      <feComposite in="color" in2="offsetBlur" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <linearGradient id="tireGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#CBD5E1"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <linearGradient id="wrenchGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <radialGradient id="highlightGrad" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g filter="url(#clayShadow)">
+    <!-- Tire -->
+    <g transform="translate(260, 300)">
+      <circle cx="200" cy="200" r="180" fill="url(#tireGrad)"/>
+      <circle cx="200" cy="200" r="160" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+      <circle cx="200" cy="200" r="140" fill="none" stroke="#334155" stroke-width="4"/>
+      <!-- Tread pattern -->
+      <circle cx="200" cy="200" r="170" fill="none" stroke="#0F172A" stroke-width="12" stroke-dasharray="40 20"/>
+      <!-- Rim -->
+      <circle cx="200" cy="200" r="90" fill="url(#rimGrad)"/>
+      <circle cx="200" cy="200" r="70" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+      <circle cx="200" cy="200" r="50" fill="#0F172A"/>
+      <!-- Lug nuts -->
+      <circle cx="200" cy="110" r="10" fill="#64748B"/>
+      <circle cx="290" cy="200" r="10" fill="#64748B"/>
+      <circle cx="200" cy="290" r="10" fill="#64748B"/>
+      <circle cx="110" cy="200" r="10" fill="#64748B"/>
+      <circle cx="260" cy="140" r="8" fill="#64748B"/>
+      <circle cx="330" cy="190" r="8" fill="#64748B"/>
+      <circle cx="330" cy="260" r="8" fill="#64748B"/>
+      <circle cx="260" cy="310" r="8" fill="#64748B"/>
+      <circle cx="140" cy="310" r="8" fill="#64748B"/>
+      <circle cx="70" cy="260" r="8" fill="#64748B"/>
+      <circle cx="70" cy="190" r="8" fill="#64748B"/>
+      <circle cx="140" cy="140" r="8" fill="#64748B"/>
+      <ellipse cx="200" cy="200" rx="180" ry="30" fill="#000000" fill-opacity="0.2"/>
+    </g>
+
+    <!-- Chrome cross lug wrench -->
+    <g transform="translate(560, 420)">
+      <rect x="-10" y="0" width="20" height="200" rx="6" fill="url(#wrenchGrad)"/>
+      <rect x="0" y="-10" width="200" height="20" rx="6" fill="url(#wrenchGrad)"/>
+      <rect x="-5" y="-5" width="10" height="10" rx="3" fill="#FFFFFF"/>
+      <rect x="195" y="-5" width="10" height="10" rx="3" fill="#FFFFFF"/>
+      <rect x="-5" y="195" width="10" height="10" rx="3" fill="#FFFFFF"/>
+      <rect x="195" y="195" width="10" height="10" rx="3" fill="#FFFFFF"/>
+      <circle cx="100" cy="100" r="14" fill="#0F172A"/>
+      <circle cx="100" cy="100" r="8" fill="#334155"/>
+      <ellipse cx="100" cy="100" rx="110" ry="20" fill="#000000" fill-opacity="0.15"/>
+    </g>
+
+    <ellipse cx="500" cy="720" rx="180" ry="30" fill="#000000" fill-opacity="0.2"/>
+  </g>
+</svg>

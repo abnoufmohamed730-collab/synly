@@ -5,15 +5,15 @@ import { useAuth } from "../context/auth-context-instance";
 import { Sidebar } from "../components/sidebar";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { MapComponent } from "../components/MapComponent";
-import batteryArt from "../assets/services/battery.webp";
-import diagnosticsArt from "../assets/services/diagnostics.webp";
-import fuelDeliveryArt from "../assets/services/fuel-delivery.webp";
-import lockoutArt from "../assets/services/lockout.webp";
-import mechanicalArt from "../assets/services/mechanical.webp";
-import roadsideArt from "../assets/services/roadside-assistance.webp";
-import sparePartsArt from "../assets/services/spare-parts.webp";
-import tireChangeArt from "../assets/services/tire-change.webp";
-import towingArt from "../assets/services/towing.webp";
+import batteryArt from "../assets/services/battery.svg";
+import diagnosticsArt from "../assets/services/diagnostics.svg";
+import fuelDeliveryArt from "../assets/services/fuel-delivery.svg";
+import lockoutArt from "../assets/services/lockout.svg";
+import mechanicalArt from "../assets/services/mechanical.svg";
+import roadsideArt from "../assets/services/roadside-assistance.svg";
+import sparePartsArt from "../assets/services/spare-parts.svg";
+import tireChangeArt from "../assets/services/tire-change.svg";
+import towingArt from "../assets/services/towing.svg";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -25,12 +25,12 @@ import { useBottomOverlayHeight } from "../hooks/use-bottom-overlay-height";
 import { toast } from "sonner";
 
 const quickActions = [
-  { key: "map.towing", image: towingArt, color: "bg-blue-500/10 text-blue-400" },
-  { key: "map.battery", image: batteryArt, color: "bg-green-500/10 text-green-400" },
-  { key: "map.tire", image: tireChangeArt, color: "bg-amber-500/10 text-amber-400" },
-  { key: "map.fuel", image: fuelDeliveryArt, color: "bg-orange-500/10 text-orange-400" },
-  { key: "map.lockout", image: lockoutArt, color: "bg-purple-500/10 text-purple-400" },
-  { key: "map.mechanical", image: mechanicalArt, color: "bg-rose-500/10 text-rose-400" },
+  { key: "map.towing", image: towingArt },
+  { key: "map.battery", image: batteryArt },
+  { key: "map.tire", image: tireChangeArt },
+  { key: "map.fuel", image: fuelDeliveryArt },
+  { key: "map.lockout", image: lockoutArt },
+  { key: "map.mechanical", image: mechanicalArt },
 ];
 
 const statusTranslationKeys: Record<string, string> = {
@@ -241,7 +241,7 @@ export function UserMapDashboardPage() {
                     src={roadsideArt}
                     alt=""
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-4 top-1/2 h-32 w-64 -translate-y-1/2 object-contain opacity-90"
+                    className="pointer-events-none absolute -bottom-6 -right-6 h-48 w-96 object-contain opacity-90"
                   />
                   <div className="relative z-10 flex-1">
                     <p className="text-lg font-bold text-white">{t("map.roadside")}</p>
@@ -268,7 +268,7 @@ export function UserMapDashboardPage() {
                     src={sparePartsArt}
                     alt=""
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-2 top-1/2 h-20 w-28 -translate-y-1/2 object-contain opacity-90"
+                    className="pointer-events-none absolute -bottom-4 -right-4 h-24 w-36 object-contain opacity-90"
                   />
                 </div>
               </button>
@@ -287,7 +287,7 @@ export function UserMapDashboardPage() {
                     src={diagnosticsArt}
                     alt=""
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-2 top-1/2 h-20 w-28 -translate-y-1/2 object-contain opacity-90"
+                    className="pointer-events-none absolute -bottom-4 -right-4 h-24 w-36 object-contain opacity-90"
                   />
                 </div>
               </button>
@@ -301,9 +301,7 @@ export function UserMapDashboardPage() {
                   onClick={() => navigate("/user/requests")}
                   className="flex flex-col items-center gap-1.5 rounded-xl border border-white/5 bg-white/5 p-3 transition-colors hover:border-blue-500/30 hover:bg-white/10 interactive-scale"
                 >
-                  <div className={cn("flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg", action.color)}>
-                    <img src={action.image} alt="" aria-hidden="true" className="h-9 w-9 object-contain" />
-                  </div>
+                  <img src={action.image} alt="" aria-hidden="true" className="h-12 w-12 object-contain mb-1" />
                   <span className="text-[11px] font-medium text-slate-300">{t(action.key)}</span>
                 </button>
               ))}

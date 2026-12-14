@@ -6,7 +6,7 @@ vi.mock("../../integrations/supabase/client", async () => {
   return { supabase: supabaseMock };
 });
 
-import { fetchLiveTimeline } from "../live-order-service";
+import { fetchLiveTimeline, toLiveTrackingErrorMessage } from "../live-order-service";
 
 beforeEach(() => {
   supabaseMock.reset();
@@ -83,5 +83,32 @@ describe("fetchLiveTimeline authorization", () => {
 
     expect(timeline).not.toBeNull();
     expect(timeline?.request?.id).toBe("r1");
+  });
+});
+
+describe("toLiveTrackingErrorMessage", () => {
+  const t = (key: string) => `[${key}]`;
+
+  it("maps a locked PIN attempt to the localized lock message", () => {
+    expect(toLiveTrackingErrorMessage(new Error("Too many incorrect attempts. Please wait before trying again."), t)).toBe("[tracking.pinLocked]");
+  });
+
+  it("maps an expired/no-active code to the localized expired message", () => {
+    expect(toLiveTrackingErrorMessage(new Error("Verification code expired"), t)).toBe("[tracking.pinExpired]");
+    expect(toLiveTrackingErrorMessage(new Error("No active verification code"), t)).toBe("[tracking.pinExpired]");
+  });
+
+  it("maps an invalid PIN to the localized invalid-pin message", () => {
+    expect(toLiveTrackingErrorMessage(new Error("Invalid verification code"), t)).toBe("[tracking.invalidPin]");
+  });
+
+  it("maps telemetry validation errors to the localized telemetry message", () => {
+    expect(toLiveTrackingErrorMessage(new Error("Invalid telemetry: heading must be between 0 and 359"), t)).toBe("[tracking.invalidTelemetry]");
+    expect(toLiveTrackingErrorMessage(new Error("Invalid telemetry: speed must be non-negative"), t)).toBe("[tracking.invalidTelemetry]");
+    expect(toLiveTrackingErrorMessage(new Error("Invalid coordinates"), t)).toBe("[tracking.invalidTelemetry]");
+  });
+
+  it("falls back to the raw message for unrecognized errors", () => {
+    expect(toLiveTrackingErrorMessage(new Error("Request is not in progress"), t)).toBe("Request is not in progress");
   });
 });

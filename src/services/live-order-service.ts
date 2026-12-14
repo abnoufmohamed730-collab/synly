@@ -1,6 +1,7 @@
 import { supabase } from "../integrations/supabase/client";
 import { getAuthenticatedUser, getRole, isServiceCenterOwner } from "./auth-guards";
 import type { RequestOffer, ServiceRequest } from "./request-service";
+import { createLiveTimelineSync, type LiveSyncStatus, type SyncTarget } from "../lib/live-sync";
 import type {
   LiveEntityType,
   LiveMessage,
@@ -55,6 +56,22 @@ async function unwrapRpc<T>(result: PromiseLike<{ data: T | null; error: { messa
   const { data, error } = await result;
   if (error) throw new Error(error.message);
   return data as T;
+}
+
+/**
+ * Maps low-level RPC/PostgreSQL errors to a friendly, localized message so users
+ * get clear feedback on locked/invalid PIN attempts and telemetry validation errors.
+ * Falls back to the raw message for anything unrecognized.
+ */
+export function toLiveTrackingErrorMessage(error: unknown, t: (key: string) => string): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  if (/too many incorrect attempts/i.test(raw)) return t("tracking.pinLocked");
+  if (/no active verification code|verification code expired/i.test(raw)) return t("tracking.pinExpired");
+  if (/invalid verification code/i.test(raw)) return t("tracking.invalidPin");
+  if (/invalid telemetry|heading must be between|speed must be non-negative|eta must be non-negative|distance must be non-negative|invalid coordinates/i.test(raw)) {
+    return t("tracking.invalidTelemetry");
+  }
+  return raw;
 }
 
 interface CenterRow {
@@ -281,38 +298,73 @@ export async function fetchLiveTimeline(entityType: LiveEntityType, entityId: st
   };
 }
 
+export interface SubscribeToLiveTimelineOptions {
+  /** Optional connection-state sink for UI indicators. */
+  onStatusChange?: (status: LiveSyncStatus) => void;
+  /** Fallback poll interval while Realtime is not live (default 20s). */
+  pollIntervalMs?: number;
+  /** First resubscribe backoff delay (default 2s). */
+  retryBaseMs?: number;
+  /** Backoff ceiling (default 30s). */
+  retryMaxMs?: number;
+  /** Debounce for resyncs triggered by row events (default 300ms). */
+  resyncDebounceMs?: number;
+  /** Event target for lifecycle events; defaults to `window`. */
+  target?: SyncTarget | null;
+  /** Connectivity probe; defaults to `navigator.onLine`. */
+  isOnline?: () => boolean;
+  /** Visibility probe; defaults to `document.visibilityState === "visible"`. */
+  isVisible?: () => boolean;
+}
+
 export function subscribeToLiveTimeline(
   entityType: LiveEntityType,
   entityId: string,
   onChange: () => void,
+  options: SubscribeToLiveTimelineOptions = {},
 ): () => void {
-  let timer: number | undefined;
-  const schedule = () => {
-    window.clearTimeout(timer);
-    timer = window.setTimeout(onChange, 300);
-  };
-
   const channel = supabase.channel(`live-${entityType}-${entityId}-${crypto.randomUUID()}`);
+
+  const controller = createLiveTimelineSync(
+    {
+      onResync: onChange,
+      onRetry: () => {
+        // Supabase re-uses the channel; re-subscribing resumes the stream and
+        // emits SUBSCRIBED (or another failure, which backs off and retries).
+        void channel.subscribe();
+      },
+    },
+    {
+      pollIntervalMs: options.pollIntervalMs,
+      retryBaseMs: options.retryBaseMs,
+      retryMaxMs: options.retryMaxMs,
+      resyncDebounceMs: options.resyncDebounceMs,
+      target: options.target ?? (typeof window === "undefined" ? null : window),
+      isOnline: options.isOnline,
+      isVisible: options.isVisible,
+    },
+  );
+
   channel
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "live_order_updates", filter: `entity_id=eq.${entityId}` },
-      schedule,
+      () => controller.scheduleResync(),
     )
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "order_messages", filter: `entity_id=eq.${entityId}` },
-      schedule,
+      () => controller.scheduleResync(),
     )
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "order_verification_codes", filter: `entity_id=eq.${entityId}` },
-      schedule,
+      () => controller.scheduleResync(),
     )
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "order_ratings", filter: `entity_id=eq.${entityId}` },
-      schedule,
+      () => controller.scheduleResync(),
     );
 
   if (entityType === "service_request") {
@@ -320,31 +372,33 @@ export function subscribeToLiveTimeline(
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "request_status_events", filter: `request_id=eq.${entityId}` },
-        schedule,
+        () => controller.scheduleResync(),
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "service_requests", filter: `id=eq.${entityId}` },
-        schedule,
+        () => controller.scheduleResync(),
       );
   } else {
     channel
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "order_status_events", filter: `order_id=eq.${entityId}` },
-        schedule,
+        () => controller.scheduleResync(),
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "orders", filter: `id=eq.${entityId}` },
-        schedule,
+        () => controller.scheduleResync(),
       );
   }
 
-  channel.subscribe();
+  channel.subscribe((status) => controller.handleChannelStatus(status));
 
   return () => {
-    window.clearTimeout(timer);
+    // Stop timers/listeners first so a late CLOSED status cannot reschedule
+    // work, then detach the Supabase channel.
+    controller.stop();
     void supabase.removeChannel(channel);
   };
 }

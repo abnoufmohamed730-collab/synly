@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="clayShadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="28" result="blur"/>
+      <feOffset in="blur" dx="0" dy="42" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.25" result="color"/>
+      <feComposite in="color" in2="offsetBlur" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <linearGradient id="jerrycanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="nozzleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="capGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <radialGradient id="highlightGrad" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g filter="url(#clayShadow)">
+    <!-- Jerrycan / fuel canister -->
+    <g transform="translate(300, 320)">
+      <!-- Main body -->
+      <rect x="0" y="60" width="260" height="300" rx="40" fill="url(#jerrycanGrad)"/>
+      <rect x="10" y="70" width="240" height="280" rx="34" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+      <!-- Top neck -->
+      <rect x="80" y="0" width="100" height="60" rx="20" fill="url(#jerrycanGrad)"/>
+      <rect x="90" y="10" width="80" height="40" rx="14" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+      <!-- Cap -->
+      <rect x="100" y="-30" width="60" height="30" rx="12" fill="url(#capGrad)"/>
+      <rect x="110" y="-25" width="40" height="20" rx="8" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+      <!-- Pouring nozzle (curved black) -->
+      <path d="M 130 0 Q 180 -40 240 -20 Q 280 0 300 40" fill="none" stroke="url(#nozzleGrad)" stroke-width="24" stroke-linecap="round"/>
+      <path d="M 130 0 Q 180 -40 240 -20 Q 280 0 300 40" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.3"/>
+      <!-- Nozzle tip -->
+      <rect x="280" y="20" width="40" height="20" rx="6" fill="#020617"/>
+      <!-- Highlight -->
+      <ellipse cx="120" cy="180" rx="60" ry="80" fill="url(#highlightGrad)"/>
+    </g>
+
+    <ellipse cx="500" cy="720" rx="160" ry="25" fill="#000000" fill-opacity="0.2"/>
+  </g>
+</svg>
