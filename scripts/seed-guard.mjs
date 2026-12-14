@@ -13,7 +13,8 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1", "0.0.0.0"
 export function parseProjectRef(url) {
   try {
     const { hostname } = new URL(url);
-    const match = hostname.match(/^([a-z0-9]{20})\./i);
+    // Supabase project ref = first label of <ref>[.pooler].supabase.co[.pooler]
+    const match = hostname.match(/^(?:[a-z0-9-]+\.)?(?:pooler\.)?([a-z0-9-]+)\.(?:supabase\.(?:co|in|com))$/i);
     return match ? match[1] : hostname;
   } catch {
     return null;
