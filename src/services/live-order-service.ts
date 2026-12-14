@@ -333,6 +333,7 @@ export function subscribeToLiveTimeline(
         // emits SUBSCRIBED (or another failure, which backs off and retries).
         void channel.subscribe();
       },
+      onStatusChange: options.onStatusChange,
     },
     {
       pollIntervalMs: options.pollIntervalMs,
@@ -393,7 +394,9 @@ export function subscribeToLiveTimeline(
       );
   }
 
-  channel.subscribe((status) => controller.handleChannelStatus(status));
+  void channel
+    .subscribe((status) => controller.handleChannelStatus(status))
+    .catch(() => controller.handleChannelStatus("CHANNEL_ERROR"));
 
   return () => {
     // Stop timers/listeners first so a late CLOSED status cannot reschedule

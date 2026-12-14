@@ -58,12 +58,15 @@ dashboard or `wrangler secret put`/vars.
    ```
 
    When unset, the app calls OSRM/Nominatim directly (the worker is not used).
-3. **CSP:** `vercel.json` already includes `https://*.workers.dev` in the CSP
-   `connect-src` (covers workers.dev deployments). If you deploy the edge on a
-   **custom domain** instead, add that exact origin to the CSP `connect-src` too
-   (the wildcard only covers `*.workers.dev`). If you forget, the browser will
-   block edge requests (the app falls back to a direct line / coordinate label,
-   but routing/geocoding will not use the edge).
+3. **CSP:** `vercel.json` allows both the edge wildcard `https://*.workers.dev`
+   AND the direct fallback hosts `https://router.project-osrm.org` and
+   `https://nominatim.openstreetmap.org` in the CSP `connect-src`, so routing and
+   reverse geocoding work whether the app calls the edge or falls back direct
+   (when `VITE_GEO_EDGE_URL` is unset). If you deploy the edge on a **custom
+   domain** instead, add that exact origin to the CSP `connect-src` too (the
+   wildcard only covers `*.workers.dev`). If you forget, the browser will block
+   edge requests and routing/geocoding will not use the edge (the app degrades
+   to a direct line / coordinate label rather than failing silently).
 4. Set `ALLOWED_ORIGINS` on the worker to your app origins (must match the CSP).
 
 The worker adds CORS headers and handles `OPTIONS` preflight, so the browser can

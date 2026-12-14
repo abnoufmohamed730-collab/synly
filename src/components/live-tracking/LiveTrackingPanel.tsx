@@ -278,7 +278,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
           etaMinutes: eta,
           status,
         });
-        await load();
+        await requestLoad();
       } catch (caught) {
         // Surface telemetry validation feedback; otherwise retry on the next GPS fix.
         const mapped = toLiveTrackingErrorMessage(caught, tRef.current);
@@ -302,18 +302,18 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
       alive = false;
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [isProvider, isActive, entityId, eta, status, load]);
+  }, [isProvider, isActive, entityId, eta, status, requestLoad]);
 
   useEffect(() => {
     if (!isProvider || !isActive || ensuredPinFor.current === entityId) return;
     if (timeline?.code && !timeline.code.consumed_at) return;
     ensuredPinFor.current = entityId;
     void ensureLiveRequestPin(entityId)
-      .then(() => load())
+      .then(() => requestLoad())
       .catch(() => {
         ensuredPinFor.current = null;
       });
-  }, [isProvider, isActive, timeline?.code, entityId, load]);
+  }, [isProvider, isActive, timeline?.code, entityId, requestLoad]);
 
   const openAction = (next: "start" | "complete" | "cancel") => {
     setAction(next);
@@ -346,7 +346,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
       }
       setAction(null);
       setConfirming(false);
-      await load();
+      await requestLoad();
     } catch (caught) {
       toast.error(toLiveTrackingErrorMessage(caught, t));
     } finally {
@@ -361,7 +361,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
 
   const sendMessage = async (body: string, latitude?: number | null, longitude?: number | null) => {
     await sendLiveMessage("service_request", entityId, body, latitude ?? null, longitude ?? null);
-    await load();
+    await requestLoad();
   };
 
   const submitRating = async () => {
@@ -373,7 +373,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
     try {
       await submitLiveRating("service_request", entityId, ratingValue, ratingComment.trim() || null);
       toast.success(lang === "ar" ? "شكراً لك على التقييم" : "Thanks for your feedback");
-      await load();
+      await requestLoad();
     } catch (caught) {
       toast.error(caught instanceof Error ? caught.message : "Unable to submit rating");
     } finally {
@@ -547,6 +547,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
               etaMinutes={eta}
               remainingMeters={remainingMeters}
               freshnessIso={freshnessIso}
+              syncStatus={syncStatus}
               theme={document.documentElement.classList.contains("dark") ? "dark" : "light"}
               recenterNonce={recenterNonce}
               delayedLabel={delayedLabel}
@@ -820,7 +821,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
           {isTerminal && !isProvider && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 p-3 text-xs text-muted-foreground">
               <span>{lang === "ar" ? "تم إيقاف تحديث الموقع تلقائياً." : "Live location streaming stopped."}</span>
-              <Button variant="ghost" size="sm" onClick={() => void load()}>
+              <Button variant="ghost" size="sm" onClick={() => void requestLoad()}>
                 <RefreshCw className="me-1.5 h-3.5 w-3.5" />
                 {lang === "ar" ? "تحديث" : "Refresh"}
               </Button>

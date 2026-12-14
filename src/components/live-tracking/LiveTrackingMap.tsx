@@ -18,6 +18,9 @@ import {
   type RouteState,
 } from "../../lib/routing";
 import { formatDistance, formatEtaMinutes, formatFreshness } from "../../lib/live-tracking-logic";
+import { freshness as dataFreshness } from "../../lib/live-order";
+import { liveSyncBannerLabel, resolveLiveSyncBanner } from "../../lib/live-freshness";
+import type { LiveSyncStatus } from "../../lib/live-sync";
 
 /**
  * Gate source/layer creation until the style is loaded, and re-apply after a
@@ -289,6 +292,8 @@ export interface LiveTrackingMapProps {
   recenterNonce: number;
   /** Pre-formatted bilingual delay reason (if the latest stage has one). */
   delayedLabel?: string | null;
+  /** Realtime connection state; defaults to live when the caller manages its own sync. */
+  syncStatus?: LiveSyncStatus;
   onRecenter?: () => void;
 }
 
@@ -300,6 +305,7 @@ function TrackingOverlay({
   freshnessIso,
   delayedLabel,
   theme,
+  syncStatus,
   onRecenter,
 }: {
   provider: LiveCoordinates | null;
@@ -308,12 +314,19 @@ function TrackingOverlay({
   freshnessIso: string | null;
   delayedLabel: string | null;
   theme: "light" | "dark";
+  syncStatus: LiveSyncStatus;
   onRecenter: () => void;
 }) {
   const { t, lang } = useLanguage();
   const distance = remainingMeters !== null && Number.isFinite(remainingMeters) ? formatDistance(remainingMeters, lang) : null;
   const eta = formatEtaMinutes(etaMinutes ?? 0, lang);
   const freshness = formatFreshness(freshnessIso ?? undefined, Date.now(), lang);
+  const banner = resolveLiveSyncBanner({
+    syncStatus,
+    freshness: dataFreshness(freshnessIso, Date.now()),
+    hasData: true,
+    initialLoading: false,
+  });
 
   return (
     <div className="pointer-events-none absolute inset-0 z-[1000]">
@@ -345,6 +358,17 @@ function TrackingOverlay({
             <Navigation className="h-3 w-3" />
             {freshness}
           </span>
+          {banner !== "live" && (
+            <span
+              className={`font-medium ${
+                banner === "offline" || banner === "outdated"
+                  ? "text-red-600 dark:text-red-400"
+                  : "text-amber-600 dark:text-amber-400"
+              }`}
+            >
+              · {liveSyncBannerLabel(banner, lang)}
+            </span>
+          )}
           {delayedLabel && (
             <span className="font-medium text-amber-600 dark:text-amber-400">· {t("map.delayed", { reason: delayedLabel })}</span>
           )}
@@ -373,6 +397,7 @@ export function LiveTrackingMap({
   theme,
   recenterNonce,
   delayedLabel,
+  syncStatus = "live",
   onRecenter,
 }: LiveTrackingMapProps) {
   const { t, lang } = useLanguage();
@@ -413,6 +438,7 @@ export function LiveTrackingMap({
         freshnessIso={freshnessIso}
         delayedLabel={delayedLabel ?? null}
         theme={theme}
+        syncStatus={syncStatus}
         onRecenter={onRecenter ?? (() => {})}
       />
 

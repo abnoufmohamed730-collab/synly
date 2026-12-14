@@ -209,6 +209,7 @@ export function createLiveTimelineSync(
     // will re-arm it.
     clearPoll();
     clearRetry();
+    clearDebounce();
     emitCurrentStatus();
   };
 
@@ -222,13 +223,16 @@ export function createLiveTimelineSync(
       }
       return;
     }
-    // Hidden tabs do not need a fallback poll; the visible transition resyncs.
+    // Hidden tabs do not need a fallback poll or a pending change resync;
+    // the visible transition resyncs.
     clearPoll();
+    clearDebounce();
   };
 
   const handleChannelStatus = (rawStatus: string) => {
     if (stopped) return;
     const next = rawStatus.toUpperCase();
+    everSubscribed = true;
 
     if (next === "SUBSCRIBED") {
       const recovering = wasDegraded;

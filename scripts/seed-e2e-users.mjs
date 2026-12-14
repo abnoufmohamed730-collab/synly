@@ -2,27 +2,59 @@
 // Creates (or updates) the E2E test users in the Supabase project and ensures
 // each has a profiles row with the correct role. Idempotent — safe to re-run.
 //
+// SAFETY: refuses to run unless ALLOW_E2E_SEED=true AND the target is a
+// local/allowlisted test project (or explicitly overridden via
+// E2E_ALLOW_NON_LOCAL_SEED=true / E2E_ALLOWED_PROJECT_REF). Known production
+// targets in E2E_PRODUCTION_BLOCKLIST are always rejected. Fails closed with a
+// non-zero exit code otherwise; never logs secrets.
+//
 // Required env:
 //   SUPABASE_URL                (or E2E_SUPABASE_URL)
 //   SUPABASE_SERVICE_ROLE_KEY   (or SUPABASE_SERVICE_KEY)  -- server-only secret
+//   ALLOW_E2E_SEED=true         explicit opt-in (required)
 //   E2E_TEST_USER_EMAIL / _PASSWORD          -> customer (role=user)
 //   E2E_TEST_VENDOR_EMAIL / _PASSWORD        -> vendor   (role=vendor) [optional]
 //   E2E_TEST_ADMIN_EMAIL / _PASSWORD         -> admin    (role=admin)  [optional]
 //
+// Optional guard controls:
+//   E2E_ALLOWED_PROJECT_REF    comma-separated project refs allowed for non-local targets
+//   E2E_ALLOW_NON_LOCAL_SEED=true   explicit override to allow any non-local (non-blocked) target
+//   E2E_PRODUCTION_BLOCKLIST  comma-separated project refs/hosts always treated as production
+//
 // Usage (local, from the repo root):
 //   export SUPABASE_URL="https://<ref>.supabase.co"
 //   export SUPABASE_SERVICE_ROLE_KEY="<service_role key>"
+//   export ALLOW_E2E_SEED=true
 //   export E2E_TEST_USER_EMAIL="..." E2E_TEST_USER_PASSWORD="..."
 //   node scripts/seed-e2e-users.mjs
 import { createClient } from "@supabase/supabase-js";
+import { evaluateSeedGuard } from "./seed-guard.mjs";
 
 const url = process.env.SUPABASE_URL ?? process.env.E2E_SUPABASE_URL;
 const serviceRoleKey =
   process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_KEY;
-if (!url || !serviceRoleKey) {
-  console.error(
-    "Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY. Set them in your environment first."
-  );
+
+const guard = evaluateSeedGuard({
+  url,
+  allowOptIn: process.env.ALLOW_E2E_SEED,
+  allowNonLocal: process.env.E2E_ALLOW_NON_LOCAL_SEED,
+  allowedProjectRefs: (process.env.E2E_ALLOWED_PROJECT_REF ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean),
+  productionBlocklist: (process.env.E2E_PRODUCTION_BLOCKLIST ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean),
+});
+
+if (!guard.ok) {
+  console.error(`Refusing to seed E2E users: ${guard.reason}`);
+  process.exit(1);
+}
+
+if (!serviceRoleKey) {
+  console.error("Missing SUPABASE_SERVICE_ROLE_KEY. Set it in your environment first (never commit it).");
   process.exit(1);
 }
 
