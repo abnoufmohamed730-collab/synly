@@ -5,17 +5,15 @@ import { useAuth } from "../context/auth-context-instance";
 import { Sidebar } from "../components/sidebar";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { MapComponent } from "../components/MapComponent";
-import {
-  BatteryIcon,
-  DiagnosticsIcon,
-  FuelDeliveryIcon,
-  LockoutIcon,
-  MechanicalIcon,
-  RoadsideAssistanceIcon,
-  SparePartsIcon,
-  TireChangeIcon,
-  TowingIcon,
-} from "../components/ServiceClayIcons";
+import batteryArt from "../assets/services/battery.webp";
+import diagnosticsArt from "../assets/services/diagnostics.webp";
+import fuelDeliveryArt from "../assets/services/fuel-delivery.webp";
+import lockoutArt from "../assets/services/lockout.webp";
+import mechanicalArt from "../assets/services/mechanical.webp";
+import roadsideArt from "../assets/services/roadside-assistance.webp";
+import sparePartsArt from "../assets/services/spare-parts.webp";
+import tireChangeArt from "../assets/services/tire-change.webp";
+import towingArt from "../assets/services/towing.webp";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -27,12 +25,12 @@ import { useBottomOverlayHeight } from "../hooks/use-bottom-overlay-height";
 import { toast } from "sonner";
 
 const quickActions = [
-  { key: "map.towing", icon: TowingIcon, color: "bg-blue-500/10 text-blue-400" },
-  { key: "map.battery", icon: BatteryIcon, color: "bg-green-500/10 text-green-400" },
-  { key: "map.tire", icon: TireChangeIcon, color: "bg-amber-500/10 text-amber-400" },
-  { key: "map.fuel", icon: FuelDeliveryIcon, color: "bg-orange-500/10 text-orange-400" },
-  { key: "map.lockout", icon: LockoutIcon, color: "bg-purple-500/10 text-purple-400" },
-  { key: "map.mechanical", icon: MechanicalIcon, color: "bg-rose-500/10 text-rose-400" },
+  { key: "map.towing", image: towingArt, color: "bg-blue-500/10 text-blue-400" },
+  { key: "map.battery", image: batteryArt, color: "bg-green-500/10 text-green-400" },
+  { key: "map.tire", image: tireChangeArt, color: "bg-amber-500/10 text-amber-400" },
+  { key: "map.fuel", image: fuelDeliveryArt, color: "bg-orange-500/10 text-orange-400" },
+  { key: "map.lockout", image: lockoutArt, color: "bg-purple-500/10 text-purple-400" },
+  { key: "map.mechanical", image: mechanicalArt, color: "bg-rose-500/10 text-rose-400" },
 ];
 
 const statusTranslationKeys: Record<string, string> = {
@@ -239,14 +237,17 @@ export function UserMapDashboardPage() {
               >
                 <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-orange-500/10 blur-2xl transition-all group-hover:bg-orange-500/20" />
                 <div className="relative flex items-center gap-4">
-                  <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30 transition-transform group-hover:scale-105">
-                    <RoadsideAssistanceIcon className="h-7 w-7" tone="ivory" />
-                  </div>
-                  <div className="flex-1">
+                  <img
+                    src={roadsideArt}
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-4 top-1/2 h-32 w-64 -translate-y-1/2 object-contain opacity-90"
+                  />
+                  <div className="relative z-10 flex-1">
                     <p className="text-lg font-bold text-white">{t("map.roadside")}</p>
                     <p className="text-sm text-slate-400">{t("map.roadsideDesc")}</p>
                   </div>
-                  <div className="flex items-center gap-2 rounded-full bg-orange-500/20 px-4 py-2 text-sm font-semibold text-orange-300 transition-colors group-hover:bg-orange-500/30">
+                  <div className="relative z-10 flex items-center gap-2 rounded-full bg-orange-500/20 px-4 py-2 text-sm font-semibold text-orange-300 transition-colors group-hover:bg-orange-500/30">
                     {t("map.roadsideCta")}
                     <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
                   </div>
@@ -256,32 +257,38 @@ export function UserMapDashboardPage() {
               {/* Spare Parts Orders */}
               <button
                 onClick={() => navigate("/user/shops")}
-                className="group rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all hover:border-blue-500/40 hover:bg-white/10"
+                className="group relative rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all hover:border-blue-500/40 hover:bg-white/10"
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 transition-transform group-hover:scale-105">
-                    <SparePartsIcon className="h-5 w-5" />
-                  </div>
-                  <div>
+                <div className="relative flex items-center gap-3 pr-16">
+                  <div className="min-w-0">
                     <p className="font-semibold text-white">{t("map.spareParts")}</p>
                     <p className="text-xs text-slate-400">{t("map.sparePartsDesc")}</p>
                   </div>
+                  <img
+                    src={sparePartsArt}
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-2 top-1/2 h-20 w-28 -translate-y-1/2 object-contain opacity-90"
+                  />
                 </div>
               </button>
 
               {/* Diagnostics & Inspection */}
               <button
                 onClick={() => navigate("/user/shops")}
-                className="group rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all hover:border-blue-500/40 hover:bg-white/10 interactive-scale"
+                className="group relative rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all hover:border-blue-500/40 hover:bg-white/10 interactive-scale"
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 transition-transform group-hover:scale-105">
-                    <DiagnosticsIcon className="h-5 w-5" />
-                  </div>
-                  <div>
+                <div className="relative flex items-center gap-3 pr-16">
+                  <div className="min-w-0">
                     <p className="font-semibold text-white">{t("map.diagnostics")}</p>
                     <p className="text-xs text-slate-400">{t("map.diagnosticsDesc")}</p>
                   </div>
+                  <img
+                    src={diagnosticsArt}
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-2 top-1/2 h-20 w-28 -translate-y-1/2 object-contain opacity-90"
+                  />
                 </div>
               </button>
             </div>
@@ -294,8 +301,8 @@ export function UserMapDashboardPage() {
                   onClick={() => navigate("/user/requests")}
                   className="flex flex-col items-center gap-1.5 rounded-xl border border-white/5 bg-white/5 p-3 transition-colors hover:border-blue-500/30 hover:bg-white/10 interactive-scale"
                 >
-                  <div className={cn("flex h-9 w-9 items-center justify-center rounded-lg", action.color)}>
-                    <action.icon className="h-4 w-4" />
+                  <div className={cn("flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg", action.color)}>
+                    <img src={action.image} alt="" aria-hidden="true" className="h-9 w-9 object-contain" />
                   </div>
                   <span className="text-[11px] font-medium text-slate-300">{t(action.key)}</span>
                 </button>

@@ -5,7 +5,22 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "e2e-tests/fixtures/dyad/dyad-test.ts"] },
+  {
+    ignores: [
+      "dist",
+      "/dist-probe/",
+      "/dist-probe-worker/",
+      "/probe-dist/",
+      "/probe-worker/",
+      "/probe*",
+      "/debug-*.html",
+      "/phase1-dark.png",
+      "/scratch-map-*.mjs",
+      "/vite.probe.config.ts",
+      "/e2e-tests/probe.spec.ts",
+      "e2e-tests/fixtures/dyad/dyad-test.ts",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

@@ -37,3 +37,14 @@ supabase/.temp/
 
 # Playwright test artifacts
 /e2e-tests/fixtures/dyad/preview-dns.cjs
+
+# Scratch/probe/debug build artifacts (diagnostics only, not product source)
+/probe*
+/dist-probe/
+/dist-probe-worker/
+/probe-dist/
+/debug-*.html
+/phase1-dark.png
+/scratch-map-*.mjs
+/vite.probe.config.ts
+/e2e-tests/probe.spec.ts

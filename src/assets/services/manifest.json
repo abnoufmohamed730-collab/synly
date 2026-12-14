@@ -1,0 +1,101 @@
+{
+  "source": "dashboard_20261214_001423_7c914c71_Gemini_Generated_Image_foepbkfoepbkfoep.jpg",
+  "sourceSize": [
+    1405,
+    704
+  ],
+  "outputSize": 512,
+  "rembg": false,
+  "services": {
+    "roadside-assistance": {
+      "box": [
+        720,
+        270,
+        1150,
+        390
+      ],
+      "webp": "src/assets/services/roadside-assistance.webp",
+      "png": "src/assets/services/roadside-assistance.png"
+    },
+    "spare-parts": {
+      "box": [
+        590,
+        434,
+        740,
+        524
+      ],
+      "webp": "src/assets/services/spare-parts.webp",
+      "png": "src/assets/services/spare-parts.png"
+    },
+    "diagnostics": {
+      "box": [
+        995,
+        434,
+        1150,
+        524
+      ],
+      "webp": "src/assets/services/diagnostics.webp",
+      "png": "src/assets/services/diagnostics.png"
+    },
+    "towing": {
+      "box": [
+        315,
+        455,
+        425,
+        525
+      ],
+      "webp": "src/assets/services/towing.webp",
+      "png": "src/assets/services/towing.png"
+    },
+    "battery": {
+      "box": [
+        450,
+        455,
+        560,
+        525
+      ],
+      "webp": "src/assets/services/battery.webp",
+      "png": "src/assets/services/battery.png"
+    },
+    "tire-change": {
+      "box": [
+        580,
+        455,
+        690,
+        525
+      ],
+      "webp": "src/assets/services/tire-change.webp",
+      "png": "src/assets/services/tire-change.png"
+    },
+    "fuel-delivery": {
+      "box": [
+        715,
+        455,
+        825,
+        525
+      ],
+      "webp": "src/assets/services/fuel-delivery.webp",
+      "png": "src/assets/services/fuel-delivery.png"
+    },
+    "lockout": {
+      "box": [
+        845,
+        455,
+        955,
+        525
+      ],
+      "webp": "src/assets/services/lockout.webp",
+      "png": "src/assets/services/lockout.png"
+    },
+    "mechanical": {
+      "box": [
+        975,
+        455,
+        1085,
+        525
+      ],
+      "webp": "src/assets/services/mechanical.webp",
+      "png": "src/assets/services/mechanical.png"
+    }
+  }
+}
