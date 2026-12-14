@@ -243,7 +243,6 @@ export function createLiveTimelineSync(
       retryAttempt = 0;
       emitCurrentStatus();
       if (recovering) {
-        clearPoll();
         scheduleResync();
       }
       return;
@@ -272,6 +271,10 @@ export function createLiveTimelineSync(
   }
 
   emitCurrentStatus();
+  // Arm a short safety poll while the channel is still connecting. It is
+  // cleared as soon as the channel goes live, so a healthy stream costs no
+  // polling; if the socket never subscribes, the timeline still refreshes.
+  startPoll();
 
   return {
     handleChannelStatus,
