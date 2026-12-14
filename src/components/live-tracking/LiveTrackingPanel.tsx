@@ -432,26 +432,67 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             )}
           </p>
         </div>
-        {onClose && (
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label={lang === "ar" ? "إغلاق" : "Close"}>
-            <X className="h-4 w-4" />
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => void requestLoad()}
+            disabled={refreshing}
+            aria-label={lang === "ar" ? "تحديث بيانات التتبع المباشر" : "Refresh live tracking"}
+            title={lang === "ar" ? "تحديث البيانات" : "Refresh data"}
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           </Button>
-        )}
+          {onClose && (
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label={lang === "ar" ? "إغلاق" : "Close"}>
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
       </header>
 
       {error && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">
-          <span>{error}</span>
-          <Button variant="outline" size="sm" onClick={() => void load()}>
-            <RefreshCw className="me-1.5 h-3.5 w-3.5" />
-            {lang === "ar" ? "إعادة المحاولة" : "Retry"}
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">
+          <span className="min-w-0">
+            {error}
+            {timeline && (
+              <span className="mt-1 block text-xs text-amber-100/80">
+                {lang === "ar" ? "تظل عرض آخر بيانات متاحة." : "Showing the last available data."}
+              </span>
+            )}
+          </span>
+          <Button variant="outline" size="sm" onClick={() => void requestLoad()} disabled={refreshing}>
+            <RefreshCw className={`me-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            {refreshing
+              ? lang === "ar"
+                ? "جارٍ التحديث..."
+                : "Refreshing..."
+              : lang === "ar"
+                ? "إعادة المحاولة"
+                : "Retry"}
           </Button>
         </div>
       )}
 
-      {!online && (
-        <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">
-          {lang === "ar" ? "أنت خارج الاتصال. ستُعيد المزامنة تلقائياً عند عودة الشبكة." : "You are offline. Changes will resync when the connection returns."}
+      {showConnectionBanner && (
+        <div
+          role="status"
+          className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200"
+        >
+          <span className="flex items-start gap-2">
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{connectionMessage}</span>
+          </span>
+          <Button variant="outline" size="sm" onClick={() => void requestLoad()} disabled={refreshing}>
+            <RefreshCw className={`me-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            {refreshing
+              ? lang === "ar"
+                ? "جارٍ التحديث..."
+                : "Refreshing..."
+              : lang === "ar"
+                ? "تحديث"
+                : "Refresh"}
+          </Button>
         </div>
       )}
 
@@ -473,9 +514,12 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">{lang === "ar" ? "آخر تحديث" : "Last update"}</p>
-                <p className="flex items-center gap-1 text-sm text-foreground">
-                  <span className={`h-2 w-2 rounded-full ${freshnessState === "fresh" ? "bg-green-400" : freshnessState === "stale" ? "bg-amber-400" : "bg-red-400"}`} />
-                  {formatUpdateAge(freshnessIso, lang)}
+                <p className="flex flex-wrap items-center gap-1.5 text-sm text-foreground">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
+                  <span>{formatUpdateAge(freshnessIso, lang)}</span>
+                  <Badge variant="outline" className={badgeClass}>
+                    {connectionLabel}
+                  </Badge>
                 </p>
               </div>
             </div>
