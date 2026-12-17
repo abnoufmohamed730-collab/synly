@@ -28,8 +28,8 @@ const SCENE_WIDTH = 1000;
 const SCENE_HEIGHT = 640;
 
 const PRESETS: Record<CarPreset, { accent: string; accent2: string; rim: string; underglow: string; glow: string }> = {
-  slylyAmber: { accent: "#F59E0B", accent2: "#D97706", rim: "#F59E0B", underglow: "#F59E0B", glow: "rgba(245,158,11,0.55)" },
-  neonAmber: { accent: "#FDE047", accent2: "#F59E0B", rim: "#FDE047", underglow: "#F97316", glow: "rgba(253,224,71,0.7)" },
+  slylyAmber: { accent: "#D8F338", accent2: "#C8EE2B", rim: "#E8FF6A", underglow: "#D8F338", glow: "rgba(216,243,56,0.55)" },
+  neonAmber: { accent: "#E8FF6A", accent2: "#C8EE2B", rim: "#F2FF8A", underglow: "#B9E300", glow: "rgba(200,238,43,0.5)" },
   stealthSlate: { accent: "#94A3B8", accent2: "#64748B", rim: "#CBD5E1", underglow: "#475569", glow: "rgba(148,163,184,0.35)" },
 };
 
@@ -494,7 +494,7 @@ export function InteractiveCarShowcase({
 
       {/* HUD telemetry */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-        <div className="pointer-events-auto flex flex-col gap-1 rounded-xl border border-white/10 bg-[var(--lc-panel)] p-2 text-[10px] uppercase tracking-wider text-[var(--lc-muted)] backdrop-blur-md">
+        <div className="pointer-events-auto flex flex-col gap-1 rounded-xl border border-slate-900/10 bg-[var(--lc-panel)] p-2 text-[10px] uppercase tracking-wider text-[var(--lc-muted)] backdrop-blur-md dark:border-white/10">
           <span className="flex items-center gap-1">
             <Gauge className="h-3 w-3 text-[var(--accent)]" />
             {t("landing.hud.speed")}: 0 km/h
@@ -530,7 +530,7 @@ export function InteractiveCarShowcase({
                 type="button"
                 onClick={() => setPreset(p)}
                 aria-pressed={preset === p}
-                className="rounded-full border border-white/15 bg-[var(--lc-panel)] px-2.5 py-1 text-[10px] font-medium text-[var(--lc-muted)] transition-colors hover:text-[var(--lc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                className="rounded-full border border-slate-900/15 bg-[var(--lc-panel)] px-2.5 py-1 text-[10px] font-medium text-[var(--lc-muted)] transition-colors hover:text-[var(--lc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] dark:border-white/15"
               >
                 {t(`landing.preset.${p}`)}
               </button>

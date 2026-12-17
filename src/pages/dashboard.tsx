@@ -143,13 +143,13 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {!centerId && !loading && <Card className="glass-card border-amber-500/20"><CardContent className="p-4 text-sm text-amber-200">{t("ops.noCenter")}</CardContent></Card>}
-      {user && !user.verified && <Card className="glass-card border-amber-500/20"><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-amber-200">{t("ops.pendingVerification")}</p><p className="text-sm text-muted-foreground">{t("ops.pendingVendorDesc")}</p></div><Button variant="outline" onClick={() => navigate("/dashboard/verification")}>{t("ops.uploadDocuments")}</Button></CardContent></Card>}
+      {!centerId && !loading && <Card className="glass-card border-amber-500/40 dark:border-amber-500/20"><CardContent className="p-4 text-sm text-amber-700 dark:text-amber-200">{t("ops.noCenter")}</CardContent></Card>}
+      {user && !user.verified && <Card className="glass-card border-amber-500/40 dark:border-amber-500/20"><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-amber-700 dark:text-amber-200">{t("ops.pendingVerification")}</p><p className="text-sm text-muted-foreground">{t("ops.pendingVendorDesc")}</p></div><Button variant="outline" onClick={() => navigate("/dashboard/verification")}>{t("ops.uploadDocuments")}</Button></CardContent></Card>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard title={t("ops.activeRequests")} value={loading || !stats ? "—" : stats.active_requests} caption={t("ops.activeRequestsCaption")} icon={<Users className="h-5 w-5 text-orange-400" />} />
-        <MetricCard title={t("ops.completedJobs")} value={loading || !stats ? "—" : stats.completed_jobs} caption={t("ops.completedJobsCaption")} icon={<CheckCircle className="h-5 w-5 text-green-400" />} />
-        <MetricCard title={t("ops.totalEarnings")} value={loading || !stats ? "—" : `${t("common.egp")} ${Number(stats.total_earnings).toLocaleString()}`} caption={t("ops.earningsCaption")} icon={<DollarSign className="h-5 w-5 text-amber-400" />} />
+        <MetricCard title={t("ops.activeRequests")} value={loading || !stats ? "—" : stats.active_requests} caption={t("ops.activeRequestsCaption")} icon={<Users className="h-5 w-5 text-lime-600 dark:text-lime-400" />} />
+        <MetricCard title={t("ops.completedJobs")} value={loading || !stats ? "—" : stats.completed_jobs} caption={t("ops.completedJobsCaption")} icon={<CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />} />
+        <MetricCard title={t("ops.totalEarnings")} value={loading || !stats ? "—" : `${t("common.egp")} ${Number(stats.total_earnings).toLocaleString()}`} caption={t("ops.earningsCaption")} icon={<DollarSign className="h-5 w-5 text-amber-600 dark:text-amber-400" />} />
         <MetricCard title={t("ops.availability")} value={status === "online" ? t("ops.online") : t("ops.offline")} caption={t("ops.availabilityCaption")} icon={<TrendingUp className="h-5 w-5 text-blue-400" />} />
       </div>
 
@@ -192,11 +192,11 @@ function RequestFeedCard({ request, onOpen }: { request: ServiceRequest; onOpen:
   return (
       <Card className="glass-card glass-glow">
         <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-400"><Car className="h-5 w-5" /></div>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lime-500/10 text-lime-600 dark:text-lime-400"><Car className="h-5 w-5" /></div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-semibold capitalize text-foreground">{t(`userRequests.${request.request_type}`)}</p>
-              <Badge variant="outline" className="border-amber-400/30 bg-amber-400/10 text-amber-300">{urgencyKeys[request.urgency] ? t(urgencyKeys[request.urgency]) : request.urgency}</Badge>
+              <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">{urgencyKeys[request.urgency] ? t(urgencyKeys[request.urgency]) : request.urgency}</Badge>
             </div>
             <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{request.description}</p>
             <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" />{new Date(request.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}<span className="px-1">·</span><AlertTriangle className="h-3 w-3" />{statusKeys[request.status] ? t(statusKeys[request.status]) : request.status.replace(/_/g, " ")}</div>

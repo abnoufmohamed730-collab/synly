@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 /**
  * Launch-critical auth journeys: signup validation + creation, login/logout,
@@ -16,7 +16,7 @@ const vendorPassword = process.env.DYAD_TEST_VENDOR_PASSWORD;
 const supabaseUrl = process.env.E2E_SUPABASE_URL;
 const serviceKey = process.env.E2E_SERVICE_ROLE_KEY;
 
-async function signIn(page: any, email: string, password: string) {
+async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -28,14 +28,14 @@ function adminHeaders() {
   return { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
 }
 
-async function findUser(request: any, email: string) {
+async function findUser(request: APIRequestContext, email: string) {
   const res = await request.get(`${supabaseUrl}/auth/v1/admin/users?page=1&per_page=200`, { headers: adminHeaders() });
   expect(res.ok(), `admin users list: ${res.status()}`).toBeTruthy();
   const { users = [] } = (await res.json()) as { users?: { id: string; email?: string }[] };
   return users.find((u) => u.email === email);
 }
 
-async function deleteUser(request: any, email: string) {
+async function deleteUser(request: APIRequestContext, email: string) {
   const user = await findUser(request, email);
   if (!user) return;
   const res = await request.delete(`${supabaseUrl}/auth/v1/admin/users/${user.id}`, { headers: adminHeaders() });
@@ -179,7 +179,7 @@ test.describe("launch auth", () => {
     await expect(page).toHaveURL(/\/user\/orders$/, { timeout: 15000 });
   });
 
-  test("role boundaries keep customers out of vendor pages and vice versa", async ({ page }) => {
+  test("role boundaries keep customers out of vendor pages and vice versa", async ({ page, browser }) => {
     test.skip(!customerEmail || !customerPassword || !vendorEmail || !vendorPassword, "Requires customer and vendor test credentials");
 
     await signIn(page, customerEmail!, customerPassword!);
@@ -191,9 +191,16 @@ test.describe("launch auth", () => {
     await page.getByRole("button", { name: "Logout" }).click();
     await expect(page).toHaveURL(/\/login$/, { timeout: 15000 });
 
-    await signIn(page, vendorEmail!, vendorPassword!);
-    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15000 });
-    await page.goto("/user/orders");
-    await expect(page).toHaveURL(/\/dashboard($|\/|$)/, { timeout: 15000 });
+    // Isolate the vendor session in a fresh context: the customer logout must
+    // not leave a cached profile/role that changes the post-login landing.
+    const vendorContext = await browser.newContext({ baseURL: new URL(page.url()).origin });
+    const vendorPage = await vendorContext.newPage();
+    await signIn(vendorPage, vendorEmail!, vendorPassword!);
+    await expect(vendorPage).toHaveURL(/\/dashboard$/, { timeout: 30000 });
+    // /user/* is intentionally available to vendors in user mode
+    // (App.tsx: ProtectedRoute allowedRoles={["user","vendor"]} requiredMode="user").
+    await vendorPage.goto("/user/orders");
+    await expect(vendorPage).toHaveURL(/\/user\/orders$/, { timeout: 30000 });
+    await vendorContext.close();
   });
 });

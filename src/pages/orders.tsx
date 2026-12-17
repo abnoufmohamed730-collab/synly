@@ -16,11 +16,11 @@ type OrderAction = { order: Order; status: "accepted" | "rejected" | "fulfilled"
 type LoadMode = "initial" | "more" | "refresh";
 
 const statusClasses: Record<string, string> = {
-  pending: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-  accepted: "border-blue-400/30 bg-blue-400/10 text-blue-300",
-  rejected: "border-red-400/30 bg-red-400/10 text-red-300",
-  fulfilled: "border-green-400/30 bg-green-400/10 text-green-300",
-  cancelled: "border-slate-400/30 bg-slate-400/10 text-slate-300",
+  pending: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300",
+  accepted: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300",
+  rejected: "border-red-500/40 bg-red-500/10 text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300",
+  fulfilled: "border-green-500/40 bg-green-500/10 text-green-700 dark:border-green-400/30 dark:bg-green-400/10 dark:text-green-300",
+  cancelled: "border-slate-400/40 bg-slate-500/10 text-slate-700 dark:border-slate-400/30 dark:bg-slate-400/10 dark:text-slate-300",
 };
 
 export function OrdersPage({ vendor = false }: { vendor?: boolean }) {

@@ -191,7 +191,7 @@ function VendorProfile() {
               <Button
                 disabled={loading || saving}
                 onClick={handleSave}
-                className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
+                className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] hover:from-[#E2FF5A] hover:to-[#D6F24A] text-[#090A0B]"
               >
                 <Save className="h-4 w-4 me-2" />
                 {saving ? t("screens.saving") : t("common.saveChanges")}
@@ -205,14 +205,14 @@ function VendorProfile() {
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500/20 text-green-400">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500/10 text-green-700 dark:bg-green-500/20 dark:text-green-400">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
                   <p className="font-medium text-foreground">{user?.verified ? t("profile.verified") : t("screens.verificationPending")}</p>
                   <p className="text-sm text-muted-foreground">{user?.verified ? t("profile.verifiedDesc") : t("screens.awaitingReview")}</p>
                 </div>
-                <Badge className={`ml-auto border ${user?.verified ? "bg-green-500/20 text-green-400 border-green-500/30" : "bg-amber-500/20 text-amber-300 border-amber-500/30"}`} variant="outline">
+                <Badge className={`ml-auto border ${user?.verified ? "bg-green-500/10 text-green-700 border-green-500/30 dark:bg-green-500/20 dark:text-green-400" : "bg-amber-500/10 text-amber-700 border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-300"}`} variant="outline">
                   {user?.verified ? t("screens.verifiedBadge") : t("screens.pendingReview")}
                 </Badge>
               </div>
@@ -237,7 +237,7 @@ function VendorProfile() {
                     max="50"
                     value={radius}
                     onChange={(e) => setRadius(e.target.value)}
-                    className="flex-1 accent-orange-500"
+                    className="flex-1 accent-[#D8F338]"
                   />
                   <span className="text-sm font-medium text-foreground w-16">{radius} {t("common.km")}</span>
                 </div>
@@ -246,7 +246,7 @@ function VendorProfile() {
               <Button
                 disabled={loading || saving}
                 onClick={savePreferences}
-                className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
+                className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] hover:from-[#E2FF5A] hover:to-[#D6F24A] text-[#090A0B]"
               >
                 <Save className="h-4 w-4 me-2" />
                 {saving ? t("screens.saving") : t("common.saveRadius")}
@@ -277,7 +277,7 @@ function VendorProfile() {
               <Button
                 disabled={loading || saving}
                 onClick={savePreferences}
-                className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
+                className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] hover:from-[#E2FF5A] hover:to-[#D6F24A] text-[#090A0B]"
               >
                 <Save className="h-4 w-4 me-2" />
                 {saving ? t("screens.saving") : t("common.savePreferences")}

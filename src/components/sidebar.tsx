@@ -95,7 +95,7 @@ export function Sidebar({ open, onClose, forceDrawer = false }: { open: boolean;
           className={cn(
             "flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold border backdrop-blur-xl transition-all shadow-md",
             isVendor
-              ? "bg-orange-500/15 text-orange-400 border-orange-500/30 shadow-orange-500/10"
+              ? "bg-[#D8F338]/15 text-[#D8F338] border-[#D8F338]/30 shadow-[#D8F338]/10"
               : "bg-blue-500/15 text-blue-400 border-blue-500/30 shadow-blue-500/10"
           )}
         >
@@ -116,9 +116,7 @@ export function Sidebar({ open, onClose, forceDrawer = false }: { open: boolean;
               cn(
                 "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200",
                 isActive
-                  ? isVendor
-                    ? "bg-gradient-to-r from-orange-500/20 to-amber-500/10 text-orange-400 border border-orange-500/30 shadow-md shadow-orange-500/10"
-                    : "bg-gradient-to-r from-blue-500/20 to-sky-500/10 text-blue-400 border border-blue-500/30 shadow-md shadow-blue-500/10"
+                  ? "bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] border border-[#D8F338] shadow-md shadow-lime-500/10"
                   : "text-slate-400 hover:bg-white/5 hover:text-white"
               )
             }
@@ -137,13 +135,13 @@ export function Sidebar({ open, onClose, forceDrawer = false }: { open: boolean;
             "w-full flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-all duration-200 border shadow-lg group",
             isVendor
               ? "bg-blue-500/10 text-blue-400 border-blue-500/30 hover:bg-blue-500/20 shadow-blue-500/10"
-              : "bg-orange-500/10 text-orange-400 border-orange-500/30 hover:bg-orange-500/20 shadow-orange-500/10"
+              : "bg-[#D8F338]/10 text-[#D8F338] border-[#D8F338]/30 hover:bg-[#D8F338]/20 shadow-lime-500/10"
           )}
         >
           <div
             className={cn(
               "flex h-9 w-9 items-center justify-center rounded-lg transition-transform group-hover:scale-110",
-              isVendor ? "bg-blue-500/20 text-blue-400" : "bg-orange-500/20 text-orange-400"
+              isVendor ? "bg-blue-500/20 text-blue-400" : "bg-[#D8F338]/20 text-[#D8F338]"
             )}
           >
             {isVendor ? <Car className="h-5 w-5" /> : <Store className="h-5 w-5" />}

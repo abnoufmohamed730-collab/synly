@@ -99,11 +99,11 @@ export function LandingPage() {
   const chapterKey = activeChapter === 1 ? "certified" : activeChapter === 2 ? "emergency" : activeChapter === 3 ? "parts" : "";
 
   return (
-    <div className="relative min-h-screen dark bg-[#07080d] text-foreground">
+    <div className="relative min-h-screen bg-[#F6F8F4] text-[#0B0D10] dark:bg-[#07080D] dark:text-[#F8FAFC]">
       {/* Ambient studio background */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 start-1/4 h-[28rem] w-[28rem] rounded-full bg-orange-500/15 blur-3xl" />
-        <div className="absolute top-1/3 -end-32 h-[24rem] w-[24rem] rounded-full bg-amber-400/10 blur-3xl" />
+        <div className="absolute -top-32 start-1/4 h-[28rem] w-[28rem] rounded-full bg-lime-400/15 blur-3xl dark:bg-lime-400/20" />
+        <div className="absolute top-1/3 -end-32 h-[24rem] w-[24rem] rounded-full bg-lime-300/10 blur-3xl dark:bg-lime-300/15" />
       </div>
 
       {/* Header */}
@@ -119,7 +119,7 @@ export function LandingPage() {
                 key={service.id}
                 type="button"
                 onClick={() => openService(service.id)}
-                className="rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                className="rounded-full px-3 py-1.5 text-xs font-medium text-[#3F4752] dark:text-slate-300 transition-colors hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#0B0D10] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500 dark:focus-visible:ring-lime-400"
               >
                 {t(service.nameKey)}
               </button>
@@ -130,7 +130,7 @@ export function LandingPage() {
             type="button"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             aria-label={theme === "dark" ? t("landing.a11y.themeLight") : t("landing.a11y.themeDark")}
-            className="rounded-xl border border-white/10 bg-white/5 p-2 text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            className="rounded-xl border border-[#0B0D10]/10 dark:border-white/10 bg-white/80 dark:bg-white/5 p-2 text-[#3F4752] dark:text-slate-300 transition-colors hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#0B0D10] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500 dark:focus-visible:ring-lime-400"
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -177,16 +177,16 @@ export function LandingPage() {
               >
                 {activeChapter === 0 ? (
                   <>
-                    <Badge variant="outline" className="mb-5 gap-2 border-orange-400/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-300">
+                    <Badge variant="outline" className="mb-5 gap-2 border-[#D8F338]/60 bg-[#D8F338] px-3 py-1 text-xs font-bold text-[#090A0B]">
                       <span className="relative flex h-1.5 w-1.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75 motion-reduce:animate-none" />
-                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-orange-400" />
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#090A0B] opacity-40 motion-reduce:animate-none" />
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#090A0B]" />
                       </span>
                       {t("landing.hero.badge")}
                     </Badge>
                     <h1 className="text-3xl font-black leading-[1.08] tracking-tight sm:text-4xl xl:text-5xl">
                       {t("landing.hero.title")}{" "}
-                      <span className="bg-gradient-to-r from-orange-400 via-amber-300 to-yellow-400 bg-clip-text text-transparent">
+                      <span className="bg-gradient-to-r from-lime-600 via-lime-500 to-emerald-600 bg-clip-text text-transparent dark:from-lime-300 dark:via-lime-200 dark:to-emerald-200">
                         {t("landing.hero.titleHighlight")}
                       </span>
                     </h1>
@@ -196,12 +196,12 @@ export function LandingPage() {
                     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                       <Button
                         onClick={() => navigate("/register")}
-                        className="bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600"
+                        className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] shadow-lg shadow-lime-500/25 hover:from-[#E2FF5A] hover:to-[#D6F24A]"
                       >
                         {t("landing.hero.getStarted")}
                         <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
                       </Button>
-                      <Button onClick={() => navigate("/login")} variant="outline" className="border-white/15 bg-white/5 text-foreground hover:bg-white/10">
+                      <Button onClick={() => navigate("/login")} variant="outline" className="border-[#0B0D10]/15 dark:border-white/15 bg-white/80 dark:bg-white/5 text-[#0B0D10] dark:text-foreground hover:bg-black/5 dark:hover:bg-white/10">
                         {t("landing.hero.signIn")}
                       </Button>
                     </div>
@@ -219,7 +219,7 @@ export function LandingPage() {
                     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                       <Button
                         onClick={() => navigate("/register")}
-                        className="bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600"
+                        className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A]"
                       >
                         {t("landing.cta.driver")}
                         <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
@@ -227,7 +227,7 @@ export function LandingPage() {
                       <Button
                         onClick={() => navigate("/register")}
                         variant="outline"
-                        className="border-white/15 bg-white/5 text-foreground hover:bg-white/10"
+                        className="border-[#0B0D10]/15 dark:border-white/15 bg-white/80 dark:bg-white/5 text-[#0B0D10] dark:text-foreground hover:bg-black/5 dark:hover:bg-white/10"
                       >
                         {t("landing.cta.center")}
                       </Button>
@@ -235,7 +235,7 @@ export function LandingPage() {
                   </>
                 ) : (
                   <>
-                    <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">
+                    <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-lime-700 dark:text-lime-300">
                       {t(`landing.chapter.${chapterKey}.kicker`)}
                     </p>
                     <h2 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">
@@ -247,7 +247,7 @@ export function LandingPage() {
                     <Button
                       onClick={() => navigate(CHAPTER_ROUTE[activeChapter as 1 | 2 | 3])}
                       variant="outline"
-                      className="mt-5 border-white/15 bg-white/5 text-foreground hover:bg-white/10"
+                      className="mt-5 border-[#0B0D10]/15 dark:border-white/15 bg-white/80 dark:bg-white/5 text-[#0B0D10] dark:text-foreground hover:bg-black/5 dark:hover:bg-white/10"
                     >
                       {t(`landing.chapter.${chapterKey}.cta`)}
                       <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
@@ -263,8 +263,8 @@ export function LandingPage() {
             <span dir="ltr" className="hidden shrink-0 font-mono text-[11px] text-muted-foreground sm:inline">
               {t("landing.dock.scroll")} {String(pct).padStart(3, "0")}%
             </span>
-            <div aria-hidden="true" className="hidden h-px flex-1 bg-white/10 sm:block">
-              <div className="h-full bg-gradient-to-r from-orange-500 to-amber-400" style={{ width: `${pct}%` }} />
+            <div aria-hidden="true" className="hidden h-px flex-1 bg-[#0B0D10]/10 dark:bg-white/10 sm:block">
+              <div className="h-full bg-gradient-to-r from-[#D8F338] to-[#C8EE2B]" style={{ width: `${pct}%` }} />
             </div>
             <div role="group" aria-label={t("landing.dock.scroll")} className="flex flex-wrap gap-1.5">
               {CHAPTER_TARGETS.map(({ chapter, fraction }) => {
@@ -276,10 +276,10 @@ export function LandingPage() {
                     onClick={() => scrollToChapter(fraction)}
                     aria-pressed={active}
                     className={[
-                      "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+                      "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500 dark:focus-visible:ring-lime-400",
                       active
-                        ? "border-orange-400/60 bg-orange-400/15 text-orange-200"
-                        : "border-white/10 bg-white/5 text-muted-foreground hover:text-foreground",
+                        ? "border-[#D8F338] bg-[#D8F338] text-[#090A0B]"
+                        : "border-[#0B0D10]/10 dark:border-white/10 bg-white/80 dark:bg-white/5 text-[#3F4752] dark:text-muted-foreground hover:text-[#0B0D10] dark:hover:text-white",
                     ].join(" ")}
                   >
                     {t(chapter === 1 ? "landing.dock.centers" : chapter === 2 ? "landing.dock.emergency" : "landing.dock.parts")}
@@ -312,7 +312,7 @@ export function LandingPage() {
             <Button variant="outline" onClick={() => setSelected(null)}>{t("common.cancel")}</Button>
             <Button
               onClick={() => { setSelected(null); navigate("/register"); }}
-              className="bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600"
+              className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A]"
             >
               {t("landing.services.request")}
               <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />

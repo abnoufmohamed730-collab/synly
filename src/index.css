@@ -4,100 +4,149 @@
 
 @layer base {
   :root {
-    /* Light theme (default) — refined: clear surface hierarchy, contrast, no harsh pure white */
-    --background: 220 24% 97%;      /* subtle cool off-white page (not pure white) */
-    --foreground: 222 47% 4%;       /* crisp near-black text */
-    --card: 0 0% 100%;              /* elevated white cards / modals */
-    --card-foreground: 222 47% 4%;
+    /* Light theme (secondary): high-contrast surfaces with a lime/chartreuse accent.
+       The dark theme below is the app default and the reference palette. */
+    --font-sans: "Cairo", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+    --font-display: "Cairo", "IBM Plex Sans Arabic", "Chakra Petch", "Segoe UI", sans-serif;
+
+    --background: 120 12% 97%;
+    --foreground: 240 15% 6%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 15% 6%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 4%;
-    --primary: 221 83% 53%;         /* refined brand blue (better white-text contrast) */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 4%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 40%; /* stronger secondary-text contrast */
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 4%;
-    --destructive: 0 72% 50%;       /* deeper red: solid white-text contrast */
+    --popover-foreground: 240 15% 6%;
+    --primary: 76 90% 58%;
+    --primary-foreground: 240 9% 4%;
+    --secondary: 120 15% 94%;
+    --secondary-foreground: 240 15% 6%;
+    --muted: 120 15% 94%;
+    --muted-foreground: 220 12% 30%;
+    --accent: 76 90% 85%;
+    --accent-foreground: 240 15% 6%;
+    --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 88%;          /* visible subtle border (was near-invisible 91%) */
-    --input: 220 13% 88%;
-    --ring: 221 83% 53%;
+    --border: 120 12% 86%;
+    --input: 120 12% 86%;
+    --ring: 76 60% 35%;
     --radius: 0.75rem;
 
-    /* Sidebar tokens — were ONLY in the orphaned globals.css; now defined in the live stylesheet
-       so bg-sidebar / text-sidebar / border-sidebar and var(--sidebar-*) resolve in BOTH themes. */
-    --sidebar-background: 220 24% 98%;
-    --sidebar-foreground: 220 20% 20%;
-    --sidebar-primary: 221 83% 53%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 40% 96%;
-    --sidebar-accent-foreground: 222 47% 4%;
-    --sidebar-border: 220 13% 88%;
-    --sidebar-ring: 221 83% 53%;
+    --sidebar-background: 120 12% 98%;
+    --sidebar-foreground: 240 15% 6%;
+    --sidebar-primary: 76 90% 58%;
+    --sidebar-primary-foreground: 240 9% 4%;
+    --sidebar-accent: 76 90% 85%;
+    --sidebar-accent-foreground: 240 15% 6%;
+    --sidebar-border: 120 12% 86%;
+    --sidebar-ring: 76 60% 35%;
     --sidebar-width: 16rem;
     --sidebar-width-icon: 3rem;
+
+    /* Chartreuse accent system (light override uses a deeper lime for contrast). */
+    --chartreuse: 76 95% 48%;
+    --chartreuse-deep: 76 80% 38%;
+    --surface-2: 120 12% 94%;
+    --surface-3: 120 12% 91%;
+    --glow-top: hsl(76 95% 48% / 0.10);
+    color-scheme: light;
   }
 
   .dark {
-    /* Dark theme (Synly default) */
-    --background: 222 47% 4%;
+    /* Dark theme (default/reference): deep matte charcoal with lime/chartreuse accent */
+    --background: 240 9% 4%;
     --foreground: 210 40% 98%;
-    --card: 222 47% 6%;
+    --card: 240 14% 10%;
     --card-foreground: 210 40% 98%;
-    --popover: 222 47% 6%;
+    --popover: 240 12% 12%;
     --popover-foreground: 210 40% 98%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 217 32% 17%;
+    --primary: 76 89% 60%;
+    --primary-foreground: 240 9% 4%;
+    --secondary: 240 12% 12%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217 32% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 32% 17%;
-    --accent-foreground: 210 40% 98%;
+    --muted: 240 14% 10%;
+    --muted-foreground: 220 9% 65%;
+    --accent: 76 90% 58%;
+    --accent-foreground: 240 9% 4%;
     --destructive: 0 62% 30%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217 32% 20%;
-    --input: 217 32% 20%;
-    --ring: 217 91% 60%;
+    --border: 240 10% 22%;
+    --input: 240 10% 22%;
+    --ring: 76 89% 60%;
 
-    /* Sidebar tokens (dark) */
-    --sidebar-background: 222 47% 8%;
+    --sidebar-background: 240 9% 4%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 217 91% 60%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 217 32% 17%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217 32% 20%;
-    --sidebar-ring: 217 91% 60%;
+    --sidebar-primary: 76 89% 60%;
+    --sidebar-primary-foreground: 240 9% 4%;
+    --sidebar-accent: 76 90% 58%;
+    --sidebar-accent-foreground: 240 9% 4%;
+    --sidebar-border: 240 10% 22%;
+    --sidebar-ring: 76 89% 60%;
     --sidebar-width: 16rem;
     --sidebar-width-icon: 3rem;
+
+    /* Chartreuse accent system — the reference palette (#D8F338 / #C8EE2B). */
+    --chartreuse: 76 100% 62%;
+    --chartreuse-deep: 76 82% 48%;
+    --surface-2: 240 12% 11%;
+    --surface-3: 240 12% 14%;
+    --glow-top: hsl(76 100% 62% / 0.14);
+    color-scheme: dark;
   }
 
   * {
     @apply border-border;
   }
 
-  body {
-    @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
+  html {
+    background-color: hsl(var(--background));
   }
 
-  html[dir="rtl"] body {
-    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+    /* Soft ambient lime/chartreuse wash from the top of the viewport. */
+    background-image: radial-gradient(120% 45% at 50% -10%, var(--glow-top) 0%, transparent 62%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    font-family: var(--font-sans);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+
+  :lang(ar), [lang="ar"], [dir="rtl"] {
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+    line-height: 1.7;
+  }
+
+  :lang(ar) h1, :lang(ar) h2, :lang(ar) h3, :lang(ar) h4, :lang(ar) h5, :lang(ar) h6 {
+    line-height: 1.45;
+  }
+
+  button, input, select, textarea, optgroup {
+    font-family: inherit;
+  }
+
+  ::selection {
+    background: #D8F338;
+    color: #090A0B;
   }
 }
 
 @layer utilities {
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-sky-400 to-orange-400;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-lime-300 via-lime-200 to-emerald-200;
   }
   .bg-gradient-primary {
-    @apply bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-700;
+    @apply bg-gradient-to-br from-[#D8F338] to-[#C8EE2B];
   }
   .bg-gradient-cta {
-    @apply bg-gradient-to-r from-orange-500 to-amber-500;
+    @apply bg-gradient-to-r from-[#D8F338] to-[#C8EE2B];
   }
   /* Glass: lighter shadows + slightly more opaque surfaces so elevation reads on Light
      without muddy black; still glassy/translucent in Dark. Class names preserved for E2E. */
@@ -116,277 +165,8 @@
   .ambient-glow {
     @apply pointer-events-none absolute rounded-full blur-3xl;
   }
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.2);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.35);
-}
-
-/* Map pin pulse */
-@keyframes pin-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5);
-  }
-  70% {
-    box-shadow: 0 0 0 12px rgba(59, 130, 246, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
-  }
-}
-.pin-pulse {
-  animation: pin-pulse 2s infinite;
-}
-
-@keyframes pin-pulse-orange {
-  0% {
-    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.5);
-  }
-  70% {
-    box-shadow: 0 0 0 12px rgba(249, 115, 22, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0);
-  }
-}
-.pin-pulse-orange {
-  animation: pin-pulse-orange 2s infinite;
-}
-
-/* Slow float for ambient glows */
-@keyframes float-slow {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(20px, -20px);
-  }
-}
-.float-slow {
-  animation: float-slow 12s ease-in-out infinite;
-}
-
-@keyframes float-slower {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(-25px, 15px);
-  }
-}
-.float-slower {
-  animation: float-slower 16s ease-in-out infinite;
-}
-
-/* Page transition animations */
-.page-enter {
-  opacity: 0;
-  transform: translateY(20px) scale(0.98);
-}
-
-.page-enter-active {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  transition: opacity 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.page-exit {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-.page-exit-active {
-  opacity: 0;
-  transform: translateY(-20px) scale(1.02);
-  transition: opacity 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-/* Interactive micro-interactions */
-.interactive-scale {
-  transition: transform 0.2s ease-in-out;
-}
-
-.interactive-scale:hover {
-  transform: scale(1.05);
-}
-
-.interactive-scale:active {
-  transform: scale(0.95);
-}
-
-/* Glassmorphism glow effects */
-.glass-glow {
-  position: relative;
-}
-
-.glass-glow::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(99, 102, 241, 0.3), rgba(236, 72, 153, 0.3));
-  opacity: 0;
-  transition: opacity 0.3s ease-in-out;
-  z-index: -1;
-}
-
-.glass-glow:hover::before {
-  opacity: 1;
-}
-
-/* Bottom sheet animations */
-.bottom-sheet-enter {
-  transform: translateY(100%);
-}
-
-.bottom-sheet-enter-active {
-  transform: translateY(0);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.bottom-sheet-exit {
-  transform: translateY(0);
-}
-
-.bottom-sheet-exit-active {
-  transform: translateY(100%);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* MapLibre vector basemap: the canvas inherits the theme background.
-   There are no per-tile images or CSS filters, so GPU tile compositing
-   checkerboard artifacts cannot occur. */
-.maplibregl-canvas {
-  background: #f8fafc;
-}
-
-.map-dark .maplibregl-canvas {
-  background: #14171d;
-}
-
-/* Slide-in animation for permission card */
-@keyframes slide-in-right {
-  0% {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-.animate-slide-in-right {
-  animation: slide-in-right 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-}
-
-/* Auth mascot — layered SVG, GPU-friendly transform/opacity motion only */
-.mascot-scene {
-  width: fit-content;
-  max-width: 100%;
-  perspective: 900px;
-  perspective-origin: 50% 60%;
-  touch-action: manipulation;
-}
-
-.mascot-breathe {
-  animation: mascot-breathe 4s ease-in-out infinite;
-  transform-origin: 50% 85%;
-  will-change: transform;
-}
-
-.mascot-bounce--active {
-  animation: mascot-bounce 0.6s ease-in-out 2;
-  transform-origin: 50% 90%;
-}
-
-.mascot-shake--active {
-  animation: mascot-shake 0.5s ease-in-out 2;
-  transform-origin: 50% 50%;
-}
-
-.mascot-tilt {
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.mascot-hand {
-  transition: transform 550ms cubic-bezier(0.34, 1.3, 0.64, 1);
-  transform-box: view-box;
-}
-
-.mascot-brow {
-  transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
-  transform-box: view-box;
-}
-
-.mascot-eye {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.mascot-state-idle .mascot-eye {
-  animation: mascot-blink 4s ease-in-out infinite;
-}
-
-.mascot-eye--hidden {
-  opacity: 0;
-}
-
-.mascot-mouth-path {
-  transition: opacity 240ms ease, stroke-width 240ms ease;
-}
-
-.mascot-cheek {
-  transition: opacity 300ms ease;
-}
-
-.mascot-sparkles {
-  transition: opacity 400ms ease;
-}
-
-/* Accessibility: visible focus for keyboard users + honor reduced-motion */
-:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mascot-breathe,
-  .mascot-bounce--active,
-  .mascot-shake--active,
-  .mascot-state-idle .mascot-eye {
-    animation: none !important;
-  }
-
-  .mascot-tilt,
-  .mascot-hand,
-  .mascot-brow,
-  .mascot-mouth-path,
-  .mascot-cheek,
-  .mascot-sparkles {
-    transition: none !important;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
+  /* Chartreuse focus/glow helper for accent controls. */
+  .glow-lime {
+    box-shadow: 0 0 0 1px hsl(var(--chartreuse) / 0.35), 0 12px 40px -12px hsl(var(--chartreuse) / 0.45);
   }
 }

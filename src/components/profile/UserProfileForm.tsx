@@ -129,7 +129,7 @@ export function UserProfileForm() {
                   <div className="space-y-2"><Label htmlFor="phone">{t("common.phone")}</Label><Input id="phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
                 </div>
                 <div className="space-y-2"><Label htmlFor="email">{t("common.email")}</Label><Input id="email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-                <Button disabled={saving} onClick={saveProfile} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white"><Save className="h-4 w-4 me-2" />{saving ? t("screens.saving") : t("common.saveChanges")}</Button>
+                <Button disabled={saving} onClick={saveProfile} className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B]"><Save className="h-4 w-4 me-2" />{saving ? t("screens.saving") : t("common.saveChanges")}</Button>
               </CardContent>
             </Card>
 
@@ -139,7 +139,7 @@ export function UserProfileForm() {
                 <div className="space-y-2"><Label htmlFor="vehicleModel">{t("profile.carModel")}</Label><Input id="vehicleModel" value={form.carModel} onChange={(e) => setForm({ ...form, carModel: e.target.value })} /></div>
                 <div className="space-y-2"><Label htmlFor="plateNumber">{t("profile.plateNumber")}</Label><Input id="plateNumber" value={form.plate} onChange={(e) => setForm({ ...form, plate: e.target.value })} /></div>
                 <div className="space-y-2"><Label htmlFor="emergencyContact">{t("register.emergencyContact")}</Label><Input id="emergencyContact" value={form.emergencyName} onChange={(e) => setForm({ ...form, emergencyName: e.target.value })} placeholder={t("screens.emergencyNamePlaceholder")} /></div>
-                <div className="space-y-2"><Label htmlFor="emergencyPhone">{t("screens.emergencyPhone")}</Label><Input id="emergencyPhone" type="tel" value={form.emergencyPhone} aria-invalid={Boolean(emergencyPhoneError)} onChange={(e) => { setForm({ ...form, emergencyPhone: e.target.value }); setEmergencyPhoneError(""); }} />{emergencyPhoneError && <p role="alert" className="text-sm text-red-400">{emergencyPhoneError}</p>}</div>
+                <div className="space-y-2"><Label htmlFor="emergencyPhone">{t("screens.emergencyPhone")}</Label><Input id="emergencyPhone" type="tel" value={form.emergencyPhone} aria-invalid={Boolean(emergencyPhoneError)} onChange={(e) => { setForm({ ...form, emergencyPhone: e.target.value }); setEmergencyPhoneError(""); }} />{emergencyPhoneError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{emergencyPhoneError}</p>}</div>
                 <Button variant="outline" className="w-full" disabled={saving} onClick={saveVehicle}><Save className="h-4 w-4 me-2" />{saving ? t("screens.saving") : t("profile.saveVehicle")}</Button>
               </CardContent>
             </Card>
@@ -149,8 +149,8 @@ export function UserProfileForm() {
             <Card className="glass-card">
               <CardHeader><CardTitle>{t("common.alertRadius")}</CardTitle><CardDescription>{t("screens.alertRadiusDescUser")}</CardDescription></CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2"><Label>{t("common.distanceRadius")}</Label><div className="flex items-center gap-3"><input type="range" min="1" max="50" value={radius} onChange={(e) => setRadius(e.target.value)} className="flex-1 accent-orange-500" /><span className="w-16 text-sm font-medium text-foreground">{radius} {t("common.km")}</span></div><p className="text-xs text-muted-foreground">{t("common.youReceiveAlerts", { radius })}</p></div>
-                <Button disabled={saving} onClick={saveNotificationPreferences} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white"><Save className="h-4 w-4 me-2" />{t("common.saveRadius")}</Button>
+                <div className="space-y-2"><Label>{t("common.distanceRadius")}</Label><div className="flex items-center gap-3"><input type="range" min="1" max="50" value={radius} onChange={(e) => setRadius(e.target.value)} className="flex-1 accent-[#D8F338]" /><span className="w-16 text-sm font-medium text-foreground">{radius} {t("common.km")}</span></div><p className="text-xs text-muted-foreground">{t("common.youReceiveAlerts", { radius })}</p></div>
+                <Button disabled={saving} onClick={saveNotificationPreferences} className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B]"><Save className="h-4 w-4 me-2" />{t("common.saveRadius")}</Button>
               </CardContent>
             </Card>
 
@@ -159,7 +159,7 @@ export function UserProfileForm() {
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between"><div><p className="text-sm font-medium text-foreground">{t("common.pushNotifications")}</p><p className="text-xs text-muted-foreground">{t("screens.pushDescUser")}</p></div><Switch checked={notifications} onCheckedChange={setNotifications} /></div>
                 <div className="flex items-center justify-between"><div><p className="text-sm font-medium text-foreground">{t("common.emailNotifications")}</p><p className="text-xs text-muted-foreground">{t("profile.getUpdates")}</p></div><Switch checked={notifications} onCheckedChange={setNotifications} /></div>
-                <Button disabled={saving} onClick={saveNotificationPreferences} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white"><Save className="h-4 w-4 me-2" />{t("common.savePreferences")}</Button>
+                <Button disabled={saving} onClick={saveNotificationPreferences} className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B]"><Save className="h-4 w-4 me-2" />{t("common.savePreferences")}</Button>
               </CardContent>
             </Card>
           </div>

@@ -19,6 +19,10 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Cairo", "IBM Plex Sans Arabic", "ui-sans-serif", "system-ui", "Segoe UI", "Tahoma", "sans-serif"],
+        display: ["Cairo", "IBM Plex Sans Arabic", "Chakra Petch", "ui-sans-serif", "sans-serif"],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -63,11 +67,29 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        /* Synly chartreuse/lime accent scale — brand color for active states, badges, CTAs. */
+        chartreuse: {
+          50: "#F7FFCF",
+          100: "#E9FF9E",
+          200: "#D9F76A",
+          300: "#D8F338",
+          400: "#C8EE2B",
+          500: "#B2DC00",
+          600: "#8FBE00",
+        },
+        /* Surface tokens resolved from the theme (dark-first). */
+        surface: {
+          DEFAULT: "hsl(var(--surface-2))",
+          raised: "hsl(var(--surface-3))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      boxShadow: {
+        lime: "0 0 0 1px hsl(76 100% 62% / 0.35), 0 12px 40px -12px hsl(76 100% 62% / 0.45)",
       },
       keyframes: {
         "accordion-down": {

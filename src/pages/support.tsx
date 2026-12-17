@@ -78,13 +78,13 @@ export function SupportPage() {
       <LegalSection title={t("legal.support.formTitle")}>
         <p className="mb-5">{t("legal.support.formDescription")}</p>
         {!user ? (
-          <div className="rounded-2xl border border-orange-400/20 bg-orange-500/[0.06] p-5">
+          <div className="rounded-2xl border border-lime-500/30 bg-lime-500/[0.06] p-5">
             <div className="flex items-start gap-3">
-              <LifeBuoy className="mt-0.5 h-5 w-5 shrink-0 text-orange-300" />
+              <LifeBuoy className="mt-0.5 h-5 w-5 shrink-0 text-lime-700 dark:text-lime-300" />
               <div>
-                <h3 className="font-semibold text-white">{t("legal.support.signInTitle")}</h3>
-                <p className="mt-1 text-sm leading-6 text-slate-300">{t("legal.support.signInDescription")}</p>
-                <Button asChild className="mt-4 rounded-xl bg-orange-500 text-white hover:bg-orange-400">
+                <h3 className="font-semibold text-foreground">{t("legal.support.signInTitle")}</h3>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("legal.support.signInDescription")}</p>
+                <Button asChild className="mt-4 rounded-xl bg-[#D8F338] text-[#090A0B] hover:bg-[#E2FF5A]">
                   <Link to="/login">{t("legal.support.signInAction")}</Link>
                 </Button>
               </div>

@@ -63,7 +63,7 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
           className={cn(
             "hidden md:inline-flex gap-1.5 px-3 py-1 text-xs font-semibold rounded-full border backdrop-blur-xl",
             isVendor
-              ? "bg-orange-500/15 text-orange-400 border-orange-500/30"
+              ? "bg-[#D8F338]/15 text-[#D8F338] border-[#D8F338]/30"
               : "bg-blue-500/15 text-blue-400 border-blue-500/30"
           )}
         >
@@ -80,7 +80,7 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
           <input
             type="text"
             placeholder={isVendor ? t("header.searchRequests") : t("header.searchCenters")}
-            className="ps-9 pe-3 py-1.5 rounded-xl border border-white/10 bg-white/5 text-sm text-white placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 w-52 lg:w-64 transition-all"
+            className="ps-9 pe-3 py-1.5 rounded-xl border border-white/10 bg-white/5 text-sm text-white placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-lime-400/50 focus:border-lime-400/50 w-52 lg:w-64 transition-all"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />

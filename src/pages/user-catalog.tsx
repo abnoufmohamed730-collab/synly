@@ -77,7 +77,7 @@ export function UserCatalogPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-300">{t("ops.marketplace")}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-lime-700 dark:text-lime-300">{t("ops.marketplace")}</p>
         <h1 className="mt-2 text-3xl font-bold text-foreground">{t("ops.userCatalogTitle")}</h1>
         <p className="mt-2 text-muted-foreground">{t("ops.userCatalogDesc")}</p>
       </div>
@@ -185,7 +185,7 @@ export function UserCatalogPage() {
           <Button
             disabled={ordering}
             onClick={() => void submitOrder()}
-            className="bg-gradient-to-r from-blue-600 to-orange-500 text-white"
+            className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A]"
           >
             <ShoppingBag className="me-2 h-4 w-4" />
             {ordering ? t("ops.placing") : t("ops.placeOrder")}

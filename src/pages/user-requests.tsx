@@ -50,12 +50,12 @@ const statusTranslationKeys: Record<string, string> = {
 };
 
 const statusStyles: Record<string, string> = {
-  pending: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-  offered: "border-blue-400/30 bg-blue-400/10 text-blue-300",
-  accepted: "border-cyan-400/30 bg-cyan-400/10 text-cyan-300",
-  in_progress: "border-orange-400/30 bg-orange-400/10 text-orange-300",
-  completed: "border-green-400/30 bg-green-400/10 text-green-300",
-  cancelled: "border-slate-400/30 bg-slate-400/10 text-slate-300",
+  pending: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300",
+  offered: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300",
+  accepted: "border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:border-cyan-400/30 dark:bg-cyan-400/10 dark:text-cyan-300",
+  in_progress: "border-orange-500/40 bg-orange-500/10 text-orange-700 dark:border-orange-400/30 dark:bg-orange-400/10 dark:text-orange-300",
+  completed: "border-green-500/40 bg-green-500/10 text-green-700 dark:border-green-400/30 dark:bg-green-400/10 dark:text-green-300",
+  cancelled: "border-slate-400/40 bg-slate-500/10 text-slate-700 dark:border-slate-400/30 dark:bg-slate-400/10 dark:text-slate-300",
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -200,7 +200,7 @@ export function UserRequestsPage() {
           <h1 className="text-3xl font-bold text-foreground">{t("ops.myRequests")}</h1>
           <p className="text-muted-foreground">{t("ops.myRequestsDesc")}</p>
         </div>
-        <Button onClick={() => setCreateOpen(true)} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600">
+        <Button onClick={() => setCreateOpen(true)} className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A]">
           <Plus className="me-2 h-4 w-4" />{t("ops.newRequest")}
         </Button>
       </div>
@@ -268,7 +268,7 @@ export function UserRequestsPage() {
             {vehicles.length > 0 && <div className="space-y-2"><Label>{t("screens.vehicleOptional")}</Label><Select value={form.vehicleId} onValueChange={(value) => setForm({ ...form, vehicleId: value })}><SelectTrigger aria-label={t("screens.vehicleOptional")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">{t("screens.noVehicle")}</SelectItem>{vehicles.map((vehicle) => <SelectItem key={vehicle.id} value={vehicle.id}>{[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(" ")} · {vehicle.plate_number}</SelectItem>)}</SelectContent></Select></div>}
             {form.urgency === "scheduled" && <div className="space-y-2"><Label htmlFor="scheduledAt">{t("screens.preferredTime")}</Label><Input id="scheduledAt" type="datetime-local" min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)} value={form.scheduledAt} onChange={(event) => setForm({ ...form, scheduledAt: event.target.value })} /></div>}
             <div className="space-y-2"><div className="flex items-center justify-between gap-3"><Label>{t("screens.requestLocation")}</Label><Button type="button" variant="outline" size="sm" onClick={locate}><LocateFixed className="me-1.5 h-4 w-4" />{t("ops.locate")}</Button></div><div className="grid grid-cols-2 gap-3"><div className="space-y-1"><Label htmlFor="requestLatitude" className="text-xs text-muted-foreground">{t("screens.latitude")}</Label><Input id="requestLatitude" type="number" step="any" required value={form.latitude} onChange={(event) => setForm({ ...form, latitude: event.target.value })} /></div><div className="space-y-1"><Label htmlFor="requestLongitude" className="text-xs text-muted-foreground">{t("screens.longitude")}</Label><Input id="requestLongitude" type="number" step="any" required value={form.longitude} onChange={(event) => setForm({ ...form, longitude: event.target.value })} /></div></div></div>
-            <DialogFooter><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>{t("ops.cancel")}</Button><Button type="submit" disabled={saving} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white">{saving ? <LoaderCircle className="me-2 h-4 w-4 animate-spin" /> : <Plus className="me-2 h-4 w-4" />}{saving ? t("screens.sending") : t("ops.sendRequest")}</Button></DialogFooter>
+            <DialogFooter><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>{t("ops.cancel")}</Button><Button type="submit" disabled={saving} className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A]">{saving ? <LoaderCircle className="me-2 h-4 w-4 animate-spin" /> : <Plus className="me-2 h-4 w-4" />}{saving ? t("screens.sending") : t("ops.sendRequest")}</Button></DialogFooter>
           </form>
         </DialogContent>
       </Dialog>

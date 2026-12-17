@@ -12,8 +12,8 @@ export function WelcomePage() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col justify-between p-6 md:p-12 relative overflow-hidden">
       {/* Background Glow Effects (iPhone ambient glow) */}
-      <div className="ambient-glow float-slow top-1/4 -start-20 w-96 h-96 bg-blue-600/20" />
-      <div className="ambient-glow float-slower bottom-10 -end-20 w-96 h-96 bg-orange-500/15" />
+      <div className="ambient-glow float-slow top-1/4 -start-20 w-96 h-96 bg-lime-400/20" />
+      <div className="ambient-glow float-slower bottom-10 -end-20 w-96 h-96 bg-lime-300/15" />
 
       {/* Top Header / Logo & Language Switcher & Theme Toggle */}
       <header className="flex items-center justify-between z-10 w-full max-w-6xl mx-auto">
@@ -42,14 +42,14 @@ export function WelcomePage() {
 
       {/* Hero Content */}
       <main className="max-w-3xl mx-auto text-center z-10 my-auto py-12">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-card/60 border border-border text-orange-400 text-xs font-semibold mb-6 backdrop-blur-xl shadow-lg">
-          <Zap className="w-3.5 h-3.5 text-orange-400" />
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-card/60 border border-border text-lime-700 dark:text-lime-300 text-xs font-semibold mb-6 backdrop-blur-xl shadow-lg">
+          <Zap className="w-3.5 h-3.5 text-lime-600 dark:text-lime-300" />
           <span>{t("welcome.tagline")}</span>
         </div>
 
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight mb-6 leading-tight text-foreground">
           {t("welcome.title1")}{" "}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-400 to-orange-400">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-lime-400 via-lime-300 to-emerald-400 dark:from-lime-300 dark:via-lime-200 dark:to-emerald-200">
             {t("welcome.titleHighlight")}
           </span>
         </h1>
@@ -61,7 +61,7 @@ export function WelcomePage() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <button
             onClick={() => navigate("/login")}
-            className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold flex items-center justify-center gap-3 shadow-xl shadow-blue-600/30 transition-all transform hover:-translate-y-0.5 border border-white/10 interactive-scale"
+            className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] hover:from-[#E2FF5A] hover:to-[#D6F24A] text-[#090A0B] font-bold flex items-center justify-center gap-3 shadow-xl shadow-lime-500/20 transition-all transform hover:-translate-y-0.5 border border-white/10 interactive-scale"
           >
             <span>{t("welcome.cta")}</span>
             <ArrowRight className="w-5 h-5 rtl:-scale-x-100" />
@@ -79,7 +79,7 @@ export function WelcomePage() {
         </div>
 
         <div className="glass-card glass-glow rounded-2xl p-4 flex items-center gap-3 interactive-scale">
-          <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#D8F338]/15 border border-[#D8F338]/30 flex items-center justify-center text-[#D8F338] flex-shrink-0">
             <Zap className="w-5 h-5" />
           </div>
           <span className="text-sm font-medium text-foreground">{t("welcome.feature2")}</span>
@@ -92,10 +92,10 @@ export function WelcomePage() {
           <span className="text-sm font-medium text-foreground">{t("welcome.feature3")}</span>
         </div>
       </footer>
-      <nav aria-label={t("legal.nav.ariaLabel")} className="relative z-10 mx-auto mt-7 flex w-full max-w-4xl flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-slate-400">
-        <Link to="/privacy" className="transition hover:text-white">{t("legal.nav.privacy")}</Link>
-        <Link to="/terms" className="transition hover:text-white">{t("legal.nav.terms")}</Link>
-        <Link to="/support" className="transition hover:text-white">{t("legal.nav.support")}</Link>
+      <nav aria-label={t("legal.nav.ariaLabel")} className="relative z-10 mx-auto mt-7 flex w-full max-w-4xl flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-slate-400 dark:text-slate-500">
+        <Link to="/privacy" className="transition hover:text-foreground">{t("legal.nav.privacy")}</Link>
+        <Link to="/terms" className="transition hover:text-foreground">{t("legal.nav.terms")}</Link>
+        <Link to="/support" className="transition hover:text-foreground">{t("legal.nav.support")}</Link>
       </nav>
     </div>
   );

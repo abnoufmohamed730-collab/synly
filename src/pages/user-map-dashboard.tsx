@@ -26,13 +26,13 @@ import { toast } from "sonner";
 
 // ── Consolidated card / tile styling ─────────────────────────────────────────
 // Shared base classes keep cards and tiles visually consistent across dark
-// slate surfaces, amber/orange accents, and service illustrations.
+// slate surfaces, lime accents, and service illustrations.
 
 const SERVICE_CARD_BASE =
   "group relative rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all duration-300 ease-out hover:border-blue-500/40 hover:bg-white/10";
 
 const SERVICE_CARD_HERO =
-  "border-orange-500/30 bg-gradient-to-br from-orange-500/15 via-orange-500/5 to-transparent hover:border-orange-500/50 hover:from-orange-500/20";
+  "border-[#D8F338]/30 bg-gradient-to-br from-[#D8F338]/15 via-[#C8EE2B]/5 to-transparent hover:border-[#D8F338]/60 hover:from-[#D8F338]/20";
 
 const QUICK_TILE_BASE =
   "flex flex-col items-center gap-1.5 rounded-xl border border-white/5 bg-white/5 p-3 transition-all duration-200 ease-out hover:border-blue-500/30 hover:bg-white/10";
@@ -174,7 +174,7 @@ export function UserMapDashboardPage() {
     <div className="relative h-screen overflow-hidden bg-[#090A0F]">
       {/* Ambient glows */}
       <div className="ambient-glow float-slow -top-32 -left-32 h-96 w-96 bg-blue-600/15" />
-      <div className="ambient-glow float-slower top-1/3 -right-32 h-96 w-96 bg-orange-500/10" />
+      <div className="ambient-glow float-slower top-1/3 -right-32 h-96 w-96 bg-lime-500/10" />
 
       {/* Map */}
       <MapComponent
@@ -289,7 +289,7 @@ export function UserMapDashboardPage() {
               <Button
                 onClick={() => navigate("/user/requests")}
                 className={cn(
-                  "hidden sm:inline-flex bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white touch-manipulation",
+                  "hidden sm:inline-flex bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] hover:from-[#E2FF5A] hover:to-[#D6F24A] text-[#090A0B] touch-manipulation",
                   FOCUS_RING,
                   "interactive-scale",
                 )}
@@ -313,13 +313,13 @@ export function UserMapDashboardPage() {
                 aria-label={t("map.roadside")}
                 data-testid="dashboard-service-card-roadside"
               >
-                <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-orange-500/10 blur-2xl transition-all group-hover:bg-orange-500/20" />
+                <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-lime-500/10 blur-2xl transition-all group-hover:bg-lime-500/20" />
                 <div className="flex items-center gap-4 pr-20 sm:pr-32 lg:pr-40">
                   <div className="relative z-10 min-w-0 flex-1">
                     <p className="text-lg font-bold text-white">{t("map.roadside")}</p>
                     <p className="text-sm text-slate-400">{t("map.roadsideDesc")}</p>
                   </div>
-                  <div className="relative z-10 flex shrink-0 items-center gap-2 rounded-full bg-orange-500/20 px-4 py-2 text-sm font-semibold text-orange-300 transition-colors group-hover:bg-orange-500/30">
+                  <div className="relative z-10 flex shrink-0 items-center gap-2 rounded-full bg-[#D8F338]/20 px-4 py-2 text-sm font-semibold text-[#D8F338] transition-colors group-hover:bg-[#D8F338]/30">
                     {t("map.roadsideCta")}
                     <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
                   </div>

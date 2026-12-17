@@ -76,7 +76,7 @@ export function NotificationBell() {
       >
         <Bell className="h-4 w-4" />
         {unread > 0 && (
-          <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-bold text-white">
+          <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D8F338] px-1 text-[10px] font-bold text-[#090A0B]">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -108,7 +108,7 @@ export function NotificationBell() {
                   >
                     <span className="flex items-start justify-between gap-3">
                       <span className="text-sm font-semibold text-white">{item.title}</span>
-                      {!item.read_at && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-orange-400" />}
+                      {!item.read_at && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#D8F338]" />}
                     </span>
                     <span className="mt-1 block text-xs leading-relaxed text-slate-400">{item.message}</span>
                     <span className="mt-2 block text-[10px] text-slate-500">

@@ -126,8 +126,8 @@ export function CatalogPage() {
 
   if (!loading && !centerId) {
     return (
-      <Card className="glass-card border-amber-500/20">
-        <CardContent className="p-6 text-sm text-amber-200">{t("screens.notLinkedCenter")}</CardContent>
+      <Card className="glass-card border-amber-500/40 dark:border-amber-500/20">
+        <CardContent className="p-6 text-sm text-amber-700 dark:text-amber-200">{t("screens.notLinkedCenter")}</CardContent>
       </Card>
     );
   }
@@ -146,7 +146,7 @@ export function CatalogPage() {
             <TabsTrigger value="part">{t("ops.parts")}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <Button onClick={openAdd} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600">
+        <Button onClick={openAdd} className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A]">
           <Plus className="me-2 h-4 w-4" />{tab === "service" ? t("ops.addService") : t("ops.addPart")}
         </Button>
       </div>
@@ -167,10 +167,10 @@ export function CatalogPage() {
             <Card key={item.id} className="glass-card">
               <CardContent className="space-y-3 p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <Badge variant="outline" className={item.item_type === "service" ? "border-emerald-500/30 text-emerald-300" : "border-slate-500/30 text-slate-400"}>
+                  <Badge variant="outline" className={item.item_type === "service" ? "border-emerald-500/30 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-300" : "border-slate-400/40 text-slate-700 dark:border-slate-400/30 dark:text-slate-300"}>
                     {item.item_type === "service" ? t("screens.itemService") : t("screens.itemPart")}
                   </Badge>
-                  <Badge variant="outline" className={item.is_active ? "border-green-500/30 bg-green-500/10 text-green-300" : "border-slate-500/30 bg-slate-500/10 text-slate-300"}>
+                  <Badge variant="outline" className={item.is_active ? "border-green-500/30 bg-green-500/10 text-green-700 dark:border-green-400/30 dark:bg-green-400/10 dark:text-green-300" : "border-slate-400/30 bg-slate-500/10 text-slate-700 dark:border-slate-400/30 dark:bg-slate-400/10 dark:text-slate-300"}>
                     {item.is_active ? t("ops.active") : t("ops.archived")}
                   </Badge>
                 </div>
@@ -230,7 +230,7 @@ export function CatalogPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("ops.cancel")}</Button>
-            <Button disabled={saving} onClick={() => void save()} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white">
+            <Button disabled={saving} onClick={() => void save()} className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A]">
               {saving ? t("screens.saving") : editing ? t("ops.saveChanges") : t("ops.addItem")}
             </Button>
           </DialogFooter>

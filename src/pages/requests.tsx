@@ -42,12 +42,12 @@ const urgencyTranslationKeys: Record<string, string> = {
 };
 
 const statusStyle: Record<string, string> = {
-  pending: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-  offered: "border-blue-400/30 bg-blue-400/10 text-blue-300",
-  accepted: "border-cyan-400/30 bg-cyan-400/10 text-cyan-300",
-  in_progress: "border-orange-400/30 bg-orange-400/10 text-orange-300",
-  completed: "border-green-400/30 bg-green-400/10 text-green-300",
-  cancelled: "border-slate-400/30 bg-slate-400/10 text-slate-300",
+  pending: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300",
+  offered: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300",
+  accepted: "border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:border-cyan-400/30 dark:bg-cyan-400/10 dark:text-cyan-300",
+  in_progress: "border-orange-500/40 bg-orange-500/10 text-orange-700 dark:border-orange-400/30 dark:bg-orange-400/10 dark:text-orange-300",
+  completed: "border-green-500/40 bg-green-500/10 text-green-700 dark:border-green-400/30 dark:bg-green-400/10 dark:text-green-300",
+  cancelled: "border-slate-400/40 bg-slate-500/10 text-slate-700 dark:border-slate-400/30 dark:bg-slate-400/10 dark:text-slate-300",
 };
 
 export function RequestsPage() {
@@ -207,9 +207,9 @@ export function RequestsPage() {
               {ownOffer && <div className="rounded-xl border border-blue-400/15 bg-blue-400/5 p-3 text-sm"><span className="font-semibold text-foreground">{t("requests.yourOffer", { price: Number(ownOffer.price).toFixed(2) })}</span><span className="ms-2 capitalize text-blue-300">{statusTranslationKeys[ownOffer.status] ? t(statusTranslationKeys[ownOffer.status]) : ownOffer.status}</span></div>}
               <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
                 <Button variant="outline" size="sm" onClick={() => { setSelectedRequestId(request.id); setOfferPrice(""); setOfferMessage(""); setArrival(""); }}>{t("requests.viewDetails")}</Button>
-                {(["pending", "offered"].includes(request.status) && !ownOffer) && <Button size="sm" onClick={() => { setSelectedRequestId(request.id); setOfferPrice(""); setOfferMessage(""); setArrival(""); }} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white"><Send className="me-1.5 h-4 w-4" />{t("requests.sendOffer")}</Button>}
+                {(["pending", "offered"].includes(request.status) && !ownOffer) && <Button size="sm" onClick={() => { setSelectedRequestId(request.id); setOfferPrice(""); setOfferMessage(""); setArrival(""); }} className="bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B]"><Send className="me-1.5 h-4 w-4" />{t("requests.sendOffer")}</Button>}
                 {(["pending", "offered"].includes(request.status) && !ownOffer) && <Button variant="outline" size="sm" onClick={() => void handleDecline(request.id)} className="border-red-500/20 text-red-400 hover:bg-red-500/10"><X className="me-1 h-4 w-4" />{t("requests.decline")}</Button>}
-                {["accepted", "in_progress"].includes(request.status) && request.assigned_center_id === centerId && <Button size="sm" onClick={() => setManageRequestId(request.id)} className="bg-blue-600 text-white hover:bg-blue-500">{t("requests.manageJob")}</Button>}
+                {["accepted", "in_progress"].includes(request.status) && request.assigned_center_id === centerId && <Button size="sm" onClick={() => setManageRequestId(request.id)} className="bg-[#D8F338] text-[#090A0B] hover:bg-[#E2FF5A]">{t("requests.manageJob")}</Button>}
               </div>
             </CardContent></Card>;
           })}</div>}

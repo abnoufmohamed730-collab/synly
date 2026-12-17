@@ -118,7 +118,7 @@ export function GuideChatPanel({
                         key={item.id}
                         type="button"
                         onClick={() => onAction(item)}
-                        className="rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-2.5 py-1 text-[11px] font-medium text-amber-300 transition-colors hover:bg-[#F59E0B]/20 focus-visible:ring-2 focus-visible:ring-[#F59E0B] motion-reduce:transition-none"
+                        className="rounded-full border border-[#D8F338]/30 bg-[#D8F338]/10 px-2.5 py-1 text-[11px] font-medium text-[#D8F338] transition-colors hover:bg-[#D8F338]/20 focus-visible:ring-2 focus-visible:ring-[#D8F338] motion-reduce:transition-none"
                       >
                         {t(item.labelKey)}
                       </button>
@@ -291,7 +291,7 @@ export function SynlyGuideChat() {
         aria-expanded={state.open}
         aria-controls={state.open ? PANEL_ID : undefined}
         aria-label={state.open ? t("guide.close") : t("guide.open")}
-        className="fixed bottom-4 end-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-[#0B0D13] shadow-lg shadow-amber-500/20 ring-1 ring-white/20 transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#090A0F] motion-reduce:transition-none"
+        className="fixed bottom-4 end-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#D8F338] to-[#C8EE2B] text-[#090A0B] shadow-lg shadow-lime-500/20 ring-1 ring-white/20 transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-[#D8F338] focus-visible:ring-offset-2 focus-visible:ring-offset-[#090A0F] motion-reduce:transition-none"
       >
         {state.open ? (
           <X className="h-5 w-5" aria-hidden="true" />
