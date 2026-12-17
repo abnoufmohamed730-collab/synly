@@ -246,7 +246,7 @@ export function ForgotPasswordPage() {
                 {icon}
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-400">{t("recovery.eyebrow")}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D8F338]">{t("recovery.eyebrow")}</p>
                 <p className="mt-1 text-sm text-slate-400">{t("recovery.subtitle")}</p>
               </div>
             </div>
@@ -276,7 +276,7 @@ export function ForgotPasswordPage() {
               <div className="mb-7 grid grid-cols-3 gap-2" aria-label={t("recovery.progress")}>
                 {steps.map((step, index) => (
                   <div key={step} className="space-y-2">
-                    <div className={`h-1 rounded-full ${index <= currentStep ? "bg-gradient-to-r from-blue-500 to-orange-400" : "bg-white/10"}`} />
+                    <div className={`h-1 rounded-full ${index <= currentStep ? "bg-gradient-to-r from-[#D8F338] to-[#C8EE2B]" : "bg-white/10"}`} />
                     <p className={`text-[10px] font-medium sm:text-xs ${index === currentStep ? "text-white" : "text-slate-500"}`}>{step}</p>
                   </div>
                 ))}
@@ -300,7 +300,7 @@ export function ForgotPasswordPage() {
                         <Button
                           type="button"
                           onClick={() => navigate("/reset-password", { replace: true })}
-                          className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white shadow-lg shadow-blue-950/40"
+                          className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-blue-950/40"
                         >
                           {t("forgot.openResetPage")}
                           <ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} />
@@ -345,7 +345,7 @@ export function ForgotPasswordPage() {
                         <Button
                           type="submit"
                           disabled={emailLoading || code.length !== otpLength}
-                          className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white"
+                          className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B]"
                         >
                           {emailLoading ? <><Loader2 className="me-2 h-4 w-4 animate-spin" />{t("recovery.verifying")}</> : t("forgot.verifyCode")}
                         </Button>
@@ -393,7 +393,7 @@ export function ForgotPasswordPage() {
                     <Button
                       type="submit"
                       disabled={emailLoading || cooldown > 0}
-                      className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white shadow-lg shadow-blue-950/40"
+                      className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-blue-950/40"
                     >
                       {emailLoading ? <><Loader2 className="me-2 h-4 w-4 animate-spin" />{t("forgot.sending")}</> : cooldown > 0 ? t("forgot.resendIn", { seconds: cooldown }) : t("forgot.sendLink")}
                       {!emailLoading && cooldown === 0 && <ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} />}
@@ -429,7 +429,7 @@ export function ForgotPasswordPage() {
                   </div>
                   <CaptchaChallenge key={captchaKey} onToken={setCaptchaToken} />
                   {recovery.error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{errorText[recovery.error]}</p>}
-                  <Button type="submit" disabled={recovery.loading || recovery.cooldownSeconds > 0 || (otpCaptchaConfigured && !captchaToken)} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white shadow-lg shadow-blue-950/40">
+                  <Button type="submit" disabled={recovery.loading || recovery.cooldownSeconds > 0 || (otpCaptchaConfigured && !captchaToken)} className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-blue-950/40">
                     {recovery.loading ? <><span className="me-2 h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />{t("recovery.sending")}</> : recovery.cooldownSeconds > 0 ? t("recovery.retryCountdown", { seconds: recovery.cooldownSeconds }) : <>{t("recovery.sendCode")}<ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} /></>}
                   </Button>
                 </form>
@@ -452,7 +452,7 @@ export function ForgotPasswordPage() {
                   </div>
                   <CaptchaChallenge key={captchaKey} onToken={setCaptchaToken} />
                   {recovery.error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-center text-sm text-red-300">{errorText[recovery.error]}</p>}
-                  <Button type="submit" disabled={recovery.loading || otp.join("").length !== otpLength} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white">
+                  <Button type="submit" disabled={recovery.loading || otp.join("").length !== otpLength} className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B]">
                     {recovery.loading ? t("recovery.verifying") : t("recovery.verifyCode")}<ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} />
                   </Button>
                 </form>
@@ -493,7 +493,7 @@ export function ForgotPasswordPage() {
                     </div>
                   </div>
                   {recovery.error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{errorText[recovery.error]}</p>}
-                  <Button type="submit" disabled={recovery.loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white">
+                  <Button type="submit" disabled={recovery.loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B]">
                     {recovery.loading ? t("recovery.saving") : t("recovery.savePassword")}<Check className="ms-2 h-4 w-4" />
                   </Button>
                 </form>
@@ -505,7 +505,7 @@ export function ForgotPasswordPage() {
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border border-green-400/20 bg-green-500/10 text-green-300"><CheckCircle2 className="h-8 w-8" /></div>
                 <h1 className="mt-5 text-2xl font-bold">{t("recovery.completeTitle")}</h1>
                 <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-400">{t("recovery.completeDescription")}</p>
-                <Button onClick={() => navigate("/login", { replace: true })} className="mt-7 h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white">{t("recovery.goToLogin")}<ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} /></Button>
+                <Button onClick={() => navigate("/login", { replace: true })} className="mt-7 h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B]">{t("recovery.goToLogin")}<ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} /></Button>
               </div>
             )}
               </>

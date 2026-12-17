@@ -54,21 +54,21 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 type Vec3 = readonly [number, number, number];
 
 /**
- * Builds a 3D transform for one exploded part. `base` is the rest position in
- * scene pixels (center), `burst` is the additional offset at full separation,
- * and rotations stay subtle so the silhouette stays readable.
+ * Builds a 3D transform for one exploded part. The caller positions the part
+ * with `left/top = base` (its center) and this transform applies only the
+ * `burst` offset (scaled by `s`) plus subtle rotation — re-adding `base` here
+ * would double-count it and shove the part off-stage.
  */
 function usePartTransform(
   sep: MotionValue<number>,
-  base: Vec3,
   burst: Vec3,
   rotBase: Vec3 = [0, 0, 0],
   rotBurst: Vec3 = [0, 0, 0],
 ): MotionValue<string> {
   return useTransform(sep, (s) => {
-    const x = base[0] + burst[0] * s;
-    const y = base[1] + burst[1] * s;
-    const z = base[2] + burst[2] * s;
+    const x = burst[0] * s;
+    const y = burst[1] * s;
+    const z = burst[2] * s;
     const rx = rotBase[0] + rotBurst[0] * s;
     const ry = rotBase[1] + rotBurst[1] * s;
     const rz = rotBase[2] + rotBurst[2] * s;
@@ -267,8 +267,8 @@ export function InteractiveCarShowcase({
 
   // Multi-plane layers: chassis/underbody (deep), cabin/hood (mid), engine/
   // battery (deep and high), wheels/brake rotors (near/deep), suspension.
-  const chassisT = usePartTransform(sep, [500, 400, -80], [0, 8, -40]);
-  const underbodyT = usePartTransform(sep, [500, 470, -160], [0, 14, -80]);
+  const chassisT = usePartTransform(sep, [0, 8, -40]);
+  const underbodyT = usePartTransform(sep, [0, 14, -80]);
   const cabinT = usePartTransform(sep, [470, 330, 90], [0, -48, 70], [0, 0, 0], [0, -2, 0]);
   const hoodT = usePartTransform(sep, [770, 360, 160], [0, -70, 130], [-12, 0, 0]);
   const engineT = usePartTransform(sep, [770, 470, -180], [0, -120, -120], [0, 0, 0], [0, -4, 0]);
