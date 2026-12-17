@@ -241,7 +241,7 @@ export function UserMapDashboardPage() {
             <Button
               size="sm"
               onClick={() => navigate("/user/requests")}
-              className={cn("shrink-0 bg-lime-600 text-white hover:bg-lime-500 touch-manipulation", FOCUS_RING, "interactive-scale")}
+              className={cn("shrink-0 bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A] touch-manipulation", FOCUS_RING, "interactive-scale")}
             >
               {t("common.track")}
             </Button>
@@ -420,10 +420,10 @@ export function UserMapDashboardPage() {
                 aria-busy={nearbyLoading}
                 data-testid="dashboard-search-button"
                 className={cn(
-                  "absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-white shadow-lg shadow-lime-500/30 transition-all duration-200 ease-out disabled:opacity-60 disabled:cursor-not-allowed touch-manipulation",
+                  "absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#090A0B] shadow-lg shadow-lime-500/30 transition-all duration-200 ease-out disabled:opacity-60 disabled:cursor-not-allowed touch-manipulation",
                   nearbyLoading
                     ? "bg-lime-500/60"
-                    : "bg-lime-500 hover:bg-lime-600",
+                    : "bg-lime-500 hover:bg-lime-400",
                   FOCUS_RING,
                   "interactive-scale",
                 )}
