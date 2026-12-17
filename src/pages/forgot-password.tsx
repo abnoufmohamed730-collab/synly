@@ -300,7 +300,7 @@ export function ForgotPasswordPage() {
                         <Button
                           type="button"
                           onClick={() => navigate("/reset-password", { replace: true })}
-                          className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-blue-950/40"
+                          className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-[#D8F338]/40"
                         >
                           {t("forgot.openResetPage")}
                           <ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} />
@@ -308,7 +308,7 @@ export function ForgotPasswordPage() {
                         <button
                           type="button"
                           onClick={() => { setCodeMode(true); setEmailError(null); }}
-                          className="w-full text-center text-sm font-semibold text-blue-300 transition-colors hover:text-orange-300"
+                          className="w-full text-center text-sm font-semibold text-[#D8F338] transition-colors hover:text-[#E2FF5A]"
                         >
                           {t("forgot.useCode")}
                         </button>
@@ -393,7 +393,7 @@ export function ForgotPasswordPage() {
                     <Button
                       type="submit"
                       disabled={emailLoading || cooldown > 0}
-                      className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-blue-950/40"
+                      className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-[#D8F338]/40"
                     >
                       {emailLoading ? <><Loader2 className="me-2 h-4 w-4 animate-spin" />{t("forgot.sending")}</> : cooldown > 0 ? t("forgot.resendIn", { seconds: cooldown }) : t("forgot.sendLink")}
                       {!emailLoading && cooldown === 0 && <ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} />}
@@ -422,14 +422,14 @@ export function ForgotPasswordPage() {
                       <button type="button" onClick={() => recovery.setChannel("whatsapp")} aria-pressed={recovery.channel === "whatsapp"} className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-all ${recovery.channel === "whatsapp" ? "border-green-400/40 bg-green-500/10 text-green-300 shadow-lg shadow-green-950/30" : "border-white/10 bg-white/5 text-slate-400 hover:bg-white/10"}`}>
                         <MessageCircle className="h-4 w-4" /> WhatsApp
                       </button>
-                      <button type="button" onClick={() => recovery.setChannel("sms")} aria-pressed={recovery.channel === "sms"} className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-all ${recovery.channel === "sms" ? "border-blue-400/40 bg-blue-500/10 text-blue-300 shadow-lg shadow-blue-950/30" : "border-white/10 bg-white/5 text-slate-400 hover:bg-white/10"}`}>
+                      <button type="button" onClick={() => recovery.setChannel("sms")} aria-pressed={recovery.channel === "sms"} className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-all ${recovery.channel === "sms" ? "border-[#D8F338]/40 bg-[#D8F338]/10 text-[#D8F338] shadow-lg shadow-[#D8F338]/30" : "border-white/10 bg-white/5 text-slate-400 hover:bg-white/10"}`}>
                         <Smartphone className="h-4 w-4" /> SMS
                       </button>
                     </div>
                   </div>
                   <CaptchaChallenge key={captchaKey} onToken={setCaptchaToken} />
                   {recovery.error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{errorText[recovery.error]}</p>}
-                  <Button type="submit" disabled={recovery.loading || recovery.cooldownSeconds > 0 || (otpCaptchaConfigured && !captchaToken)} className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-blue-950/40">
+                  <Button type="submit" disabled={recovery.loading || recovery.cooldownSeconds > 0 || (otpCaptchaConfigured && !captchaToken)} className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-[#D8F338]/40">
                     {recovery.loading ? <><span className="me-2 h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />{t("recovery.sending")}</> : recovery.cooldownSeconds > 0 ? t("recovery.retryCountdown", { seconds: recovery.cooldownSeconds }) : <>{t("recovery.sendCode")}<ArrowRight className={`ms-2 h-4 w-4 ${isArabic ? "rotate-180" : ""}`} /></>}
                   </Button>
                 </form>
@@ -441,13 +441,13 @@ export function ForgotPasswordPage() {
                 <h1 className="text-2xl font-bold">{t("recovery.verifyTitle")}</h1>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">{t("recovery.verifyDescription")} <span dir="ltr" className="inline-block font-semibold text-white">{maskedPhone}</span></p>
                 <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-                  <span className="flex items-center gap-2 text-xs text-slate-300">{recovery.channel === "whatsapp" ? <MessageCircle className="h-4 w-4 text-green-400" /> : <Smartphone className="h-4 w-4 text-blue-400" />}{recovery.channel === "whatsapp" ? "WhatsApp" : "SMS"}</span>
+                  <span className="flex items-center gap-2 text-xs text-slate-300">{recovery.channel === "whatsapp" ? <MessageCircle className="h-4 w-4 text-green-400" /> : <Smartphone className="h-4 w-4 text-[#D8F338]" />}{recovery.channel === "whatsapp" ? "WhatsApp" : "SMS"}</span>
                   <span className="text-[11px] text-slate-400">{t("recovery.codeSentSecurely")}</span>
                 </div>
                 <form onSubmit={handleVerify} className="mt-6 space-y-5">
                   <div className="flex justify-center gap-2 sm:gap-3" dir="ltr">
                     {otp.map((digit, index) => (
-                      <input key={index} ref={(element) => { otpRefs.current[index] = element; }} value={digit} onChange={(event) => updateOtp(index, event.target.value)} onKeyDown={(event) => handleOtpKeyDown(index, event)} onPaste={handleOtpPaste} inputMode="numeric" autoComplete={index === 0 ? "one-time-code" : "off"} aria-label={t("recovery.digitLabel", { number: index + 1 })} className="h-12 w-10 rounded-xl border border-white/10 bg-white/5 text-center text-xl font-bold text-white outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20 sm:h-14 sm:w-12" />
+                      <input key={index} ref={(element) => { otpRefs.current[index] = element; }} value={digit} onChange={(event) => updateOtp(index, event.target.value)} onKeyDown={(event) => handleOtpKeyDown(index, event)} onPaste={handleOtpPaste} inputMode="numeric" autoComplete={index === 0 ? "one-time-code" : "off"} aria-label={t("recovery.digitLabel", { number: index + 1 })} className="h-12 w-10 rounded-xl border border-white/10 bg-white/5 text-center text-xl font-bold text-white outline-none transition focus:border-[#D8F338]/60 focus:ring-2 focus:ring-[#D8F338]/20 sm:h-14 sm:w-12" />
                     ))}
                   </div>
                   <CaptchaChallenge key={captchaKey} onToken={setCaptchaToken} />
@@ -457,10 +457,10 @@ export function ForgotPasswordPage() {
                   </Button>
                 </form>
                 <div className="mt-5 flex flex-col items-center gap-3 text-sm">
-                  {recovery.remainingSeconds > 0 ? <p className="text-slate-400">{t("recovery.resendIn")} <span className="font-mono font-semibold text-blue-300">00:{String(recovery.remainingSeconds).padStart(2, "0")}</span></p> : <button type="button" onClick={() => void resendCode()} disabled={recovery.loading || (otpCaptchaConfigured && !captchaToken)} className="font-semibold text-blue-300 hover:text-blue-200">{t("recovery.resendCode")}</button>}
+                  {recovery.remainingSeconds > 0 ? <p className="text-slate-400">{t("recovery.resendIn")} <span className="font-mono font-semibold text-[#D8F338]">00:{String(recovery.remainingSeconds).padStart(2, "0")}</span></p> : <button type="button" onClick={() => void resendCode()} disabled={recovery.loading || (otpCaptchaConfigured && !captchaToken)} className="font-semibold text-[#D8F338] hover:text-[#E2FF5A]">{t("recovery.resendCode")}</button>}
                   <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
                     <span>{t("recovery.switchChannel")}</span>
-                    <button type="button" disabled={recovery.loading || recovery.remainingSeconds > 0 || (otpCaptchaConfigured && !captchaToken)} onClick={() => void changeChannel(recovery.channel === "sms" ? "whatsapp" : "sms")} className="font-semibold text-orange-300 disabled:cursor-not-allowed disabled:opacity-40">{recovery.channel === "whatsapp" ? "SMS" : "WhatsApp"}</button>
+                    <button type="button" disabled={recovery.loading || recovery.remainingSeconds > 0 || (otpCaptchaConfigured && !captchaToken)} onClick={() => void changeChannel(recovery.channel === "sms" ? "whatsapp" : "sms")} className="font-semibold text-[#D8F338] disabled:cursor-not-allowed disabled:opacity-40">{recovery.channel === "whatsapp" ? "SMS" : "WhatsApp"}</button>
                   </div>
                 </div>
                 <button type="button" onClick={recovery.backToPhone} className="mt-5 inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ArrowLeft className={`h-3.5 w-3.5 ${isArabic ? "rotate-180" : ""}`} />{t("recovery.changePhone")}</button>

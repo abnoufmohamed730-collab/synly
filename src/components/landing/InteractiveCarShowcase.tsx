@@ -269,19 +269,19 @@ export function InteractiveCarShowcase({
   // battery (deep and high), wheels/brake rotors (near/deep), suspension.
   const chassisT = usePartTransform(sep, [0, 8, -40]);
   const underbodyT = usePartTransform(sep, [0, 14, -80]);
-  const cabinT = usePartTransform(sep, [470, 330, 90], [0, -48, 70], [0, 0, 0], [0, -2, 0]);
-  const hoodT = usePartTransform(sep, [770, 360, 160], [0, -70, 130], [-12, 0, 0]);
-  const engineT = usePartTransform(sep, [770, 470, -180], [0, -120, -120], [0, 0, 0], [0, -4, 0]);
-  const batteryT = usePartTransform(sep, [420, 480, -220], [0, -160, -140], [0, 0, 0], [0, -3, 0]);
-  const fuelT = usePartTransform(sep, [560, 480, -200], [0, -120, -160], [0, 0, 0], [0, -4, 0]);
-  const wheelLT = usePartTransform(sep, [270, 500, -100], [-100, 12, -110]);
-  const wheelRT = usePartTransform(sep, [750, 500, -100], [100, 12, -110]);
-  const brakeLT = usePartTransform(sep, [205, 510, -260], [-150, 24, -140]);
-  const brakeRT = usePartTransform(sep, [815, 510, -260], [150, 24, -140]);
-  const suspLT = usePartTransform(sep, [330, 450, -140], [-90, 0, -90], [-24, 0, 0], [-8, 0, 0]);
-  const suspRT = usePartTransform(sep, [690, 450, -140], [90, 0, -90], [24, 0, 0], [8, 0, 0]);
-  const headlightT = usePartTransform(sep, [885, 355, 220], [0, -50, 140]);
-  const taillightT = usePartTransform(sep, [105, 355, 220], [0, -50, 140]);
+  const cabinT = usePartTransform(sep, [0, -48, 70], [0, 0, 0], [0, -2, 0]);
+  const hoodT = usePartTransform(sep, [0, -70, 130], [-12, 0, 0]);
+  const engineT = usePartTransform(sep, [0, -120, -120], [0, 0, 0], [0, -4, 0]);
+  const batteryT = usePartTransform(sep, [0, -160, -140], [0, 0, 0], [0, -3, 0]);
+  const fuelT = usePartTransform(sep, [0, -120, -160], [0, 0, 0], [0, -4, 0]);
+  const wheelLT = usePartTransform(sep, [-100, 12, -110]);
+  const wheelRT = usePartTransform(sep, [100, 12, -110]);
+  const brakeLT = usePartTransform(sep, [-150, 24, -140]);
+  const brakeRT = usePartTransform(sep, [150, 24, -140]);
+  const suspLT = usePartTransform(sep, [-90, 0, -90], [-24, 0, 0], [-8, 0, 0]);
+  const suspRT = usePartTransform(sep, [90, 0, -90], [24, 0, 0], [8, 0, 0]);
+  const headlightT = usePartTransform(sep, [0, -50, 140]);
+  const taillightT = usePartTransform(sep, [0, -50, 140]);
 
   // Keep the fixed 1000x640 stage scaled to the available viewport.
   useEffect(() => {

@@ -117,7 +117,7 @@ export function ShopsPage() {
 
       {!position ? (
         <Card className="glass-card"><CardContent className="py-14 text-center">
-          <MapPin className="mx-auto mb-4 h-11 w-11 text-blue-400" />
+          <MapPin className="mx-auto mb-4 h-11 w-11 text-lime-400" />
           <h2 className="text-lg font-semibold text-foreground">{t("shops.shareLocationTitle")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{t("shops.privacyNote")}</p>
         </CardContent></Card>

@@ -150,7 +150,7 @@ export function DashboardPage() {
         <MetricCard title={t("ops.activeRequests")} value={loading || !stats ? "—" : stats.active_requests} caption={t("ops.activeRequestsCaption")} icon={<Users className="h-5 w-5 text-lime-600 dark:text-lime-400" />} />
         <MetricCard title={t("ops.completedJobs")} value={loading || !stats ? "—" : stats.completed_jobs} caption={t("ops.completedJobsCaption")} icon={<CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />} />
         <MetricCard title={t("ops.totalEarnings")} value={loading || !stats ? "—" : `${t("common.egp")} ${Number(stats.total_earnings).toLocaleString()}`} caption={t("ops.earningsCaption")} icon={<DollarSign className="h-5 w-5 text-amber-600 dark:text-amber-400" />} />
-        <MetricCard title={t("ops.availability")} value={status === "online" ? t("ops.online") : t("ops.offline")} caption={t("ops.availabilityCaption")} icon={<TrendingUp className="h-5 w-5 text-blue-400" />} />
+        <MetricCard title={t("ops.availability")} value={status === "online" ? t("ops.online") : t("ops.offline")} caption={t("ops.availabilityCaption")} icon={<TrendingUp className="h-5 w-5 text-lime-400" />} />
       </div>
 
       <div className="space-y-4">

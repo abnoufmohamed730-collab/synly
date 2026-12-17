@@ -72,7 +72,7 @@ export function WelcomePage() {
       {/* Footer Features (Glassmorphism Cards) */}
       <footer className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto w-full z-10 pt-6">
         <div className="glass-card glass-glow rounded-2xl p-4 flex items-center gap-3 interactive-scale">
-          <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#D8F338]/15 border border-[#D8F338]/30 flex items-center justify-center text-[#D8F338] flex-shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <span className="text-sm font-medium text-foreground">{t("welcome.feature1")}</span>
@@ -86,7 +86,7 @@ export function WelcomePage() {
         </div>
 
         <div className="glass-card glass-glow rounded-2xl p-4 flex items-center gap-3 interactive-scale">
-          <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#D8F338]/15 border border-[#D8F338]/30 flex items-center justify-center text-[#D8F338] flex-shrink-0">
             <Wrench className="w-5 h-5" />
           </div>
           <span className="text-sm font-medium text-foreground">{t("welcome.feature3")}</span>

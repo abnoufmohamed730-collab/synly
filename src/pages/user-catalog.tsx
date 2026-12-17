@@ -125,7 +125,7 @@ export function UserCatalogPage() {
                   <Card key={item.id} className="glass-card">
                     <CardContent className="p-5">
                       <div className="flex items-center justify-between gap-2">
-                        <Badge variant="outline" className="border-blue-400/30 text-blue-300">
+                        <Badge variant="outline" className="border-[#D8F338]/30 text-[#D8F338]">
                           {item.item_type === "service" ? t("screens.itemService") : t("screens.itemPart")}
                         </Badge>
                         {item.item_type === "part" && (

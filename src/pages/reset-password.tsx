@@ -185,8 +185,8 @@ export function ResetPasswordPage() {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#090A0F] p-4 text-white md:p-8">
-      <div className="ambient-glow float-slow -start-24 -top-24 h-96 w-96 bg-blue-600/20" />
-      <div className="ambient-glow float-slower -bottom-24 -end-24 h-96 w-96 bg-orange-500/15" />
+      <div className="ambient-glow float-slow -start-24 -top-24 h-96 w-96 bg-lime-400/20" />
+      <div className="ambient-glow float-slower -bottom-24 -end-24 h-96 w-96 bg-lime-300/15" />
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between py-2">
         <Link to="/login" className="flex items-center gap-2.5">
           <img src="/logo.png" alt="Synly" className="h-10 w-10 rounded-xl object-cover" />
@@ -199,20 +199,20 @@ export function ResetPasswordPage() {
         <section className="glass-card glass-glow mx-auto w-full max-w-lg animate-[page-enter-active_.35s_ease-out] overflow-hidden rounded-3xl border-white/10 shadow-2xl">
           <div className="p-6 pb-5 sm:p-8">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/15 text-blue-300">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D8F338]/20 bg-[#D8F338]/15 text-[#D8F338]">
                 {status === "success" && <CheckCircle2 className="h-6 w-6" />}
                 {status === "invalid" && <ShieldAlert className="h-6 w-6" />}
                 {(status === "ready" || status === "code" || status === "checking") && <LockKeyhole className="h-6 w-6" />}
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-400">{t("recovery.eyebrow")}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D8F338]">{t("recovery.eyebrow")}</p>
                 <p className="mt-1 text-sm text-slate-400">{t("recovery.subtitle")}</p>
               </div>
             </div>
 
             {status === "checking" && (
               <div className="flex flex-col items-center gap-4 py-10 text-center">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-300" />
+                <Loader2 className="h-8 w-8 animate-spin text-[#D8F338]" />
                 <p className="text-sm text-slate-400">{t("reset.checking")}</p>
               </div>
             )}
@@ -296,7 +296,7 @@ export function ResetPasswordPage() {
                   <Button
                     type="submit"
                     disabled={loading}
-                    className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white shadow-lg shadow-blue-950/40"
+                    className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-[#D8F338]/40"
                   >
                     {loading ? <><Loader2 className="me-2 h-4 w-4 animate-spin" />{t("reset.saving")}</> : <>{t("reset.savePassword")}<Check className="ms-2 h-4 w-4" /></>}
                   </Button>
@@ -311,14 +311,14 @@ export function ResetPasswordPage() {
                 <div className="mt-6 flex flex-col gap-3">
                   <Link
                     to="/forgot-password"
-                    className="flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white"
+                    className="flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B]"
                   >
                     {t("reset.requestNewLink")}
                   </Link>
                   <button
                     type="button"
                     onClick={() => { setStatus("code"); setFieldError(null); }}
-                    className="text-sm font-semibold text-blue-300 hover:text-orange-300"
+                    className="text-sm font-semibold text-[#D8F338] hover:text-[#E2FF5A]"
                   >
                     {t("reset.useCodeInstead")}
                   </button>
@@ -373,7 +373,7 @@ export function ResetPasswordPage() {
                   <Button
                     type="submit"
                     disabled={codeLoading || code.length !== OTP_LENGTH || !email.trim()}
-                    className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white"
+                    className="h-12 w-full rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B]"
                   >
                     {codeLoading ? <><Loader2 className="me-2 h-4 w-4 animate-spin" />{t("recovery.verifying")}</> : t("recovery.verifyCode")}
                   </Button>
@@ -400,7 +400,7 @@ export function ResetPasswordPage() {
                   <button
                     type="button"
                     onClick={handleSignIn}
-                    className="flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-orange-500 font-bold text-white shadow-lg shadow-blue-950/40"
+                    className="flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] font-bold text-[#090A0B] shadow-lg shadow-[#D8F338]/40"
                   >
                     {t("reset.signInNow")}
                   </button>

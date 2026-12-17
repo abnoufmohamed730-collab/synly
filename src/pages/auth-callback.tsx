@@ -90,7 +90,7 @@ export function AuthCallbackPage() {
         <p className="mt-3 text-sm text-slate-300">
           {error || t("ops.callbackWait")}
         </p>
-        {error && <Link to="/login" className="mt-5 inline-block font-semibold text-orange-300 hover:text-orange-200">{t("ops.returnSignIn")}</Link>}
+        {error && <Link to="/login" className="mt-5 inline-block font-semibold text-[#D8F338] hover:text-[#E2FF5A]">{t("ops.returnSignIn")}</Link>}
       </div>
     </main>
   );
