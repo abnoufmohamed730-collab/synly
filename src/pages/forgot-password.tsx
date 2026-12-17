@@ -228,8 +228,8 @@ export function ForgotPasswordPage() {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#090A0F] p-4 text-white md:p-8">
-      <div className="ambient-glow float-slow -start-24 -top-24 h-96 w-96 bg-blue-600/20" />
-      <div className="ambient-glow float-slower -bottom-24 -end-24 h-96 w-96 bg-orange-500/15" />
+      <div className="ambient-glow float-slow -start-24 -top-24 h-96 w-96 bg-lime-400/20" />
+      <div className="ambient-glow float-slower -bottom-24 -end-24 h-96 w-96 bg-lime-300/15" />
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between py-2">
         <Link to="/login" className="flex items-center gap-2.5">
           <img src="/logo.png" alt="Synly" className="h-10 w-10 rounded-xl object-cover" />
@@ -242,7 +242,7 @@ export function ForgotPasswordPage() {
         <section key={recovery.step} className="glass-card glass-glow mx-auto w-full max-w-lg animate-[page-enter-active_.35s_ease-out] overflow-hidden rounded-3xl border-white/10 shadow-2xl">
           <div className="p-6 pb-4 sm:p-8 sm:pb-5">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/15 text-blue-300">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D8F338]/20 bg-[#D8F338]/15 text-[#D8F338]">
                 {icon}
               </div>
               <div>
