@@ -114,10 +114,12 @@ export function scrubText(input: string): string {
  * - Cycles are handled via a WeakSet so a malformed event cannot hang the SDK.
  */
 export function scrubSensitive(value: unknown, key?: string, seen: WeakSet<object> = new WeakSet()): unknown {
-  if (typeof value === "string") {
-    if (key !== undefined && keyIsSensitive(key)) return REDACTED;
-    return scrubText(value);
+  // Redact the whole value for sensitive keys, including objects/arrays
+  // (e.g. a "cookies" object or a "headers" map) rather than leaking children.
+  if (key !== undefined && keyIsSensitive(key)) {
+    return value === null || value === undefined ? value : REDACTED;
   }
+  if (typeof value === "string") return scrubText(value);
   if (value === null || value === undefined) return value;
   if (typeof value === "number" || typeof value === "boolean") return value;
   if (value instanceof Date) return value.toISOString();

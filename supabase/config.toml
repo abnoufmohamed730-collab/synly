@@ -15,3 +15,8 @@ verify_jwt = false
 # re-verifies the caller with auth.getUser() and never accepts an identity
 # from the request body (no IDOR).
 verify_jwt = true
+
+[functions.send-email]
+# Transactional email requires an end-user JWT; the function re-verifies it
+# with auth.getUser() and never trusts identity from the request body.
+verify_jwt = true

@@ -40,6 +40,13 @@ describe("vercel.json CSP connect-src (geo fallback + Sentry ingest)", () => {
     expect(tokens).toContain("https://nominatim.openstreetmap.org");
   });
 
+  it("allows Sentry ingest endpoints for client error monitoring", () => {
+    const tokens = loadConnectSrcTokens();
+    expect(tokens).toContain("https://*.ingest.sentry.io");
+    expect(tokens).toContain("https://*.ingest.us.sentry.io");
+    expect(tokens).toContain("https://*.ingest.de.sentry.io");
+  });
+
   it("keeps Carto, Supabase, and existing CSP hosts intact", () => {
     const tokens = loadConnectSrcTokens();
     expect(tokens).toContain("https://*.supabase.co");

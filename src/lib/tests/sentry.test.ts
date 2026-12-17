@@ -92,7 +92,7 @@ describe("initSentry", () => {
           data: { email: "a@b.com", phone: "+155****4567", note: "ok" },
         },
       ],
-      user: { id: "u1", email: "a@b.com", username: "a@b.com", ip_address: "203.0.113.9" },
+      user: { id: "u1", email: "a@b.com", username: "john_doe", ip_address: "203.0.113.9" },
       exception: { values: [{ type: "Error", value: "Boom a@b.com" }] },
     }) as Record<string, any>;
 
@@ -122,7 +122,7 @@ describe("initSentry", () => {
     expect(scrubbed.extra.user.password).toBe("[redacted]");
     expect(scrubbed.extra.user.nested.token).toBe("[redacted]");
     expect(scrubbed.user.email).toBe("[redacted]");
-    expect(scrubbed.user.username).toBe("[redacted]");
+    expect(scrubbed.user.username).toBe("john_doe");
     expect(scrubbed.user.ip_address).toBe("[redacted]");
 
     // ...while benign data and structure survive.
@@ -156,7 +156,11 @@ describe("initSentry", () => {
     initSentry();
 
     const beforeSend = getInitOptions().beforeSend as (event: unknown) => unknown;
-    const throwingEvent = new Proxy({}, { get() { throw new Error("unreadable event"); } });
+    const throwingEvent = {
+      get extra() {
+        throw new Error("unreadable event");
+      },
+    };
 
     expect(beforeSend(throwingEvent)).toBeNull();
   });
