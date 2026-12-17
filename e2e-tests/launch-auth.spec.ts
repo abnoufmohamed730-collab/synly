@@ -71,7 +71,7 @@ test.describe("launch auth", () => {
     await page.getByLabel("Username").fill("launchuser");
     await page.getByLabel("Email").fill(`launch.validation.${Date.now()}@synly.dev`);
     await page.getByLabel("Password").fill("LaunchPass!2026");
-    await page.getByLabel("Phone Number").fill("+201001234567");
+    await page.getByLabel("Phone Number").fill("+201555000111");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByText("Car Specifications")).toBeVisible();
 
@@ -98,7 +98,7 @@ test.describe("launch auth", () => {
       await page.getByLabel("Username").fill("Launch Signup User");
       await page.getByLabel("Email").fill(email);
       await page.getByLabel("Password").fill(password);
-    await page.getByLabel("Phone Number").fill("+201001234567");
+    await page.getByLabel("Phone Number").fill("+201555000111");
       await page.getByRole("button", { name: "Continue", exact: true }).click();
 
       await page.getByLabel("Car Model").fill("Launch Test Sedan");
@@ -112,7 +112,7 @@ test.describe("launch auth", () => {
       await page.getByRole("radio", { name: "Gasoline" }).check();
 
       await page.getByLabel("Contact Name").fill("Launch Emergency");
-      await page.getByLabel("Contact Phone").fill("+201001234568");
+      await page.getByLabel("Contact Phone").fill("+201555000112");
       await page.getByRole("button", { name: "Continue", exact: true }).click();
 
       await page.getByRole("button", { name: "Create Account" }).click();
