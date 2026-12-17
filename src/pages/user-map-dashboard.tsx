@@ -1,46 +1,43 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "../context/language-context-instance";
 import { useAuth } from "../context/auth-context-instance";
 import { Sidebar } from "../components/sidebar";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { MapComponent } from "../components/MapComponent";
-import batteryArt from "../assets/services/battery.svg";
-import diagnosticsArt from "../assets/services/diagnostics.svg";
-import fuelDeliveryArt from "../assets/services/fuel-delivery.svg";
-import lockoutArt from "../assets/services/lockout.svg";
-import mechanicalArt from "../assets/services/mechanical.svg";
-import roadsideArt from "../assets/services/roadside-assistance.svg";
-import sparePartsArt from "../assets/services/spare-parts.svg";
-import tireChangeArt from "../assets/services/tire-change.svg";
-import towingArt from "../assets/services/towing.svg";
+import batteryArt from "../assets/services/battery.png";
+import diagnosticsArt from "../assets/services/diagnostics.png";
+import fuelDeliveryArt from "../assets/services/fuel-delivery.png";
+import lockoutArt from "../assets/services/lockout.png";
+import mechanicalArt from "../assets/services/mechanical.png";
+import roadsideArt from "../assets/services/roadside-assistance.png";
+import sparePartsArt from "../assets/services/spare-parts.png";
+import tireChangeArt from "../assets/services/tire-change.png";
+import towingArt from "../assets/services/towing.png";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { getCustomerRequests, searchNearbyCenters, subscribeToCustomerRequestChanges, type NearbyCenter, type ServiceRequest } from "../services/request-service";
-import { Menu, Car, Search, Navigation, Plus, ArrowRight, ChevronUp } from "lucide-react";
+import { Menu, Car, Search, Navigation, Plus, ArrowRight, ChevronUp, RotateCw } from "lucide-react";
 import { cn } from "../lib/utils";
 import { useBottomOverlayHeight } from "../hooks/use-bottom-overlay-height";
 import { toast } from "sonner";
 
-const quickActions = [
-  { key: "map.towing", image: towingArt },
-  { key: "map.battery", image: batteryArt },
-  { key: "map.tire", image: tireChangeArt },
-  { key: "map.fuel", image: fuelDeliveryArt },
-  { key: "map.lockout", image: lockoutArt },
-  { key: "map.mechanical", image: mechanicalArt },
-];
+// ── Consolidated card / tile styling ─────────────────────────────────────────
+// Shared base classes keep cards and tiles visually consistent across dark
+// slate surfaces, amber/orange accents, and service illustrations.
 
-const statusTranslationKeys: Record<string, string> = {
-  pending: "ops.pending",
-  offered: "ops.offered",
-  accepted: "ops.accepted",
-  in_progress: "ops.inProgress",
-  completed: "ops.completed",
-  cancelled: "ops.cancelled",
-};
+const SERVICE_CARD_BASE =
+  "group relative rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all duration-300 ease-out hover:border-blue-500/40 hover:bg-white/10";
+
+const SERVICE_CARD_HERO =
+  "border-orange-500/30 bg-gradient-to-br from-orange-500/15 via-orange-500/5 to-transparent hover:border-orange-500/50 hover:from-orange-500/20";
+
+const QUICK_TILE_BASE =
+  "flex flex-col items-center gap-1.5 rounded-xl border border-white/5 bg-white/5 p-3 transition-all duration-200 ease-out hover:border-blue-500/30 hover:bg-white/10";
+
+const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-offset-2";
 
 export function UserMapDashboardPage() {
   const { t } = useLanguage();
@@ -58,6 +55,32 @@ export function UserMapDashboardPage() {
   const sheetCardRef = useRef<HTMLDivElement>(null);
   const bottomOverlayHeight = useBottomOverlayHeight(sheetCardRef, sheetExpanded);
 
+  // Memoized static configs — stable references across re-renders.
+  const quickActions = useMemo(
+    () => [
+      { key: "map.towing", image: towingArt },
+      { key: "map.battery", image: batteryArt },
+      { key: "map.tire", image: tireChangeArt },
+      { key: "map.fuel", image: fuelDeliveryArt },
+      { key: "map.lockout", image: lockoutArt },
+      { key: "map.mechanical", image: mechanicalArt },
+    ],
+    [],
+  );
+
+  const statusTranslationKeys = useMemo(
+    () => ({
+      pending: "ops.pending",
+      offered: "ops.offered",
+      accepted: "ops.accepted",
+      in_progress: "ops.inProgress",
+      completed: "ops.completed",
+      cancelled: "ops.cancelled",
+    }),
+    [],
+  );
+
+  // ── Nearby center search (debounced, with clean teardown) ──────────────────
   useEffect(() => {
     if (!position) return;
     let active = true;
@@ -70,13 +93,16 @@ export function UserMapDashboardPage() {
         serviceType,
         openNow: openNow === "all" ? null : openNow === "open",
         query: search,
-      }).then((results) => {
-        if (active) setCenters(results);
-      }).catch(() => {
-        if (active) toast.error(t("shops.loadError"));
-      }).finally(() => {
-        if (active) setNearbyLoading(false);
-      });
+      })
+        .then((results) => {
+          if (active) setCenters(results);
+        })
+        .catch(() => {
+          if (active) toast.error(t("shops.loadError"));
+        })
+        .finally(() => {
+          if (active) setNearbyLoading(false);
+        });
     }, 250);
     return () => {
       active = false;
@@ -84,40 +110,55 @@ export function UserMapDashboardPage() {
     };
   }, [position, serviceType, openNow, search, t]);
 
+  // ── Active request refresh on user change (clean teardown via active flag) ─
   useEffect(() => {
     if (!user) return;
     let active = true;
     const refreshActiveRequest = async () => {
       try {
         const requests = await getCustomerRequests(user.id);
-        if (active) setActiveRequest(requests.find((request) => ["pending", "offered", "accepted", "in_progress"].includes(request.status)) ?? null);
+        if (active)
+          setActiveRequest(
+            requests.find((request) =>
+              ["pending", "offered", "accepted", "in_progress"].includes(request.status),
+            ) ?? null,
+          );
       } catch {
         if (active) toast.error(t("screens.activeRequestLoadFailed"));
       }
     };
     void refreshActiveRequest();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [user?.id, t]);
 
+  // ── Subscribe to customer request changes (unsubscribe on unmount) ─────────
   useEffect(() => {
     if (!user) return;
     return subscribeToCustomerRequestChanges(user.id, () => {
       void getCustomerRequests(user.id).then((requests) => {
-        const nextActive = requests.find((request) => ["pending", "offered", "accepted", "in_progress"].includes(request.status)) ?? null;
-        setActiveRequest((current) => (current?.id === nextActive?.id ? current : nextActive));
+        const nextActive =
+          requests.find((request) =>
+            ["pending", "offered", "accepted", "in_progress"].includes(request.status),
+          ) ?? null;
+        setActiveRequest((current) =>
+          current?.id === nextActive?.id ? current : nextActive,
+        );
       }).catch((error: Error) => toast.error(error.message));
     });
   }, [user?.id]);
 
-  const handleLocate = () => {
+  // ── Memoized event handlers ────────────────────────────────────────────────
+  const handleLocate = useCallback(() => {
     setSheetExpanded(false);
-  };
+  }, []);
 
-  const handleMapDragStart = () => {
+  const handleMapDragStart = useCallback(() => {
     setSheetExpanded(false);
-  };
+  }, []);
 
-  const handleSearch = () => {
+  const handleSearch = useCallback(() => {
     if (position) return;
     if (!navigator.geolocation) {
       toast.error(t("shops.locationUnavailable"));
@@ -127,7 +168,7 @@ export function UserMapDashboardPage() {
       ({ coords }) => setPosition({ lat: coords.latitude, lng: coords.longitude }),
       () => toast.error(t("shops.locationPermission")),
     );
-  };
+  }, [position, t]);
 
   return (
     <div className="relative h-screen overflow-hidden bg-[#090A0F]">
@@ -137,20 +178,24 @@ export function UserMapDashboardPage() {
 
       {/* Map */}
       <MapComponent
-            zoom={12}
-            centers={centers}
-            onUserLocation={setPosition}
-            onLocate={handleLocate}
-            onMapDragStart={handleMapDragStart}
-            userPosition={position}
-            bottomOverlayHeight={bottomOverlayHeight}
-          />
+        zoom={12}
+        centers={centers}
+        onUserLocation={setPosition}
+        onLocate={handleLocate}
+        onMapDragStart={handleMapDragStart}
+        userPosition={position}
+        bottomOverlayHeight={bottomOverlayHeight}
+      />
 
       {/* Top-left: hamburger + language switcher */}
       <div className="absolute top-4 start-4 z-30 flex items-center gap-2">
         <button
           onClick={() => setSidebarOpen(true)}
-          className="glass-btn h-10 w-10 shadow-lg"
+          className={cn(
+            "glass-btn h-10 w-10 shadow-lg touch-manipulation",
+            FOCUS_RING,
+            "interactive-scale",
+          )}
           aria-label={t("screens.openMenu")}
         >
           <Menu className="h-5 w-5" />
@@ -167,7 +212,9 @@ export function UserMapDashboardPage() {
           <Car className="h-3.5 w-3.5" />
           {t("common.userMode")}
         </Badge>
-        <div className="glass-btn h-10 w-10 rounded-full shadow-lg">
+        <div
+          className={cn("glass-btn h-10 w-10 rounded-full shadow-lg touch-manipulation", FOCUS_RING, "interactive-scale")}
+        >
           <span className="text-sm font-bold text-blue-300">
             {user?.businessName?.charAt(0).toUpperCase() || "A"}
           </span>
@@ -178,11 +225,26 @@ export function UserMapDashboardPage() {
         <div className="absolute top-20 inset-x-4 z-40 mx-auto max-w-md glass-sheet rounded-2xl border border-blue-400/20 p-4 shadow-2xl">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-300">{t("screens.activeRequest")}</p>
-              <p className="mt-1 truncate font-semibold text-white">{t(`userRequests.${activeRequest.request_type}`)} · {statusTranslationKeys[activeRequest.status] ? t(statusTranslationKeys[activeRequest.status]) : activeRequest.status.replace(/_/g, " ")}</p>
-              <p className="text-xs text-slate-300">{t("screens.offersReceived", { count: activeRequest.offers?.length ?? 0 })}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-300">
+                {t("screens.activeRequest")}
+              </p>
+              <p className="mt-1 truncate font-semibold text-white">
+                {t(`userRequests.${activeRequest.request_type}`)} ·
+                {statusTranslationKeys[activeRequest.status]
+                  ? t(statusTranslationKeys[activeRequest.status])
+                  : activeRequest.status.replace(/_/g, " ")}
+              </p>
+              <p className="text-xs text-slate-300">
+                {t("screens.offersReceived", { count: activeRequest.offers?.length ?? 0 })}
+              </p>
             </div>
-            <Button size="sm" onClick={() => navigate("/user/requests")} className="shrink-0 bg-blue-600 text-white hover:bg-blue-500">{t("common.track")}</Button>
+            <Button
+              size="sm"
+              onClick={() => navigate("/user/requests")}
+              className={cn("shrink-0 bg-blue-600 text-white hover:bg-blue-500 touch-manipulation", FOCUS_RING, "interactive-scale")}
+            >
+              {t("common.track")}
+            </Button>
           </div>
         </div>
       )}
@@ -199,13 +261,18 @@ export function UserMapDashboardPage() {
           {/* Drag handle / expand pill */}
           <button
             onClick={() => setSheetExpanded((v) => !v)}
-            className="mx-auto mb-3 flex h-6 w-16 items-center justify-center rounded-full bg-blue-600/25 transition-colors hover:bg-blue-600/35 interactive-scale"
+            className={cn(
+              "mx-auto mb-3 flex h-6 w-16 items-center justify-center rounded-full bg-blue-600/25 transition-colors hover:bg-blue-600/35 interactive-scale touch-manipulation",
+              FOCUS_RING,
+            )}
             aria-label={sheetExpanded ? t("screens.collapsePanel") : t("screens.expandPanel")}
+            aria-pressed={sheetExpanded}
+            data-testid="dashboard-sheet-expand"
           >
             <ChevronUp
               className={cn(
                 "h-4 w-4 text-blue-300 transition-transform duration-400 ease-out",
-                sheetExpanded ? "rotate-0" : "rotate-180"
+                sheetExpanded ? "rotate-0" : "rotate-180",
               )}
             />
           </button>
@@ -221,7 +288,11 @@ export function UserMapDashboardPage() {
               </div>
               <Button
                 onClick={() => navigate("/user/requests")}
-                className="hidden sm:inline-flex bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
+                className={cn(
+                  "hidden sm:inline-flex bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white touch-manipulation",
+                  FOCUS_RING,
+                  "interactive-scale",
+                )}
               >
                 <Plus className="h-4 w-4 me-2" />
                 {t("common.newRequest")}
@@ -233,7 +304,14 @@ export function UserMapDashboardPage() {
               {/* Large card: Roadside Assistance */}
               <button
                 onClick={() => navigate("/user/requests")}
-                className="group relative overflow-hidden rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/15 via-orange-500/5 to-transparent p-4 text-left transition-all hover:border-orange-500/50 hover:from-orange-500/20 md:col-span-2 interactive-scale"
+                className={cn(
+                  SERVICE_CARD_BASE,
+                  SERVICE_CARD_HERO,
+                  "md:col-span-2 interactive-scale touch-manipulation",
+                  FOCUS_RING,
+                )}
+                aria-label={t("map.roadside")}
+                data-testid="dashboard-service-card-roadside"
               >
                 <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-orange-500/10 blur-2xl transition-all group-hover:bg-orange-500/20" />
                 <div className="relative flex items-center gap-4">
@@ -241,6 +319,7 @@ export function UserMapDashboardPage() {
                     src={roadsideArt}
                     alt=""
                     aria-hidden="true"
+                    draggable={false}
                     className="pointer-events-none absolute -bottom-6 -right-6 h-48 w-96 object-contain opacity-90"
                   />
                   <div className="relative z-10 flex-1">
@@ -257,7 +336,9 @@ export function UserMapDashboardPage() {
               {/* Spare Parts Orders */}
               <button
                 onClick={() => navigate("/user/shops")}
-                className="group relative rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all hover:border-blue-500/40 hover:bg-white/10"
+                className={cn(SERVICE_CARD_BASE, "interactive-scale touch-manipulation", FOCUS_RING)}
+                aria-label={t("map.spareParts")}
+                data-testid="dashboard-service-card-spare-parts"
               >
                 <div className="relative flex items-center gap-3 pr-16">
                   <div className="min-w-0">
@@ -268,6 +349,7 @@ export function UserMapDashboardPage() {
                     src={sparePartsArt}
                     alt=""
                     aria-hidden="true"
+                    draggable={false}
                     className="pointer-events-none absolute -bottom-4 -right-4 h-24 w-36 object-contain opacity-90"
                   />
                 </div>
@@ -276,7 +358,9 @@ export function UserMapDashboardPage() {
               {/* Diagnostics & Inspection */}
               <button
                 onClick={() => navigate("/user/shops")}
-                className="group relative rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all hover:border-blue-500/40 hover:bg-white/10 interactive-scale"
+                className={cn(SERVICE_CARD_BASE, "interactive-scale touch-manipulation", FOCUS_RING)}
+                aria-label={t("map.diagnostics")}
+                data-testid="dashboard-service-card-diagnostics"
               >
                 <div className="relative flex items-center gap-3 pr-16">
                   <div className="min-w-0">
@@ -287,6 +371,7 @@ export function UserMapDashboardPage() {
                     src={diagnosticsArt}
                     alt=""
                     aria-hidden="true"
+                    draggable={false}
                     className="pointer-events-none absolute -bottom-4 -right-4 h-24 w-36 object-contain opacity-90"
                   />
                 </div>
@@ -299,9 +384,18 @@ export function UserMapDashboardPage() {
                 <button
                   key={action.key}
                   onClick={() => navigate("/user/requests")}
-                  className="flex flex-col items-center gap-1.5 rounded-xl border border-white/5 bg-white/5 p-3 transition-colors hover:border-blue-500/30 hover:bg-white/10 interactive-scale"
+                  className={cn(QUICK_TILE_BASE, "interactive-scale touch-manipulation", FOCUS_RING)}
+                  aria-pressed="false"
+                  aria-label={t(action.key)}
+                  data-testid={cn(`dashboard-quick-tile-${action.key.split(".").pop()}`)}
                 >
-                  <img src={action.image} alt="" aria-hidden="true" className="h-12 w-12 object-contain mb-1" />
+                  <img
+                    src={action.image}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    className="h-12 w-12 object-contain mb-1"
+                  />
                   <span className="text-[11px] font-medium text-slate-300">{t(action.key)}</span>
                 </button>
               ))}
@@ -319,15 +413,37 @@ export function UserMapDashboardPage() {
               />
               <button
                 onClick={handleSearch}
-                className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg bg-blue-500 p-2 text-white shadow-lg shadow-blue-500/30 hover:bg-blue-600 transition-colors"
+                disabled={nearbyLoading}
                 aria-label={t("common.search")}
+                aria-busy={nearbyLoading}
+                data-testid="dashboard-search-button"
+                className={cn(
+                  "absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-white shadow-lg shadow-blue-500/30 transition-all duration-200 ease-out disabled:opacity-60 disabled:cursor-not-allowed touch-manipulation",
+                  nearbyLoading
+                    ? "bg-blue-500/60"
+                    : "bg-blue-500 hover:bg-blue-600",
+                  FOCUS_RING,
+                  "interactive-scale",
+                )}
               >
-                <Navigation className="h-4 w-4" />
+                {nearbyLoading ? (
+                  <RotateCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Navigation className="h-4 w-4" />
+                )}
               </button>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <Select value={serviceType || "all"} onValueChange={(value) => setServiceType(value === "all" ? "" : value)}>
-                <SelectTrigger className="glass-input h-10 text-white" aria-label={t("shops.filterServiceAria")}><SelectValue placeholder={t("shops.allServices")} /></SelectTrigger>
+              <Select
+                value={serviceType || "all"}
+                onValueChange={(value) => setServiceType(value === "all" ? "" : value)}
+              >
+                <SelectTrigger
+                  className={cn("glass-input h-10 text-white", FOCUS_RING)}
+                  aria-label={t("shops.filterServiceAria")}
+                >
+                  <SelectValue placeholder={t("shops.allServices")} />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t("shops.allServices")}</SelectItem>
                   <SelectItem value="Mechanical Repair">{t("shops.mechanicalRepair")}</SelectItem>
@@ -338,7 +454,12 @@ export function UserMapDashboardPage() {
                 </SelectContent>
               </Select>
               <Select value={openNow} onValueChange={setOpenNow}>
-                <SelectTrigger className="glass-input h-10 text-white" aria-label={t("shops.filterAvailabilityAria")}><SelectValue /></SelectTrigger>
+                <SelectTrigger
+                  className={cn("glass-input h-10 text-white", FOCUS_RING)}
+                  aria-label={t("shops.filterAvailabilityAria")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t("shops.anyAvailability")}</SelectItem>
                   <SelectItem value="open">{t("shops.openNow")}</SelectItem>
@@ -347,7 +468,11 @@ export function UserMapDashboardPage() {
               </Select>
             </div>
             <p className="mt-2 text-xs text-slate-400" aria-live="polite">
-              {!position ? t("screens.allowLocationDiscover") : nearbyLoading ? t("screens.searchingNearby") : t("screens.centersNearby", { count: centers.length })}
+              {!position
+                ? t("screens.allowLocationDiscover")
+                : nearbyLoading
+                  ? t("screens.searchingNearby")
+                  : t("screens.centersNearby", { count: centers.length })}
             </p>
           </div>
         </div>

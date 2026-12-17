@@ -12,7 +12,10 @@
     "preview": "vite preview",
     "test": "playwright test --config playwright-dyad.config.ts",
     "test:e2e:live": "playwright test e2e-tests/phase1-phase2-live.spec.ts --headed",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "test:unit:live": "vitest run src/lib/tests/live-sync.test.ts src/lib/tests/live-tracking-logic.test.ts src/services/__tests__/live-order-subscription.test.ts src/services/__tests__/live-order-service.test.ts",
+    "verify:functions": "node scripts/check-edge-functions.mjs",
+    "verify:worker": "node scripts/check-cloudflare-worker.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

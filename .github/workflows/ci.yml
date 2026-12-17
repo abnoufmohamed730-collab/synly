@@ -21,6 +21,8 @@ jobs:
       - run: pnpm lint
       - name: Unit tests (Vitest)
         run: pnpm test:unit
+      - name: Live tracking unit tests (explicit gate)
+        run: pnpm test:unit:live
       - run: pnpm build
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}

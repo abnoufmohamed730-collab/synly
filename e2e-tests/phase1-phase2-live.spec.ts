@@ -3,7 +3,9 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { getCustomerRlsClient, createLiveFixture, cleanupLiveFixture, provisionLiveFixture, type LiveFixture } from "./fixtures/phase1-phase2-live";
 
-test.use({ launchOptions: { headless: false, slowMo: 1000 }, viewport: { width: 1280, height: 720 }, video: { mode: "on", size: { width: 1280, height: 720 } } });
+const liveHeadless = process.env.DYAD_LIVE_HEADLESS === "true";
+const liveVideo = process.env.DYAD_LIVE_VIDEO === "off" ? "off" : { mode: "on" as const, size: { width: 1280, height: 720 } };
+test.use({ launchOptions: { headless: liveHeadless, slowMo: 1000 }, viewport: { width: 1280, height: 720 }, video: liveVideo });
 
 let fixture: LiveFixture | undefined;
 test.beforeEach(async () => { fixture = await createLiveFixture(); await provisionLiveFixture(fixture); });
