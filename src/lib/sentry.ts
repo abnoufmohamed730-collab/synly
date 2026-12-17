@@ -1,18 +1,15 @@
 import * as Sentry from "@sentry/react";
 import { scrubSensitive } from "./sentry-scrub";
 
-const DSN_KEY = "VITE_SENTRY_DSN" as const;
-const RELEASE_KEY = "VITE_SENTRY_RELEASE" as const;
-
 let initialized = false;
 
 export function getSentryDsn(): string {
-  const value = import.meta.env[DSN_KEY];
+  const value = import.meta.env.VITE_SENTRY_DSN;
   return typeof value === "string" ? value.trim() : "";
 }
 
 function getRelease(): string | undefined {
-  const value = import.meta.env[RELEASE_KEY];
+  const value = import.meta.env.VITE_SENTRY_RELEASE;
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 

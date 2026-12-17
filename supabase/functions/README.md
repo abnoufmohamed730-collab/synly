@@ -27,6 +27,40 @@ Local origins `http://localhost:5173`, `http://127.0.0.1:5173`, and `http://loca
 
 Keep `OTP_HASH_SECRET` consistent across `send-otp`, `verify-otp`, and `reset-password`. If the OTP hash/HMAC format or secret changes, deploy `send-otp` and `verify-otp` together (and deploy `reset-password` with the same secret) so stored hashes and token checks remain compatible.
 
+## Transactional email (`send-email` Edge Function)
+
+`POST /functions/v1/send-email` sends a single email through Resend. It requires a valid end-user JWT (`supabase/config.toml` sets `verify_jwt = true`; the function also calls `auth.getUser()`), so identity comes only from the token and the request body never carries a user id (no IDOR).
+
+Secrets, set in **Supabase → Edge Functions → Secrets** (or `supabase secrets set`):
+
+- `RESEND_API_KEY` — Resend API key (`re_...`). Server-side only; never a `VITE_*` variable and never committed.
+- `RESEND_FROM_EMAIL` — verified sender, e.g. `Acme <no-reply@example.com>`; the sender domain must be verified in Resend.
+
+Deploy:
+
+```bash
+supabase secrets set RESEND_API_KEY=<resend-api-key> RESEND_FROM_EMAIL=<sender-email>
+supabase functions deploy send-email
+```
+
+Request body (JSON, one recipient per request; unknown fields are ignored):
+
+```json
+{ "to": "customer@example.com", "subject": "Your order is confirmed", "text": "Thanks for your order." }
+```
+
+`html` may replace or accompany `text`. A Resend template can be sent with either an id string or an object:
+
+```json
+{ "to": "customer@example.com", "subject": "Welcome", "template": { "id": "welcome_email", "variables": { "NAME": "Ada" } } }
+```
+
+When a template is used, `text`/`html` must not be provided (Resend rejects that combination); the validator drops empty placeholders in that case. `locale` is optional and must be `"en"` or `"ar"`; it is forwarded as a Resend tag.
+
+Responses: `200 {"ok":true,"id":"<resend-id>"}` on success; `400 code:"invalid_request"` with a safe validation message; `503` when server secrets are missing/invalid; `502 code:"resend_error"` with a generic message when Resend rejects the request or the network call fails. The function logs only the HTTP status and a sanitized provider code — never the API key, request body, or full Resend body.
+
+This is an authenticated sender endpoint: callers should only send to recipients they are authorized to contact. Abuse controls are the caller's responsibility unless you add rate limiting. Email contents must not include credentials, one-time codes, or other secrets; use the dedicated auth/OTP flows for those.
+
 ## GitHub Actions build variables
 
 Add these repository **Actions Variables** for the production build:
@@ -36,6 +70,7 @@ Add these repository **Actions Variables** for the production build:
 - `VITE_MAP_TILE_URL` (licensed/self-hosted tile endpoint appropriate for deployment)
 - `VITE_MAP_TILE_ATTRIBUTION` (provider-required attribution)
 - Optional CAPTCHA public settings: `VITE_OTP_CAPTCHA_PROVIDER` and `VITE_OTP_CAPTCHA_SITE_KEY` (must match the Edge Function provider)
+- Optional Sentry client DSN: `VITE_SENTRY_DSN` (leave unset to keep Sentry disabled); `VITE_SENTRY_RELEASE` when CI needs a fixed release
 
 The production `Content-Security-Policy` in `vercel.json` permits common OSM, Mapbox, Carto, MapTiler, and Esri tile hosts. For any other licensed provider, add the exact hostname (or the narrowest necessary subdomain wildcard) from `VITE_MAP_TILE_URL` to `img-src` in `vercel.json`; Vercel's static headers do not automatically derive CSP from Vite build variables. Keep the host HTTPS and retain the provider-required attribution. If enabling CAPTCHA, preserve the configured provider's script, frame, and connect hosts in the matching CSP directives.
 
@@ -49,8 +84,8 @@ Use separate Supabase projects for development/staging and production. Confirm t
 
 Run `pnpm verify:functions` to type-check every Supabase Edge Function
 entrypoint (`send-otp`, `verify-otp`, `reset-password`, `delete-account`,
-`cleanup-verification-docs`) and `supabase/functions/_shared/http.ts` with
-`deno check` (Deno/Edge runtime). Requires Deno (install via
+`cleanup-verification-docs`, `send-email`), `send-email/validation.ts`, and
+`supabase/functions/_shared/http.ts` with `deno check` (Deno/Edge runtime). Requires Deno (install via
 <https://deno.land/install>, or the CI `denoland/setup-deno` step); CI enforces
 it in the `edge-and-worker-verify` job. Locally the script clean-skips when deno
 is absent unless `FORCE_DENO_CHECK=1`.

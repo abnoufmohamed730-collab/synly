@@ -37,8 +37,15 @@ const MAX_VARIABLE_VALUE_LENGTH = 2_000;
 const EMAIL_PATTERN = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/;
 const TEMPLATE_ID_PATTERN = /^[A-Za-z0-9_-]{1,200}$/;
 const VARIABLE_KEY_PATTERN = /^[A-Za-z0-9_]{1,50}$/;
-const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F]/;
 const UNSAFE_VARIABLE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function hasControlChars(value: string): boolean {
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
+}
 
 function fail(error: string): Result<never> {
   return { ok: false, error };
@@ -122,7 +129,7 @@ export function validateEmailPayload(input: unknown): EmailValidationResult {
   if (
     !subject ||
     subject.length > MAX_SUBJECT_LENGTH ||
-    CONTROL_CHAR_PATTERN.test(subject)
+    hasControlChars(subject)
   ) {
     return fail("A non-empty subject of at most 200 characters is required.");
   }

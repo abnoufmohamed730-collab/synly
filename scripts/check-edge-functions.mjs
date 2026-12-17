@@ -17,6 +17,8 @@ const targets = [
   "supabase/functions/reset-password/index.ts",
   "supabase/functions/delete-account/index.ts",
   "supabase/functions/cleanup-verification-docs/index.ts",
+  "supabase/functions/send-email/index.ts",
+  "supabase/functions/send-email/validation.ts",
   "supabase/functions/_shared/http.ts",
 ];
 

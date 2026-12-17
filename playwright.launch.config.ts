@@ -10,13 +10,13 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     ...base.use,
-    baseURL: "http://127.0.0.1:4180",
+    baseURL: "http://127.0.0.1:4181",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "pnpm exec vite --host 127.0.0.1 --port 4180 --strictPort --bypass-lock",
-    url: "http://127.0.0.1:4180",
+    command: "pnpm exec vite --host 127.0.0.1 --port 4181 --strictPort --bypass-lock",
+    url: "http://127.0.0.1:4181",
     reuseExistingServer: false,
     timeout: 120_000,
   },

@@ -37,6 +37,7 @@ const VendorOrdersPage = lazy(() => import("./pages/orders").then((module) => ({
 const PrivacyPage = lazy(() => import("./pages/privacy").then((module) => ({ default: module.PrivacyPage })));
 const TermsPage = lazy(() => import("./pages/terms").then((module) => ({ default: module.TermsPage })));
 const SupportPage = lazy(() => import("./pages/support").then((module) => ({ default: module.SupportPage })));
+const LandingPage = lazy(() => import("./pages/landing").then((module) => ({ default: module.LandingPage })));
 
 export default function App() {
   return (
@@ -47,7 +48,8 @@ export default function App() {
             <BrowserRouter>
               <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#090A0F] text-slate-300">Loading…</div>}>
                 <Routes>
-                  <Route path="/" element={<WelcomePage />} />
+                  <Route path="/" element={<LandingPage />} />
+                  <Route path="/welcome" element={<WelcomePage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
