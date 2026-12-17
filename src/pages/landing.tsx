@@ -1,18 +1,8 @@
-import { useCallback, useRef, useState } from "react";
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { memo, useCallback, useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useSpring, useMotionValueEvent } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
-import {
-  Activity,
-  ArrowRight,
-  Battery,
-  ChevronDown,
-  KeyRound,
-  ShieldCheck,
-  Truck,
-  Sun,
-  Moon,
-} from "lucide-react";
+import { ArrowRight, Battery, ChevronDown, KeyRound, ShieldCheck, Sun, Moon, Truck } from "lucide-react";
 import { useLanguage } from "../context/language-context-instance";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { Button } from "../components/ui/button";
@@ -28,6 +18,7 @@ import {
 import { InteractiveCarShowcase, type HotspotId } from "../components/landing/InteractiveCarShowcase";
 
 type ServiceId = "diagnostics" | "towing" | "lockout" | "roadside";
+type ChapterId = 0 | 1 | 2 | 3 | 4;
 
 const SERVICES: ReadonlyArray<{
   id: ServiceId;
@@ -49,16 +40,16 @@ const HOTSPOT_TO_SERVICE: Record<HotspotId, ServiceId> = {
   body: "roadside",
 };
 
-const FEATURES: ReadonlyArray<{
-  titleKey: string;
-  descKey: string;
-  icon: typeof ShieldCheck;
-  delay: number;
-}> = [
-  { titleKey: "landing.feature.technicianTitle", descKey: "landing.feature.technicianDesc", icon: ShieldCheck, delay: 0 },
-  { titleKey: "landing.feature.dispatchTitle", descKey: "landing.feature.dispatchDesc", icon: Activity, delay: 120 },
-  { titleKey: "landing.feature.partsTitle", descKey: "landing.feature.partsDesc", icon: Battery, delay: 240 },
+// Scroll-fraction each quick chapter button targets (0..1 across the track).
+const CHAPTER_TARGETS: ReadonlyArray<{ chapter: 1 | 2 | 3; fraction: number }> = [
+  { chapter: 1, fraction: 0.28 },
+  { chapter: 2, fraction: 0.51 },
+  { chapter: 3, fraction: 0.73 },
 ];
+
+const chapterForProgress = (p: number): ChapterId => (p < 0.16 ? 0 : p < 0.4 ? 1 : p < 0.62 ? 2 : p < 0.84 ? 3 : 4);
+
+const MemoShowcase = memo(InteractiveCarShowcase);
 
 export function LandingPage() {
   const { t } = useLanguage();
@@ -66,33 +57,38 @@ export function LandingPage() {
   const { theme, setTheme } = useTheme();
   const reduced = useReducedMotion();
 
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const [selected, setSelected] = useState<ServiceId | null>(null);
-  const [activeCard, setActiveCard] = useState<ServiceId | null>(null);
-  const sectionRef = useRef<HTMLDivElement | null>(null);
+  const [activeChapter, setActiveChapter] = useState<ChapterId>(0);
+  const [pct, setPct] = useState(0);
 
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start end", "end start"],
+  const { scrollYProgress } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
+  const smooth = useSpring(scrollYProgress, reduced ? { stiffness: 1000, damping: 50 } : { stiffness: 90, damping: 20, mass: 0.9 });
+
+  useMotionValueEvent(smooth, "change", (value) => {
+    const next = chapterForProgress(value);
+    setActiveChapter((prev) => (prev === next ? prev : next));
+    const rounded = Math.round(value * 100);
+    setPct((prev) => (prev === rounded ? prev : rounded));
   });
-
-  const [explode, setExplode] = useState(0);
-  useMotionValueEvent(scrollYProgress, "change", (value) => {
-    if (!reduced) setExplode(Math.min(1, Math.max(0, value)));
-  });
-
-  const cardOneY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -70]);
-  const cardTwoY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -130]);
-  const cardThreeY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -40]);
-  const stageScale = useTransform(scrollYProgress, [0, 1], [0.96, 1]);
 
   const openService = useCallback((id: ServiceId) => setSelected(id), []);
   const handleHotspot = useCallback((id: HotspotId) => {
-    const service = HOTSPOT_TO_SERVICE[id];
-    setActiveCard(service);
-    setSelected(service);
+    setSelected(HOTSPOT_TO_SERVICE[id]);
   }, []);
 
+  const scrollToChapter = useCallback(
+    (fraction: number) => {
+      const el = trackRef.current;
+      if (!el) return;
+      const max = el.offsetHeight - window.innerHeight;
+      window.scrollTo({ top: Math.max(0, fraction * max), behavior: reduced ? "auto" : "smooth" });
+    },
+    [reduced],
+  );
+
   const selectedService = selected ? SERVICES.find((s) => s.id === selected) : null;
+  const chapterKey = activeChapter === 1 ? "certified" : activeChapter === 2 ? "emergency" : activeChapter === 3 ? "parts" : "";
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#07080d] text-foreground">
@@ -100,7 +96,6 @@ export function LandingPage() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-32 start-1/4 h-[28rem] w-[28rem] rounded-full bg-orange-500/15 blur-3xl" />
         <div className="absolute top-1/3 -end-32 h-[24rem] w-[24rem] rounded-full bg-amber-400/10 blur-3xl" />
-        <div className="absolute bottom-0 start-0 h-[20rem] w-[20rem] rounded-full bg-blue-600/10 blur-3xl" />
       </div>
 
       {/* Header */}
@@ -131,159 +126,168 @@ export function LandingPage() {
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
+          <Button onClick={() => navigate("/login")} variant="outline" size="sm">
+            {t("landing.hero.signIn")}
+          </Button>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-4 pb-16 pt-8 md:grid-cols-2 md:px-8 md:pb-24 md:pt-16">
-        <div className="max-w-xl">
-          <Badge variant="outline" className="mb-5 gap-2 border-orange-400/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-300">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75 motion-reduce:animate-none" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-orange-400" />
-            </span>
-            {t("landing.hero.badge")}
-          </Badge>
-          <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl">
-            {t("landing.hero.title")}{" "}
-            <span className="bg-gradient-to-r from-orange-400 via-amber-300 to-yellow-400 bg-clip-text text-transparent">
-              {t("landing.hero.titleHighlight")}
-            </span>
-          </h1>
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
-            {t("landing.hero.subtitle")}
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button onClick={() => navigate("/register")} size="lg" className="bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600">
-              {t("landing.hero.ctaPrimary")}
-              <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
-            </Button>
-            <Button onClick={() => navigate("/login")} size="lg" variant="outline" className="border-white/15 bg-white/5 text-foreground hover:bg-white/10">
-              {t("landing.hero.ctaSecondary")}
-            </Button>
+      {/* Scroll-driven stage */}
+      <div ref={trackRef} className="relative" style={{ height: "500vh" }}>
+        <div className="sticky top-0 flex h-dvh items-center overflow-hidden">
+          {/* Car — right on desktop, top on mobile */}
+          <div className="absolute inset-y-0 inset-x-0 hidden items-center justify-center lg:flex">
+            <div className="flex h-full w-[74%] max-w-[940px] items-center justify-center">
+              <MemoShowcase
+                explodeAmount={smooth}
+                onHotspot={handleHotspot}
+                showControls={false}
+                size="lg"
+                className="pointer-events-auto w-full"
+              />
+            </div>
           </div>
-          <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
-            <ChevronDown className="h-4 w-4 animate-bounce motion-reduce:animate-none" />
-            {t("landing.hero.scrollHint")}
+          <div className="absolute inset-x-0 top-[14%] flex justify-center lg:hidden">
+            <div className="w-[150vw] max-w-none">
+              <MemoShowcase
+                explodeAmount={smooth}
+                onHotspot={handleHotspot}
+                showControls={false}
+                size="sm"
+                className="pointer-events-auto w-full"
+              />
+            </div>
           </div>
-        </div>
 
-        <InteractiveCarShowcase
-          showControls
-          onHotspot={handleHotspot}
-          className="w-full"
-        />
-      </section>
-
-      {/* Quick service connectors */}
-      <section aria-labelledby="services-heading" className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-16 md:px-8">
-        <div className="mb-6 text-center">
-          <h2 id="services-heading" className="text-2xl font-bold tracking-tight md:text-3xl">{t("landing.services.title")}</h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">{t("landing.services.subtitle")}</p>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SERVICES.map((service) => {
-            const Icon = service.icon;
-            const active = activeCard === service.id;
-            return (
-              <button
-                key={service.id}
-                type="button"
-                onClick={() => openService(service.id)}
-                aria-pressed={active}
-                className={[
-                  "group relative overflow-hidden rounded-2xl border p-5 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
-                  active
-                    ? "border-orange-400/60 bg-orange-400/10 shadow-lg shadow-orange-500/10"
-                    : "border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]",
-                ].join(" ")}
+          {/* Chapter panel — left on desktop, bottom on mobile */}
+          <div className="absolute inset-x-[5vw] bottom-[104px] z-10 lg:inset-y-0 lg:inset-x-auto lg:left-[4vw] lg:bottom-auto lg:w-[min(460px,44vw)]">
+            <div className="flex items-end lg:items-center">
+              <motion.div
+                key={activeChapter}
+                initial={reduced ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: "easeOut" }}
+                className="w-full pb-2 lg:pb-0"
               >
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-orange-300">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="font-semibold">{t(service.nameKey)}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{t(service.descKey)}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-orange-300 opacity-0 transition-opacity group-hover:opacity-100">
-                  {t("landing.services.request")}
-                  <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Exploded feature section (scroll-driven) */}
-      <section ref={sectionRef} aria-labelledby="exploded-heading" className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-24 md:px-8">
-        <div className="mb-10 text-center">
-          <h2 id="exploded-heading" className="text-2xl font-bold tracking-tight md:text-3xl">{t("landing.exploded.title")}</h2>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">{t("landing.exploded.subtitle")}</p>
-        </div>
-
-        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-          <motion.div style={{ scale: stageScale }} className="flex justify-center">
-            <InteractiveCarShowcase explodeAmount={explode} showControls={false} compact />
-          </motion.div>
-
-          <div className="grid gap-4">
-            {FEATURES.map((feature, index) => {
-              const Icon = feature.icon;
-              const y = index === 0 ? cardOneY : index === 1 ? cardTwoY : cardThreeY;
-              return (
-                <motion.div
-                  key={feature.titleKey}
-                  style={{ y }}
-                  initial={reduced ? false : { opacity: 0, y: 24 }}
-                  whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-80px" }}
-                  transition={{ delay: reduced ? 0 : feature.delay / 1000, duration: 0.6, ease: "easeOut" }}
-                  className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
-                >
-                  <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-orange-400/30 bg-orange-400/10 text-orange-300">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <h3 className="font-semibold">{t(feature.titleKey)}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{t(feature.descKey)}</p>
-                </motion.div>
-              );
-            })}
+                {activeChapter === 0 ? (
+                  <>
+                    <Badge variant="outline" className="mb-5 gap-2 border-orange-400/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-300">
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75 motion-reduce:animate-none" />
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-orange-400" />
+                      </span>
+                      {t("landing.hero.badge")}
+                    </Badge>
+                    <h1 className="text-3xl font-black leading-[1.08] tracking-tight sm:text-4xl xl:text-5xl">
+                      {t("landing.hero.title")}{" "}
+                      <span className="bg-gradient-to-r from-orange-400 via-amber-300 to-yellow-400 bg-clip-text text-transparent">
+                        {t("landing.hero.titleHighlight")}
+                      </span>
+                    </h1>
+                    <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground md:text-base">
+                      {t("landing.hero.subtitle")}
+                    </p>
+                    <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                      <Button
+                        onClick={() => navigate("/register")}
+                        className="bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600"
+                      >
+                        {t("landing.hero.getStarted")}
+                        <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
+                      </Button>
+                      <Button onClick={() => navigate("/login")} variant="outline" className="border-white/15 bg-white/5 text-foreground hover:bg-white/10">
+                        {t("landing.hero.signIn")}
+                      </Button>
+                    </div>
+                    <div className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
+                      <ChevronDown className="h-4 w-4 animate-bounce motion-reduce:animate-none" />
+                      {t("landing.hero.scrollHint")}
+                    </div>
+                  </>
+                ) : activeChapter === 4 ? (
+                  <>
+                    <h2 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">{t("landing.chapter.role.title")}</h2>
+                    <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground md:text-base">
+                      {t("landing.chapter.role.desc")}
+                    </p>
+                    <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                      <Button
+                        onClick={() => navigate("/register")}
+                        className="bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600"
+                      >
+                        {t("landing.cta.driver")}
+                        <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
+                      </Button>
+                      <Button
+                        onClick={() => navigate("/register")}
+                        variant="outline"
+                        className="border-white/15 bg-white/5 text-foreground hover:bg-white/10"
+                      >
+                        {t("landing.cta.center")}
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">
+                      {t(`landing.chapter.${chapterKey}.kicker`)}
+                    </p>
+                    <h2 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">
+                      {t(`landing.chapter.${chapterKey}.title`)}
+                    </h2>
+                    <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground md:text-base">
+                      {t(`landing.chapter.${chapterKey}.desc`)}
+                    </p>
+                  </>
+                )}
+              </motion.div>
+            </div>
           </div>
-        </div>
-      </section>
 
-      {/* Sticky bottom action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-black/70 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between md:px-8">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:animate-none" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              </span>
-              {t("landing.sticky.statusOnline")}
+          {/* Dock: scroll progress + quick chapter buttons */}
+          <div className="absolute inset-x-[5vw] bottom-[calc(18px+env(safe-area-inset-bottom,0px))] z-20 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span dir="ltr" className="hidden shrink-0 font-mono text-[11px] text-muted-foreground sm:inline">
+              {t("landing.dock.scroll")} {String(pct).padStart(3, "0")}%
             </span>
-            <span className="flex items-center gap-1.5"><Activity className="h-3.5 w-3.5 text-orange-400" />{t("landing.sticky.statusDispatch")}</span>
-            <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-orange-400" />{t("landing.sticky.live")}</span>
-            <span className="text-muted-foreground/80">{t("landing.sticky.counter", { count: 24 })}</span>
+            <div aria-hidden="true" className="hidden h-px flex-1 bg-white/10 sm:block">
+              <div className="h-full bg-gradient-to-r from-orange-500 to-amber-400" style={{ width: `${pct}%` }} />
+            </div>
+            <div role="group" aria-label={t("landing.dock.scroll")} className="flex flex-wrap gap-1.5">
+              {CHAPTER_TARGETS.map(({ chapter, fraction }) => {
+                const active = activeChapter === chapter;
+                return (
+                  <button
+                    key={chapter}
+                    type="button"
+                    onClick={() => scrollToChapter(fraction)}
+                    aria-pressed={active}
+                    className={[
+                      "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+                      active
+                        ? "border-orange-400/60 bg-orange-400/15 text-orange-200"
+                        : "border-white/10 bg-white/5 text-muted-foreground hover:text-foreground",
+                    ].join(" ")}
+                  >
+                    {t(chapter === 1 ? "landing.dock.centers" : chapter === 2 ? "landing.dock.emergency" : "landing.dock.parts")}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <Button onClick={() => navigate("/register")} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600">
-            {t("landing.sticky.cta")}
-            <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
-          </Button>
         </div>
       </div>
 
       {/* Footer */}
-      <footer className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-28 pt-8 text-center text-xs text-muted-foreground md:px-8">
+      <footer className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-10 pt-8 text-center text-xs text-muted-foreground md:px-8">
         <nav aria-label="legal" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <Link to="/privacy" className="transition hover:text-foreground">{t("legal.nav.privacy")}</Link>
           <Link to="/terms" className="transition hover:text-foreground">{t("legal.nav.terms")}</Link>
           <Link to="/support" className="transition hover:text-foreground">{t("legal.nav.support")}</Link>
         </nav>
-        <p className="mt-4">© {new Date().getFullYear()} {t("landing.brand")}.</p>
+        <p className="mt-3">© {new Date().getFullYear()} {t("landing.brand")}.</p>
       </footer>
 
-      {/* Service detail dialog */}
+      {/* Service detail dialog (hotspot / header nav) */}
       <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent>
           <DialogHeader>
@@ -292,7 +296,10 @@ export function LandingPage() {
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)}>{t("common.cancel")}</Button>
-            <Button onClick={() => { setSelected(null); navigate("/register"); }} className="bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600">
+            <Button
+              onClick={() => { setSelected(null); navigate("/register"); }}
+              className="bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600"
+            >
               {t("landing.services.request")}
               <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
             </Button>
