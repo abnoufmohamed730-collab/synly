@@ -20,9 +20,9 @@ export function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-[#090A0F] text-foreground relative overflow-x-hidden">
-      {/* Ambient background glows */}
-      <div className="ambient-glow float-slow -top-24 -start-24 h-96 w-96 bg-blue-600/10 pointer-events-none" />
-      <div className="ambient-glow float-slower top-1/2 -end-24 h-96 w-96 bg-orange-500/10 pointer-events-none" />
+      {/* Ambient background glows — lime/chartreuse only, low-opacity so depth stays subtle. */}
+      <div className="ambient-glow float-slow -top-24 -start-24 h-96 w-96 bg-chartreuse-500/10 pointer-events-none" />
+      <div className="ambient-glow float-slower top-1/2 -end-24 h-96 w-96 bg-chartreuse-400/10 pointer-events-none" />
 
       {/* Sidebar */}
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
