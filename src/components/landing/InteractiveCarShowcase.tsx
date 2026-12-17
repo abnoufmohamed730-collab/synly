@@ -57,13 +57,14 @@ export function InteractiveCarShowcase({
   const { svg: svgClass, minHeight } = SIZES[size];
 
   // Separation curve: 0 at both ends, peaks mid-track (parts re-assemble by 100%).
-  const sep = useTransform(explodeAmount, (v) => Math.sin(clamp(v) * Math.PI));
+  // Reduced-motion users get a static assembled vehicle rather than scroll-driven transforms.
+  const sep = useTransform(explodeAmount, (v) => (reduced ? 0 : Math.sin(clamp(v) * Math.PI)));
 
   // Camera framing (zoom + slight rotate) via an HTML wrapper (reliable transform-origin).
   const camTransform = useTransform(sep, (s) => `scale(${(1 + s * 0.06).toFixed(4)}) rotate(${(s * 3).toFixed(2)}deg)`);
 
   // Radar visibility in the emergency band of the track.
-  const radarOpacity = useTransform(explodeAmount, (v) => (v > 0.26 && v < 0.74 ? 1 : 0));
+  const radarOpacity = useTransform(explodeAmount, (v) => (reduced ? 0 : v > 0.26 && v < 0.74 ? 1 : 0));
 
   // Per-part separation transforms (prototype-style offsets), all top-level hooks.
   const hoodT = useTransform(sep, (s) => `translate(0,${(-70 * s).toFixed(2)}px) rotate(${(-10 * s).toFixed(2)}deg)`);
@@ -87,7 +88,7 @@ export function InteractiveCarShowcase({
     <div
       role="group"
       aria-roledescription="interactive 3D vehicle showcase"
-      aria-label={t("landing.hero.badge")}
+      aria-label={`${t("landing.hero.badge")} — ${t("landing.hotspot.engine")}, ${t("landing.hotspot.tires")}, ${t("landing.hotspot.cabin")}, ${t("landing.hotspot.body")}`}
       className={[
         "relative select-none overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(circle_at_50%_30%,#151821_0%,#0a0b10_70%)] shadow-2xl shadow-black/60",
         className ?? "",

@@ -98,7 +98,7 @@ test.describe("launch auth", () => {
       await page.getByLabel("Username").fill("Launch Signup User");
       await page.getByLabel("Email").fill(email);
       await page.getByLabel("Password").fill(password);
-      await page.getByLabel("Phone Number").fill("+201001234567");
+    await page.getByLabel("Phone Number").fill("+201001234567");
       await page.getByRole("button", { name: "Continue", exact: true }).click();
 
       await page.getByLabel("Car Model").fill("Launch Test Sedan");
