@@ -29,15 +29,15 @@ import { toast } from "sonner";
 // slate surfaces, lime accents, and service illustrations.
 
 const SERVICE_CARD_BASE =
-  "group relative rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all duration-300 ease-out hover:border-blue-500/40 hover:bg-white/10";
+  "group relative rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-xl transition-all duration-300 ease-out hover:border-lime-500/40 hover:bg-white/10";
 
 const SERVICE_CARD_HERO =
   "border-[#D8F338]/30 bg-gradient-to-br from-[#D8F338]/15 via-[#C8EE2B]/5 to-transparent hover:border-[#D8F338]/60 hover:from-[#D8F338]/20";
 
 const QUICK_TILE_BASE =
-  "flex flex-col items-center gap-1.5 rounded-xl border border-white/5 bg-white/5 p-3 transition-all duration-200 ease-out hover:border-blue-500/30 hover:bg-white/10";
+  "flex flex-col items-center gap-1.5 rounded-xl border border-white/5 bg-white/5 p-3 transition-all duration-200 ease-out hover:border-lime-500/30 hover:bg-white/10";
 
-const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-offset-2";
+const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500/50 focus-visible:ring-offset-2";
 
 export function UserMapDashboardPage() {
   const { t } = useLanguage();
@@ -173,7 +173,7 @@ export function UserMapDashboardPage() {
   return (
     <div className="relative h-screen overflow-hidden bg-[#090A0F]">
       {/* Ambient glows */}
-      <div className="ambient-glow float-slow -top-32 -left-32 h-96 w-96 bg-blue-600/15" />
+      <div className="ambient-glow float-slow -top-32 -left-32 h-96 w-96 bg-lime-600/15" />
       <div className="ambient-glow float-slower top-1/3 -right-32 h-96 w-96 bg-lime-500/10" />
 
       {/* Map */}
@@ -207,7 +207,7 @@ export function UserMapDashboardPage() {
       <div className="absolute top-4 end-4 z-30 flex items-center gap-2">
         <Badge
           variant="outline"
-          className="gap-1.5 border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-xs font-semibold text-blue-400 backdrop-blur-xl shadow-lg"
+          className="gap-1.5 border-lime-500/30 bg-lime-500/10 px-3 py-1.5 text-xs font-semibold text-lime-400 backdrop-blur-xl shadow-lg"
         >
           <Car className="h-3.5 w-3.5" />
           {t("common.userMode")}
@@ -215,17 +215,17 @@ export function UserMapDashboardPage() {
         <div
           className={cn("glass-btn h-10 w-10 rounded-full shadow-lg touch-manipulation", FOCUS_RING, "interactive-scale")}
         >
-          <span className="text-sm font-bold text-blue-300">
+          <span className="text-sm font-bold text-lime-300">
             {user?.businessName?.charAt(0).toUpperCase() || "A"}
           </span>
         </div>
       </div>
 
       {activeRequest && (
-        <div className="absolute top-20 inset-x-4 z-40 mx-auto max-w-md glass-sheet rounded-2xl border border-blue-400/20 p-4 shadow-2xl">
+        <div className="absolute top-20 inset-x-4 z-40 mx-auto max-w-md glass-sheet rounded-2xl border border-lime-400/20 p-4 shadow-2xl">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-300">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-lime-300">
                 {t("screens.activeRequest")}
               </p>
               <p className="mt-1 truncate font-semibold text-white">
@@ -241,7 +241,7 @@ export function UserMapDashboardPage() {
             <Button
               size="sm"
               onClick={() => navigate("/user/requests")}
-              className={cn("shrink-0 bg-blue-600 text-white hover:bg-blue-500 touch-manipulation", FOCUS_RING, "interactive-scale")}
+              className={cn("shrink-0 bg-lime-600 text-white hover:bg-lime-500 touch-manipulation", FOCUS_RING, "interactive-scale")}
             >
               {t("common.track")}
             </Button>
@@ -262,7 +262,7 @@ export function UserMapDashboardPage() {
           <button
             onClick={() => setSheetExpanded((v) => !v)}
             className={cn(
-              "mx-auto mb-3 flex h-6 w-16 items-center justify-center rounded-full bg-blue-600/25 transition-colors hover:bg-blue-600/35 interactive-scale touch-manipulation",
+              "mx-auto mb-3 flex h-6 w-16 items-center justify-center rounded-full bg-lime-600/25 transition-colors hover:bg-lime-600/35 interactive-scale touch-manipulation",
               FOCUS_RING,
             )}
             aria-label={sheetExpanded ? t("screens.collapsePanel") : t("screens.expandPanel")}
@@ -271,7 +271,7 @@ export function UserMapDashboardPage() {
           >
             <ChevronUp
               className={cn(
-                "h-4 w-4 text-blue-300 transition-transform duration-400 ease-out",
+                "h-4 w-4 text-lime-300 transition-transform duration-400 ease-out",
                 sheetExpanded ? "rotate-0" : "rotate-180",
               )}
             />
@@ -420,10 +420,10 @@ export function UserMapDashboardPage() {
                 aria-busy={nearbyLoading}
                 data-testid="dashboard-search-button"
                 className={cn(
-                  "absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-white shadow-lg shadow-blue-500/30 transition-all duration-200 ease-out disabled:opacity-60 disabled:cursor-not-allowed touch-manipulation",
+                  "absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-white shadow-lg shadow-lime-500/30 transition-all duration-200 ease-out disabled:opacity-60 disabled:cursor-not-allowed touch-manipulation",
                   nearbyLoading
-                    ? "bg-blue-500/60"
-                    : "bg-blue-500 hover:bg-blue-600",
+                    ? "bg-lime-500/60"
+                    : "bg-lime-500 hover:bg-lime-600",
                   FOCUS_RING,
                   "interactive-scale",
                 )}

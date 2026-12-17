@@ -55,7 +55,7 @@ export function SupportPage() {
       <LegalSection title={t("legal.support.channelsTitle")}>
         <p>{t("legal.support.channelsBody")}</p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link to="/privacy" className="inline-flex items-center gap-2 rounded-xl border border-blue-400/20 bg-blue-500/10 px-4 py-2 text-sm font-semibold text-blue-200 hover:bg-blue-500/20">
+          <Link to="/privacy" className="inline-flex items-center gap-2 rounded-xl border border-lime-400/20 bg-lime-500/10 px-4 py-2 text-sm font-semibold text-lime-200 hover:bg-lime-500/20">
             {t("legal.nav.privacy")}<ArrowUpRight className="h-4 w-4" />
           </Link>
           <Link to={user ? user.role === "vendor" ? "/dashboard/profile" : "/user/profile" : "/login"} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10">
@@ -67,7 +67,7 @@ export function SupportPage() {
       <LegalSection title={t("legal.support.faqTitle")}>
         <div className="space-y-3">
           {faqIds.map((id) => (
-            <details key={id} className="group rounded-xl border border-white/10 bg-white/[0.025] p-4 open:border-blue-400/25 open:bg-blue-500/[0.04]">
+            <details key={id} className="group rounded-xl border border-white/10 bg-white/[0.025] p-4 open:border-lime-400/25 open:bg-lime-500/[0.04]">
               <summary className="cursor-pointer list-none font-semibold text-white marker:hidden">{t(`legal.support.faq${id}.question`)}</summary>
               <p className="mt-3 leading-7 text-slate-300">{t(`legal.support.faq${id}.answer`)}</p>
             </details>
@@ -110,7 +110,7 @@ export function SupportPage() {
               <Textarea id="support-message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder={t("legal.support.messagePlaceholder")} minLength={10} maxLength={3000} required rows={6} className="resize-y border-white/10 bg-slate-950/70 text-white placeholder:text-slate-500" />
               <p className="text-xs leading-5 text-slate-400">{t("legal.support.privacyNote")}</p>
             </div>
-            <Button type="submit" disabled={sending} className="rounded-xl bg-blue-600 text-white hover:bg-blue-500">
+            <Button type="submit" disabled={sending} className="rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A]">
               <Send className="me-2 h-4 w-4" />{sending ? t("legal.support.sending") : t("legal.support.submit")}
             </Button>
           </form>
