@@ -81,7 +81,7 @@ function MascotEye({
         <path
           d={`M ${cx - 9} ${cy + 4} Q ${cx} ${cy + 8} ${cx + 9} ${cy + 4}`}
           fill="none"
-          stroke="#F59E0B"
+          stroke="#D8F338"
           strokeWidth="1.5"
           strokeLinecap="round"
           opacity="0.75"
@@ -121,7 +121,7 @@ function MascotEye({
           cy={cy}
           r={pupilRadius + 3}
           fill="none"
-          stroke="#F59E0B"
+          stroke="#D8F338"
           strokeWidth="1"
           opacity="0.55"
         />
@@ -242,9 +242,9 @@ export function AuthMascot({
               >
                 <defs>
                   <radialGradient id="am-halo" cx="50%" cy="45%" r="50%">
-                    <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.22" />
-                    <stop offset="55%" stopColor="#F59E0B" stopOpacity="0.08" />
-                    <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#D8F338" stopOpacity="0.22" />
+                    <stop offset="55%" stopColor="#D8F338" stopOpacity="0.08" />
+                    <stop offset="100%" stopColor="#D8F338" stopOpacity="0" />
                   </radialGradient>
                   <radialGradient id="am-shadow" cx="50%" cy="50%" r="50%">
                     <stop offset="0%" stopColor="#020617" stopOpacity="0.55" />
@@ -274,7 +274,7 @@ export function AuthMascot({
                   </linearGradient>
                   <linearGradient id="am-glove" x1="0" y1="0" x2="0.4" y2="1">
                     <stop offset="0%" stopColor="#FBBF24" />
-                    <stop offset="100%" stopColor="#D97706" />
+                    <stop offset="100%" stopColor="#C8EE2B" />
                   </linearGradient>
                   <radialGradient id="am-eye-white" cx="38%" cy="32%" r="72%">
                     <stop offset="0%" stopColor="#FFFFFF" />
@@ -298,7 +298,7 @@ export function AuthMascot({
                 <path
                   d="M 80 142 Q 100 156 120 142"
                   fill="none"
-                  stroke="#F59E0B"
+                  stroke="#D8F338"
                   strokeWidth="3"
                   strokeLinecap="round"
                   opacity="0.8"
@@ -310,7 +310,7 @@ export function AuthMascot({
                   height="30"
                   rx="8"
                   fill="#0F172A"
-                  stroke="#F59E0B"
+                  stroke="#D8F338"
                   strokeOpacity="0.45"
                 />
                 <circle cx="100" cy="165" r="2.2" fill="#FDBA74" />
@@ -328,7 +328,7 @@ export function AuthMascot({
                 <rect x="90" y="130" width="20" height="20" rx="6" fill="#0F172A" />
 
                 {/* Helmet shell */}
-                <path d={HELMET_PATH} fill="url(#am-helmet)" stroke="#F59E0B" strokeWidth="2.5" />
+                <path d={HELMET_PATH} fill="url(#am-helmet)" stroke="#D8F338" strokeWidth="2.5" />
                 <path d={HELMET_PATH} fill="url(#am-helmet-shine)" />
 
                 {/* Top specular + cool rim on the left, warm rim on the right */}
@@ -361,16 +361,16 @@ export function AuthMascot({
 
                 {/* Side headset pods */}
                 <g>
-                  <rect x="32" y="84" width="20" height="34" rx="8" fill="#1E293B" stroke="#F59E0B" strokeOpacity="0.55" />
-                  <rect x="148" y="84" width="20" height="34" rx="8" fill="#1E293B" stroke="#F59E0B" strokeOpacity="0.55" />
+                  <rect x="32" y="84" width="20" height="34" rx="8" fill="#1E293B" stroke="#D8F338" strokeOpacity="0.55" />
+                  <rect x="148" y="84" width="20" height="34" rx="8" fill="#1E293B" stroke="#D8F338" strokeOpacity="0.55" />
                   <path d="M 37 94 L 45 94 M 37 101 L 45 101" stroke="#64748B" strokeWidth="2" strokeLinecap="round" />
                   <path d="M 155 94 L 163 94 M 155 101 L 163 101" stroke="#64748B" strokeWidth="2" strokeLinecap="round" />
-                  <circle cx="42" cy="110" r="2.4" fill="#F59E0B" />
-                  <circle cx="158" cy="110" r="2.4" fill="#F59E0B" />
+                  <circle cx="42" cy="110" r="2.4" fill="#D8F338" />
+                  <circle cx="158" cy="110" r="2.4" fill="#D8F338" />
                 </g>
 
                 {/* Visor + face plate */}
-                <path d={VISOR_PATH} fill="url(#am-visor)" stroke="#F59E0B" strokeWidth="2" />
+                <path d={VISOR_PATH} fill="url(#am-visor)" stroke="#D8F338" strokeWidth="2" />
                 <path
                   d="M 62 76 Q 100 64 138 76"
                   fill="none"
@@ -433,8 +433,8 @@ export function AuthMascot({
                 />
 
                 {/* Cheeks */}
-                <circle cx="56" cy="132" r="6.5" fill="#F59E0B" opacity={cheekOpacity} className="mascot-cheek" />
-                <circle cx="144" cy="132" r="6.5" fill="#F59E0B" opacity={cheekOpacity} className="mascot-cheek" />
+                <circle cx="56" cy="132" r="6.5" fill="#D8F338" opacity={cheekOpacity} className="mascot-cheek" />
+                <circle cx="144" cy="132" r="6.5" fill="#D8F338" opacity={cheekOpacity} className="mascot-cheek" />
 
                 {/* Mouth: crossfaded smile / big smile / frown */}
                 <g className="mascot-mouth" data-testid="mascot-mouth">
@@ -477,7 +477,7 @@ export function AuthMascot({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  <path d="M 66 156 L 78 160" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" opacity="0.85" />
+                  <path d="M 66 156 L 78 160" stroke="#D8F338" strokeWidth="4" strokeLinecap="round" opacity="0.85" />
                   <circle cx="74" cy="162" r="15" fill="url(#am-glove)" />
                   <path
                     d="M 68 158 Q 74 154 80 158"
@@ -499,7 +499,7 @@ export function AuthMascot({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  <path d="M 134 156 L 122 160" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" opacity="0.85" />
+                  <path d="M 134 156 L 122 160" stroke="#D8F338" strokeWidth="4" strokeLinecap="round" opacity="0.85" />
                   <circle cx="126" cy="162" r="15" fill="url(#am-glove)" />
                   <path
                     d="M 120 158 Q 126 154 132 158"

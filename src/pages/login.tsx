@@ -122,8 +122,8 @@ export function LoginPage() {
   return (
     <div className="min-h-screen bg-[#090A0F] text-white flex flex-col justify-between p-4 md:p-8 relative overflow-hidden">
       {/* Ambient background glows */}
-      <div className="ambient-glow float-slow -top-24 -start-24 h-96 w-96 bg-blue-600/20 pointer-events-none" />
-      <div className="ambient-glow float-slower -bottom-24 -end-24 h-96 w-96 bg-orange-500/15 pointer-events-none" />
+      <div className="ambient-glow float-slow -top-24 -start-24 h-96 w-96 bg-lime-600/20 pointer-events-none" />
+      <div className="ambient-glow float-slower -bottom-24 -end-24 h-96 w-96 bg-lime-500/15 pointer-events-none" />
 
       {/* Top Header with Logo and Language Switcher */}
       <header className="flex items-center justify-between z-10 w-full max-w-6xl mx-auto py-2">
@@ -142,8 +142,8 @@ export function LoginPage() {
       <main className="w-full max-w-6xl mx-auto grid lg:grid-cols-2 gap-10 items-center z-10 my-auto py-6">
         {/* Left side - Branding & Hero */}
         <div className="hidden lg:block space-y-8">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/60 border border-white/10 text-orange-400 text-xs font-semibold backdrop-blur-xl">
-            <Zap className="h-3.5 w-3.5 text-orange-400" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/60 border border-white/10 text-lime-400 text-xs font-semibold backdrop-blur-xl">
+            <Zap className="h-3.5 w-3.5 text-lime-400" />
             <span>{t("login.brandSubtitle")}</span>
           </div>
 
@@ -157,11 +157,11 @@ export function LoginPage() {
 
           <div className="space-y-4">
             <div className="glass-card glass-glow rounded-xl p-3.5 flex items-center gap-3 interactive-scale">
-              <CheckCircle className="h-5 w-5 text-blue-400 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-lime-400 flex-shrink-0" />
               <span className="text-sm font-medium text-slate-200">{t("login.feature1")}</span>
             </div>
             <div className="glass-card glass-glow rounded-xl p-3.5 flex items-center gap-3 interactive-scale">
-              <CheckCircle className="h-5 w-5 text-orange-400 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-lime-400 flex-shrink-0" />
               <span className="text-sm font-medium text-slate-200">{t("login.feature2")}</span>
             </div>
             <div className="glass-card glass-glow rounded-xl p-3.5 flex items-center gap-3 interactive-scale">
@@ -176,7 +176,7 @@ export function LoginPage() {
           {isAuthenticated && user ? (
             /* Already signed in banner */
             <Card className="glass-card glass-glow border-white/10 rounded-3xl shadow-2xl p-6 text-center space-y-4">
-              <div className="h-14 w-14 rounded-2xl bg-blue-500/20 border border-blue-500/30 text-blue-400 flex items-center justify-center mx-auto">
+              <div className="h-14 w-14 rounded-2xl bg-lime-500/20 border border-lime-500/30 text-lime-400 flex items-center justify-center mx-auto">
                 <ShieldCheck className="h-8 w-8" />
               </div>
               <div>
@@ -190,7 +190,7 @@ export function LoginPage() {
               <div className="flex flex-col gap-2.5 pt-2">
                 <Button
                   onClick={() => navigate(role === "admin" ? "/admin/verification" : role === "vendor" ? "/dashboard" : "/user")}
-                  className="w-full h-12 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold"
+                  className="w-full h-12 rounded-xl bg-gradient-to-r from-lime-600 to-indigo-600 text-white font-bold"
                 >
                   {t("login.signIn")}
                   <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />
@@ -266,7 +266,7 @@ export function LoginPage() {
                         type="button"
                         onClick={togglePasswordVisibility}
                         onMouseDown={(event) => event.preventDefault()}
-                        className="absolute end-3.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                        className="absolute end-3.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
                         aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
                         aria-pressed={showPassword}
                       >
@@ -274,7 +274,7 @@ export function LoginPage() {
                       </button>
                     </div>
                     <div className="flex justify-end">
-                      <Link to="/forgot-password" className="text-xs font-semibold text-blue-300 transition-colors hover:text-orange-300">
+                      <Link to="/forgot-password" className="text-xs font-semibold text-lime-300 transition-colors hover:text-lime-300">
                         {t("login.forgotPassword")}
                       </Link>
                     </div>
@@ -282,7 +282,7 @@ export function LoginPage() {
 
                   <Button
                     type="submit"
-                    className="w-full h-12 rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-blue-500/25 border border-white/10 interactive-scale"
+                    className="w-full h-12 rounded-xl bg-gradient-to-r from-lime-600 via-lime-500 to-indigo-600 hover:from-lime-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-lime-500/25 border border-white/10 interactive-scale"
                     disabled={isLoading || googleLoading}
                   >
                     {isLoading ? t("login.signingIn") : t("login.signIn")}
@@ -314,7 +314,7 @@ export function LoginPage() {
                     {t("login.noAccount")}{" "}
                     <Link
                       to="/register"
-                      className="text-orange-400 hover:text-orange-300 font-semibold underline underline-offset-4 transition-colors"
+                      className="text-lime-400 hover:text-lime-300 font-semibold underline underline-offset-4 transition-colors"
                     >
                       {t("login.register")}
                     </Link>

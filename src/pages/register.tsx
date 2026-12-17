@@ -233,8 +233,8 @@ export function RegisterPage() {
   if (success) {
     return (
       <div className="min-h-screen bg-[#090A0F] text-white flex items-center justify-center p-4 relative overflow-hidden">
-        <div className="ambient-glow -top-20 -left-20 h-96 w-96 bg-blue-600/20" />
-        <div className="ambient-glow -bottom-20 -right-20 h-96 w-96 bg-orange-500/15" />
+        <div className="ambient-glow -top-20 -left-20 h-96 w-96 bg-lime-600/20" />
+        <div className="ambient-glow -bottom-20 -right-20 h-96 w-96 bg-lime-500/15" />
 
         <Card className="glass-card glass-glow border-white/10 rounded-3xl max-w-md w-full shadow-2xl relative z-10">
           <CardContent className="pt-8 pb-8 text-center space-y-4">
@@ -250,7 +250,7 @@ export function RegisterPage() {
                 : t("register.successMessage")}
             </p>
             <div className="flex items-center justify-center pt-2">
-              <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-orange-500" />
+              <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-lime-500" />
             </div>
           </CardContent>
         </Card>
@@ -261,8 +261,8 @@ export function RegisterPage() {
   return (
     <div className="min-h-screen bg-[#090A0F] text-white flex flex-col justify-between p-4 md:p-8 relative overflow-hidden">
       {/* Ambient background glows */}
-      <div className="ambient-glow float-slow -top-24 -start-24 h-96 w-96 bg-blue-600/20" />
-      <div className="ambient-glow float-slower -bottom-24 -end-24 h-96 w-96 bg-orange-500/15" />
+      <div className="ambient-glow float-slow -top-24 -start-24 h-96 w-96 bg-lime-600/20" />
+      <div className="ambient-glow float-slower -bottom-24 -end-24 h-96 w-96 bg-lime-500/15" />
 
       {/* Top Header with Logo and Language Switcher */}
       <header className="flex items-center justify-between z-10 w-full max-w-6xl mx-auto py-2">
@@ -277,7 +277,7 @@ export function RegisterPage() {
       <main className="w-full max-w-6xl mx-auto grid lg:grid-cols-2 gap-10 items-center z-10 my-auto py-6">
         {/* Left side - Branding */}
         <div className="hidden lg:block space-y-8">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/60 border border-white/10 text-orange-400 text-xs font-semibold backdrop-blur-xl">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/60 border border-white/10 text-lime-400 text-xs font-semibold backdrop-blur-xl">
             <span>SYNLY</span>
           </div>
 
@@ -291,11 +291,11 @@ export function RegisterPage() {
 
           <div className="space-y-4">
             <div className="glass-card glass-glow rounded-xl p-3.5 flex items-center gap-3 interactive-scale">
-              <CheckCircle className="h-5 w-5 text-blue-400 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-lime-400 flex-shrink-0" />
               <span className="text-sm font-medium text-slate-200">{t("register.feature1")}</span>
             </div>
             <div className="glass-card glass-glow rounded-xl p-3.5 flex items-center gap-3 interactive-scale">
-              <CheckCircle className="h-5 w-5 text-orange-400 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-lime-400 flex-shrink-0" />
               <span className="text-sm font-medium text-slate-200">{t("register.feature2")}</span>
             </div>
             <div className="glass-card glass-glow rounded-xl p-3.5 flex items-center gap-3 interactive-scale">
@@ -323,13 +323,13 @@ export function RegisterPage() {
                   <span>
                     {t("register.step")} {step + 1} {t("register.of")} {totalSteps}
                   </span>
-                  <span className="font-semibold text-blue-400">
+                  <span className="font-semibold text-lime-400">
                     {Math.round(((step + 1) / totalSteps) * 100)}%
                   </span>
                 </div>
                 <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                   <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-blue-500 to-orange-500"
+                    className="h-full rounded-full bg-gradient-to-r from-lime-500 to-lime-500"
                     initial={{ width: 0 }}
                     animate={{ width: `${((step + 1) / totalSteps) * 100}%` }}
                     transition={{ duration: 0.4, ease: "easeOut" }}
@@ -361,11 +361,11 @@ export function RegisterPage() {
                         onClick={() => setRole("user")}
                         className={`rounded-2xl border p-5 text-start transition-all interactive-scale ${
                           role === "user"
-                            ? "border-blue-500/60 bg-blue-500/10 shadow-lg shadow-blue-500/20"
-                            : "border-white/10 bg-white/5 hover:border-blue-500/30 hover:bg-white/10"
+                            ? "border-lime-500/60 bg-lime-500/10 shadow-lg shadow-lime-500/20"
+                            : "border-white/10 bg-white/5 hover:border-lime-500/30 hover:bg-white/10"
                         }`}
                       >
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 mb-3">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-lime-500/10 text-lime-400 mb-3">
                           <Car className="h-5 w-5" />
                         </div>
                         <p className="font-bold text-white text-sm">{t("register.roleUser")}</p>
@@ -373,7 +373,7 @@ export function RegisterPage() {
                           {t("register.roleUserDesc")}
                         </p>
                         {role === "user" && (
-                          <CheckCircle className="h-5 w-5 text-blue-400 mt-3" />
+                          <CheckCircle className="h-5 w-5 text-lime-400 mt-3" />
                         )}
                       </button>
 
@@ -382,11 +382,11 @@ export function RegisterPage() {
                         onClick={() => setRole("vendor")}
                         className={`rounded-2xl border p-5 text-start transition-all interactive-scale ${
                           role === "vendor"
-                            ? "border-orange-500/60 bg-orange-500/10 shadow-lg shadow-orange-500/20"
-                            : "border-white/10 bg-white/5 hover:border-orange-500/30 hover:bg-white/10"
+                            ? "border-lime-500/60 bg-lime-500/10 shadow-lg shadow-lime-500/20"
+                            : "border-white/10 bg-white/5 hover:border-lime-500/30 hover:bg-white/10"
                         }`}
                       >
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500/10 text-orange-400 mb-3">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-lime-500/10 text-lime-400 mb-3">
                           <Store className="h-5 w-5" />
                         </div>
                         <p className="font-bold text-white text-sm">{t("register.roleVendor")}</p>
@@ -394,7 +394,7 @@ export function RegisterPage() {
                           {t("register.roleVendorDesc")}
                         </p>
                         {role === "vendor" && (
-                          <CheckCircle className="h-5 w-5 text-orange-400 mt-3" />
+                          <CheckCircle className="h-5 w-5 text-lime-400 mt-3" />
                         )}
                       </button>
                     </div>
@@ -626,7 +626,7 @@ export function RegisterPage() {
                           <label
                             className={`flex-1 flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 cursor-pointer transition-all interactive-scale ${
                               transmission === "Manual"
-                                ? "border-blue-500/60 bg-blue-500/10 text-blue-400"
+                                ? "border-lime-500/60 bg-lime-500/10 text-lime-400"
                                 : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20"
                             }`}
                           >
@@ -637,7 +637,7 @@ export function RegisterPage() {
                           <label
                             className={`flex-1 flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 cursor-pointer transition-all interactive-scale ${
                               transmission === "Automatic"
-                                ? "border-blue-500/60 bg-blue-500/10 text-blue-400"
+                                ? "border-lime-500/60 bg-lime-500/10 text-lime-400"
                                 : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20"
                             }`}
                           >
@@ -674,7 +674,7 @@ export function RegisterPage() {
                             key={fuel.value}
                             className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 cursor-pointer transition-all interactive-scale ${
                               fuelType === fuel.value
-                                ? "border-blue-500/60 bg-blue-500/10 text-blue-400"
+                                ? "border-lime-500/60 bg-lime-500/10 text-lime-400"
                                 : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20"
                             }`}
                           >
@@ -694,7 +694,7 @@ export function RegisterPage() {
 
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-4">
                       <div className="flex items-center gap-2">
-                        <ShieldCheck className="h-5 w-5 text-orange-400" />
+                        <ShieldCheck className="h-5 w-5 text-lime-400" />
                         <h4 className="font-bold text-white text-sm">{t("register.emergencyContact")}</h4>
                       </div>
                       <p className="text-xs text-slate-400">{t("register.emergencyContactDesc")}</p>
@@ -903,14 +903,14 @@ export function RegisterPage() {
                             key={method.value}
                             className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 cursor-pointer transition-all interactive-scale ${
                               paymentMethodsSelected.includes(method.value)
-                                ? "border-blue-500/60 bg-blue-500/10 text-blue-400"
+                                ? "border-lime-500/60 bg-lime-500/10 text-lime-400"
                                 : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20"
                             }`}
                           >
                             <Checkbox
                               checked={paymentMethodsSelected.includes(method.value)}
                               onCheckedChange={() => togglePaymentMethod(method.value)}
-                              className="border-white/20 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
+                              className="border-white/20 data-[state=checked]:bg-lime-500 data-[state=checked]:border-lime-500"
                             />
                             <span className="text-sm font-medium">{t(method.labelKey)}</span>
                           </label>
@@ -926,7 +926,7 @@ export function RegisterPage() {
 
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-4">
                       <div className="flex items-center gap-2">
-                        <Users className="h-5 w-5 text-blue-400" />
+                        <Users className="h-5 w-5 text-lime-400" />
                         <h4 className="font-bold text-white text-sm">{t("register.socialMedia")}</h4>
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-slate-400">
                           {t("register.optional")}
@@ -986,13 +986,13 @@ export function RegisterPage() {
                     <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3">
                       <div className="flex items-center justify-between">
                         <h4 className="font-bold text-white text-sm flex items-center gap-2">
-                          <User className="h-4 w-4 text-blue-400" />
+                          <User className="h-4 w-4 text-lime-400" />
                           {t("register.accountInfo")}
                         </h4>
                         <button
                           type="button"
                           onClick={() => setStep(1)}
-                          className="text-xs text-blue-400 hover:text-blue-300 font-semibold"
+                          className="text-xs text-lime-400 hover:text-lime-300 font-semibold"
                         >
                           {t("register.edit")}
                         </button>
@@ -1010,13 +1010,13 @@ export function RegisterPage() {
                       <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3">
                         <div className="flex items-center justify-between">
                           <h4 className="font-bold text-white text-sm flex items-center gap-2">
-                            <Car className="h-4 w-4 text-blue-400" />
+                            <Car className="h-4 w-4 text-lime-400" />
                             {t("register.carInfo")}
                           </h4>
                           <button
                             type="button"
                             onClick={() => setStep(2)}
-                            className="text-xs text-blue-400 hover:text-blue-300 font-semibold"
+                            className="text-xs text-lime-400 hover:text-lime-300 font-semibold"
                           >
                             {t("register.edit")}
                           </button>
@@ -1035,13 +1035,13 @@ export function RegisterPage() {
                       <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3">
                         <div className="flex items-center justify-between">
                           <h4 className="font-bold text-white text-sm flex items-center gap-2">
-                            <Building2 className="h-4 w-4 text-orange-400" />
+                            <Building2 className="h-4 w-4 text-lime-400" />
                             {t("register.businessInfo")}
                           </h4>
                           <button
                             type="button"
                             onClick={() => setStep(2)}
-                            className="text-xs text-blue-400 hover:text-blue-300 font-semibold"
+                            className="text-xs text-lime-400 hover:text-lime-300 font-semibold"
                           >
                             {t("register.edit")}
                           </button>
@@ -1059,7 +1059,7 @@ export function RegisterPage() {
                         </div>
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           {paymentMethodsSelected.map((m) => (
-                            <span key={m} className="text-xs px-2 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30">
+                            <span key={m} className="text-xs px-2 py-1 rounded-full bg-lime-500/10 text-lime-400 border border-lime-500/30">
                               {m}
                             </span>
                           ))}
@@ -1094,7 +1094,7 @@ export function RegisterPage() {
                   <Button
                     type="button"
                     onClick={handleNext}
-                    className="w-full h-12 rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-blue-500/25 border border-white/10 interactive-scale flex-1"
+                    className="w-full h-12 rounded-xl bg-gradient-to-r from-lime-600 via-lime-500 to-indigo-600 hover:from-lime-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-lime-500/25 border border-white/10 interactive-scale flex-1"
                   >
                     {t("register.next")}
                     <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />
@@ -1104,7 +1104,7 @@ export function RegisterPage() {
                     type="button"
                     onClick={handleSubmit}
                     disabled={isLoading}
-                    className="w-full h-12 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold shadow-lg shadow-orange-500/25 border border-white/10 interactive-scale flex-1"
+                    className="w-full h-12 rounded-xl bg-gradient-to-r from-lime-500 to-amber-500 hover:from-lime-600 hover:to-amber-600 text-white font-bold shadow-lg shadow-lime-500/25 border border-white/10 interactive-scale flex-1"
                   >
                     {isLoading ? t("register.creating") : t("register.submit")}
                     {!isLoading && <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />}
@@ -1117,7 +1117,7 @@ export function RegisterPage() {
           <div className="pt-6 text-center">
             <p className="text-sm text-slate-400">
               {t("register.haveAccount")}{" "}
-              <Link to="/login" className="text-blue-400 hover:text-blue-300 font-semibold underline underline-offset-4">
+              <Link to="/login" className="text-lime-400 hover:text-lime-300 font-semibold underline underline-offset-4">
                 {t("register.signIn")}
               </Link>
             </p>
