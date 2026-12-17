@@ -10,11 +10,12 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
 const root = process.cwd();
+const isWin = process.platform === "win32";
 const workerDir = resolve(root, "cloudflare/synly-geo-edge");
 const force = process.env.FORCE_WORKER_CHECK === "1";
 
 // Probe that wrangler can actually run (npx may fail when offline).
-const probe = spawnSync("npx", ["--yes", "wrangler", "--version"], { stdio: "ignore" });
+const probe = spawnSync("npx", ["--yes", "wrangler", "--version"], { stdio: "ignore", shell: isWin });
 if (probe.status !== 0) {
   if (force) {
     console.error("::error::wrangler unavailable but FORCE_WORKER_CHECK=1.");
@@ -24,7 +25,7 @@ if (probe.status !== 0) {
   process.exit(0);
 }
 
-const result = spawnSync("npx", ["--yes", "wrangler", "deploy", "--dry-run"], { cwd: workerDir, stdio: "inherit" });
+const result = spawnSync("npx", ["--yes", "wrangler", "deploy", "--dry-run"], { cwd: workerDir, stdio: "inherit", shell: isWin });
 if (result.status !== 0) {
   console.error("::error::wrangler deploy --dry-run failed (worker bundling/config).");
   process.exit(result.status ?? 1);

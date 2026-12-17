@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { AuthMascot } from "../components/auth/AuthMascot";
 import {
   Mail,
   Lock,
@@ -28,6 +29,8 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
+  const [mascotState, setMascotState] = useState<"idle" | "focus-email" | "focus-password" | "peek-password" | "error" | "success">("idle");
+  const [lookProgress, setLookProgress] = useState(0.5);
 
   const { login, signInWithGoogle, isAuthenticated, user, role, logout } = useAuth();
   const { t } = useLanguage();

@@ -100,6 +100,22 @@ curl -i "https://synly-geo-edge.<sub>.workers.dev/osrm/route/v1/walking/31.2357,
 curl -i "https://synly-geo-edge.<sub>.workers.dev/anything"
 ```
 
+## Verification (dry-run / type-check — no deploy)
+
+Run before deploying; neither touches production:
+
+```bash
+# from the repo root
+pnpm verify:worker
+# or, from this directory
+npx wrangler deploy --dry-run
+```
+
+`wrangler deploy --dry-run` validates the worker config and bundles it and
+exits non-zero on errors without uploading. Requires `wrangler` (fetched via
+npx on first run) and network on first run. CI enforces this in the
+`edge-and-worker-verify` job (`pnpm verify:worker`).
+
 ## Notes
 
 - No secrets are required (the proxied upstreams are public). If you move to a

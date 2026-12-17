@@ -10,6 +10,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = process.cwd();
+const isWin = process.platform === "win32";
 const targets = [
   "supabase/functions/send-otp/index.ts",
   "supabase/functions/verify-otp/index.ts",
@@ -19,7 +20,7 @@ const targets = [
   "supabase/functions/_shared/http.ts",
 ];
 
-const hasDeno = spawnSync("deno", ["--version"], { stdio: "ignore" }).status === 0;
+const hasDeno = spawnSync("deno", ["--version"], { stdio: "ignore", shell: isWin }).status === 0;
 const force = process.env.FORCE_DENO_CHECK === "1";
 
 if (!hasDeno) {
@@ -39,7 +40,7 @@ for (const target of targets) {
     failed = 1;
     continue;
   }
-  const result = spawnSync("deno", ["check", target], { cwd: root, stdio: "inherit" });
+  const result = spawnSync("deno", ["check", target], { cwd: root, stdio: "inherit", shell: isWin });
   if (result.status !== 0) {
     console.error(`::error::deno check failed: ${target}`);
     failed = 1;

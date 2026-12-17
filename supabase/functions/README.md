@@ -45,6 +45,16 @@ The CI audit currently reports known production dependency advisories but is tem
 
 Use separate Supabase projects for development/staging and production. Confirm the project is active before applying migrations or deploying functions. Do not use test-account creation or seeding functions in a production project; remove any deployed `seed-test-accounts` function and its credentials before production launch. Edge Functions containing privileged operations must use the service-role key only server-side and validate caller identity/authorization explicitly.
 
+## Verification (Edge Function type-check)
+
+Run `pnpm verify:functions` to type-check every Supabase Edge Function
+entrypoint (`send-otp`, `verify-otp`, `reset-password`, `delete-account`,
+`cleanup-verification-docs`) and `supabase/functions/_shared/http.ts` with
+`deno check` (Deno/Edge runtime). Requires Deno (install via
+<https://deno.land/install>, or the CI `denoland/setup-deno` step); CI enforces
+it in the `edge-and-worker-verify` job. Locally the script clean-skips when deno
+is absent unless `FORCE_DENO_CHECK=1`.
+
 ## Application schema and RPC inventory
 
 `20261120000000_core_schema.sql` is the inferred application baseline for `profiles`, `user_preferences`, `vehicles`, `emergency_contacts`, `service_centers`, service-center hours/payment/social data, `catalog_items`, `orders`, `order_items`, `service_requests`, `request_offers`, and `notifications`. Later migrations add verification documents and password-recovery records. The baseline uses the field names selected or written by `src/` and `supabase/functions/`; review it against the actual target project before applying it where pre-existing tables may already have a different shape.

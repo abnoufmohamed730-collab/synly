@@ -174,3 +174,120 @@ jobs:
           name: playwright-report
           path: test-results/
           retention-days: 7
+
+  live-tracking-e2e:
+    # B1: opt-in live E2E for the full user/vendor tracking flow (headless,
+    # no-video in CI). Never silently skips: the `gate` step exits early with a
+    # ::notice:: (job stays green) when E2E_SKIP_E2E=true or the live Supabase
+    # secrets are absent, and A7 fail-closed migration prep runs when enabled.
+    # Prereqs (repo secrets): LIVE_SUPABASE_URL, LIVE_SUPABASE_SECRET_KEY,
+    # LIVE_SUPABASE_ANON_KEY (must be the connected Synly test project the
+    # fixture allows), plus optional E2E_DB_URL or SUPABASE_ACCESS_TOKEN +
+    # SUPABASE_DB_PASSWORD for `supabase db push`. The live fixture
+    # self-provisions test.driver@synly.dev / test.vendor@synly.dev and their
+    # service center, so no separate seed is required (E2E_SKIP_SEED is N/A for
+    # this self-provisioning fixture; the standard E2E seed path is separate).
+    runs-on: ubuntu-latest
+    needs: validate
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: gate
+        name: Gate (live E2E enabled?)
+        env:
+          E2E_SKIP_E2E: ${{ secrets.E2E_SKIP_E2E }}
+          LIVE_SUPABASE_URL: ${{ secrets.LIVE_SUPABASE_URL }}
+          LIVE_SUPABASE_SECRET_KEY: ${{ secrets.LIVE_SUPABASE_SECRET_KEY }}
+          LIVE_SUPABASE_ANON_KEY: ${{ secrets.LIVE_SUPABASE_ANON_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${E2E_SKIP_E2E:-}" = "true" ]; then
+            echo "::notice::E2E_SKIP_E2E=true — skipping live-tracking E2E intentionally."; echo "enabled=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -z "${LIVE_SUPABASE_URL:-}" ] || [ -z "${LIVE_SUPABASE_SECRET_KEY:-}" ] || [ -z "${LIVE_SUPABASE_ANON_KEY:-}" ]; then
+            echo "::notice::Live-tracking E2E not configured (missing LIVE_SUPABASE_URL / LIVE_SUPABASE_SECRET_KEY / LIVE_SUPABASE_ANON_KEY) — skipping. Set these secrets (or E2E_SKIP_E2E=true to disable intentionally) to run it."; echo "enabled=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "::notice::Live-tracking E2E enabled; preparing migrations and running headless/no-video."
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+      - name: Install Playwright browsers
+        if: steps.gate.outputs.enabled == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Supabase CLI
+        if: steps.gate.outputs.enabled == 'true'
+        uses: supabase/setup-cli@v3
+      - name: Prepare migrations + build + serve + run live E2E
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          LIVE_SUPABASE_URL: ${{ secrets.LIVE_SUPABASE_URL }}
+          E2E_DB_URL: ${{ secrets.E2E_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          VITE_SUPABASE_URL: ${{ secrets.LIVE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.LIVE_SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.LIVE_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.LIVE_SUPABASE_SECRET_KEY }}
+          DYAD_LIVE_E2E: "1"
+          DYAD_LIVE_HEADLESS: "true"
+          DYAD_LIVE_VIDEO: "off"
+          DYAD_TEST_BASE_URL: "http://127.0.0.1:4173"
+          CI: "true"
+        shell: bash
+        run: |
+          set -euo pipefail
+          die()  { echo "::error::$*"; exit 1; }
+          note() { echo "::notice::$*"; }
+          command -v supabase >/dev/null 2>&1 || die "Supabase CLI not found on PATH."
+          [ -n "${LIVE_SUPABASE_URL:-}" ] || die "LIVE_SUPABASE_URL is not set."
+          # A7 fail-closed: apply migrations to an explicit, isolated project.
+          if [ -n "${E2E_DB_URL:-}" ]; then
+            supabase db push --db-url "$E2E_DB_URL"
+          elif [ -n "${SUPABASE_ACCESS_TOKEN:-}" ] && [ -n "${SUPABASE_DB_PASSWORD:-}" ]; then
+            HOST="${LIVE_SUPABASE_URL#*://}"; HOST="${HOST%%/*}"; PROJECT_REF="${HOST%%.*}"
+            [ -n "$PROJECT_REF" ] || die "Could not derive project ref from LIVE_SUPABASE_URL."
+            supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+            supabase db push
+          else
+            die "No DB connection method (need E2E_DB_URL, or SUPABASE_ACCESS_TOKEN + SUPABASE_DB_PASSWORD) to apply migrations. Refusing to run live E2E against an unprepared database."
+          fi
+          note "Migrations applied (live fixture self-provisions its test users/service center)."
+          pnpm build
+          pnpm exec vite preview --port 4173 --strictPort >/tmp/live-preview.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
+          curl -sf -o /dev/null http://127.0.0.1:4173/ || { echo "::error::preview server did not start"; tail -40 /tmp/live-preview.log; exit 1; }
+          pnpm exec playwright test e2e-tests/phase1-phase2-live.spec.ts --config playwright-dyad.config.ts
+
+  edge-and-worker-verify:
+    # B2: type-check Supabase Edge Functions (`deno check`) and dry-run the
+    # Cloudflare Worker (`wrangler deploy --dry-run`). No live deploys.
+    # Prerequisites: Deno (installed below) and network on first run (npx fetches
+    # wrangler). Fails the build if either check fails.
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.9
+      - name: Deno type-check Supabase Edge Functions (deno check)
+        run: pnpm verify:functions
+      - name: Dry-run Cloudflare Worker (wrangler deploy --dry-run)
+        run: pnpm verify:worker
