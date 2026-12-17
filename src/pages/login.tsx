@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/auth-context-instance";
 import { useLanguage } from "../context/language-context-instance";
@@ -7,7 +7,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
-import { AuthMascot } from "../components/auth/AuthMascot";
+import { AuthMascot, type AuthMascotState } from "../components/auth/AuthMascot";
 import {
   Mail,
   Lock,
@@ -29,18 +29,62 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
-  const [mascotState, setMascotState] = useState<"idle" | "focus-email" | "focus-password" | "peek-password" | "error" | "success">("idle");
+  const [mascotState, setMascotState] = useState<AuthMascotState>("idle");
   const [lookProgress, setLookProgress] = useState(0.5);
+  const successTimer = useRef<number | null>(null);
 
   const { login, signInWithGoogle, isAuthenticated, user, role, logout } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    return () => {
+      if (successTimer.current !== null) {
+        window.clearTimeout(successTimer.current);
+        successTimer.current = null;
+      }
+    };
+  }, []);
+
+  const handleEmailFocus = () => {
+    setMascotState((current) => (current === "error" ? current : "focus-email"));
+  };
+  const handleEmailChange = (value: string) => {
+    setEmail(value);
+    setLookProgress(Math.min(1, value.length / 24));
+    setMascotState("focus-email");
+  };
+  const handlePasswordFocus = () => {
+    setMascotState((current) => {
+      if (current === "error") return current;
+      return showPassword ? "peek-password" : "focus-password";
+    });
+  };
+  const handlePasswordChange = (value: string) => {
+    setPassword(value);
+    setMascotState(showPassword ? "peek-password" : "focus-password");
+  };
+  const handleInputBlur = () => setMascotState("idle");
+  const togglePasswordVisibility = () => {
+    const next = !showPassword;
+    setShowPassword(next);
+    setMascotState(next ? "peek-password" : "focus-password");
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      setMascotState("error");
+      return;
+    }
+
     setIsLoading(true);
     setError("");
+    setMascotState("focus-password");
 
     try {
       const signedInUser = await login(email, password);
@@ -49,10 +93,15 @@ export function LoginPage() {
       const defaultTarget = signedInUser.role === "admin" ? "/admin/verification" : signedInUser.role === "vendor" ? "/dashboard" : "/user";
       const destination = location.state?.from?.pathname || defaultTarget;
 
-      navigate(destination, { replace: true });
+      // Hold the celebratory pose for a beat before navigating.
+      setMascotState("success");
+      successTimer.current = window.setTimeout(() => {
+        successTimer.current = null;
+        navigate(destination, { replace: true });
+      }, 750);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
-    } finally {
+      setMascotState("error");
       setIsLoading(false);
     }
   };
@@ -60,10 +109,12 @@ export function LoginPage() {
   const handleGoogleSignIn = async () => {
     setError("");
     setGoogleLoading(true);
+    setMascotState("idle");
     try {
       await signInWithGoogle();
     } catch {
       setError(t("login.googleError"));
+      setMascotState("error");
       setGoogleLoading(false);
     }
   };
@@ -155,7 +206,10 @@ export function LoginPage() {
             </Card>
           ) : (
             <Card className="glass-card glass-glow border-white/10 rounded-3xl shadow-2xl overflow-hidden">
-              <CardHeader className="space-y-1.5 text-center pb-4">
+              <CardHeader className="space-y-1.5 items-center text-center pb-2">
+                <div className="mb-1 flex justify-center">
+                  <AuthMascot state={mascotState} lookProgress={lookProgress} size="lg" />
+                </div>
                 <CardTitle className="text-2xl font-bold text-white">{t("login.title")}</CardTitle>
                 <CardDescription className="text-slate-400">
                   {t("login.subtitle")}
@@ -164,7 +218,7 @@ export function LoginPage() {
               </CardHeader>
 
               <CardContent className="space-y-5 pt-1">
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} onInvalid={() => setMascotState("error")} noValidate className="space-y-4">
                   {error && (
                     <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm animate-shake">
                       {error}
@@ -182,7 +236,9 @@ export function LoginPage() {
                         type="email"
                         placeholder={t("login.emailPlaceholder")}
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => handleEmailChange(e.target.value)}
+                        onFocus={handleEmailFocus}
+                        onBlur={handleInputBlur}
                         className="glass-input h-12 ps-10 pe-4 text-white"
                         required
                       />
@@ -200,13 +256,16 @@ export function LoginPage() {
                         type={showPassword ? "text" : "password"}
                         placeholder={t("login.passwordPlaceholder")}
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={(e) => handlePasswordChange(e.target.value)}
+                        onFocus={handlePasswordFocus}
+                        onBlur={handleInputBlur}
                         className="glass-input h-12 ps-10 pe-12 text-white"
                         required
                       />
                       <button
                         type="button"
-                        onClick={() => setShowPassword((visible) => !visible)}
+                        onClick={togglePasswordVisibility}
+                        onMouseDown={(event) => event.preventDefault()}
                         className="absolute end-3.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
                         aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
                         aria-pressed={showPassword}

@@ -12,7 +12,7 @@ export const PIN_DROP_MS = 240;
  *   before the idle class restores translateY(0).
  *
  * The component owns the phase transitions; these are pure class strings so
- * they can be unit-tested without mounting Leaflet.
+ * they can be unit-tested without mounting a map library.
  */
 export function getPinMotionClasses(phase: PinPhase): string {
   switch (phase) {

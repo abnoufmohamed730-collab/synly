@@ -21,7 +21,7 @@ import {
 export interface RouteResult {
   distanceMeters: number;
   durationSeconds: number;
-  /** Leaflet-style [lat, lng] pairs along the road. */
+  /** [lat, lng] pairs along the road. */
   coordinates: [number, number][];
   /** true when the service was unreachable and the caller should draw a direct line */
   fallback: boolean;
@@ -162,7 +162,7 @@ export async function routeBetween(
         ) {
           return null;
         }
-        // OSRM geojson is [lng, lat]; Leaflet wants [lat, lng].
+        // OSRM geojson is [lng, lat]; normalize to [lat, lng].
         return {
           distanceMeters: route.distance,
           durationSeconds: route.duration,

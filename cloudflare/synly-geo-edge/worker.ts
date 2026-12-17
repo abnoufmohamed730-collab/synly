@@ -7,12 +7,21 @@
  * Any other path/method/profile is rejected (404/405).
  *
  * - Edge caching via the Cache API with Cache-Control TTLs (routes 60s, geocode 1h).
- * - Per-client-IP rate limiting (in-memory per isolate; see README for global limits).
- * - CORS allowlist (ALLOWED_ORIGINS); 429 JSON when rate-limited; 403 for disallowed origins.
+ * - Per-client-IP rate limiting: shared Cloudflare Rate Limiting binding when
+ *   provisioned (RATE_LIMITER), else a per-isolate in-memory fallback. Returns
+ *   429 with Retry-After and X-RateLimit-* diagnostic headers (see README).
+ * - CORS allowlist (ALLOWED_ORIGINS); 403 for disallowed origins.
  *
  * The frontend opts in with VITE_GEO_EDGE_URL (falls back to direct when unset).
  * Deploy: `wrangler deploy` (see README.md). No secrets required (public upstreams).
  */
+
+import {
+  checkRateLimit,
+  rateLimitHeaders,
+  retryAfterSeconds,
+  type RateLimitBinding,
+} from "./rate-limit";
 
 export interface Env {
   UPSTREAM_OSRM?: string;
@@ -20,6 +29,7 @@ export interface Env {
   ALLOWED_ORIGINS?: string;
   RATE_LIMIT_MAX?: string;
   RATE_LIMIT_WINDOW_SECONDS?: string;
+  RATE_LIMITER?: RateLimitBinding;
 }
 
 interface ExecutionContext {
@@ -28,8 +38,6 @@ interface ExecutionContext {
 
 const ROUTE_CACHE_SECONDS = 60;
 const GEOCODE_CACHE_SECONDS = 3600;
-
-const rateBuckets = new Map<string, { count: number; start: number }>();
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -65,21 +73,6 @@ function corsHeaders(origin: string | null, env: Env): Record<string, string> {
   return headers;
 }
 
-function rateLimited(ip: string, env: Env): boolean {
-  const max = Number(env.RATE_LIMIT_MAX ?? 60);
-  const windowMs = Number(env.RATE_LIMIT_WINDOW_SECONDS ?? 60) * 1000;
-  if (!Number.isFinite(max) || max <= 0) return false;
-  if (!Number.isFinite(windowMs) || windowMs <= 0) return false;
-  const now = Date.now();
-  const bucket = rateBuckets.get(ip);
-  if (!bucket || now - bucket.start >= windowMs) {
-    rateBuckets.set(ip, { count: 1, start: now });
-    return false;
-  }
-  bucket.count += 1;
-  return bucket.count > max;
-}
-
 function mapUpstream(pathname: string, search: string, env: Env): URL | null {
   const osrm = (env.UPSTREAM_OSRM ?? "https://router.project-osrm.org").replace(/\/+$/, "");
   const geocoder = (env.UPSTREAM_GEOCODER ?? "https://nominatim.openstreetmap.org").replace(/\/+$/, "");
@@ -112,31 +105,38 @@ export default {
       return json(403, { error: "origin_not_allowed" }, corsHeaders(origin, env));
     }
 
-    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-    if (rateLimited(ip, env)) {
+    const ip =
+      request.headers.get("cf-connecting-ip") ??
+      (request.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ??
+      "unknown";
+    const limit = await checkRateLimit(ip, env);
+    const rateHeaders = rateLimitHeaders(limit);
+    const baseHeaders: Record<string, string> = { ...corsHeaders(origin, env), ...rateHeaders };
+
+    if (!limit.allowed) {
       return json(
         429,
         { error: "rate_limited" },
-        { ...corsHeaders(origin, env), "retry-after": String(Number(env.RATE_LIMIT_WINDOW_SECONDS ?? 60)) },
+        { ...baseHeaders, "retry-after": String(retryAfterSeconds(limit.reset)) },
       );
     }
 
     const upstream = mapUpstream(url.pathname, url.search, env);
     if (!upstream) {
-      return json(404, { error: "path_not_allowed" }, corsHeaders(origin, env));
+      return json(404, { error: "path_not_allowed" }, baseHeaders);
     }
 
     const cache = (caches as unknown as { default: Cache }).default;
     const cached = await cache.match(request);
     if (cached) {
       const headers = new Headers(cached.headers);
-      for (const [key, value] of Object.entries(corsHeaders(origin, env))) headers.set(key, value);
+      for (const [key, value] of Object.entries(baseHeaders)) headers.set(key, value);
       return new Response(cached.body, { status: cached.status, headers });
     }
 
     const upstreamResponse = await fetch(upstream, { headers: { accept: "application/json" } });
     if (!upstreamResponse.ok) {
-      return json(upstreamResponse.status, { error: "upstream_error" }, corsHeaders(origin, env));
+      return json(upstreamResponse.status, { error: "upstream_error" }, baseHeaders);
     }
 
     const cacheSeconds = url.pathname.startsWith("/osrm/") ? ROUTE_CACHE_SECONDS : GEOCODE_CACHE_SECONDS;
@@ -144,9 +144,10 @@ export default {
     headers.set("cache-control", `public, max-age=${cacheSeconds}`);
     const response = new Response(upstreamResponse.body, { status: upstreamResponse.status, headers });
 
+    // Cache without per-request CORS/rate headers; add them to the returned response.
     ctx.waitUntil(cache.put(request, response.clone()).catch(() => undefined));
 
-    for (const [key, value] of Object.entries(corsHeaders(origin, env))) headers.set(key, value);
+    for (const [key, value] of Object.entries(baseHeaders)) response.headers.set(key, value);
     return response;
   },
 };

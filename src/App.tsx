@@ -8,6 +8,7 @@ import { DashboardLayout } from "./components/dashboard-layout";
 import { ProtectedRoute } from "./components/protected-route";
 import { PageTransition } from "./components/PageTransition";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { SynlyGuideChat } from "./components/guide/SynlyGuideChat";
 import { useLanguage } from "./context/language-context-instance";
 
 function LanguageAwareToaster() {
@@ -87,6 +88,7 @@ export default function App() {
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </Suspense>
+              <SynlyGuideChat />
             </BrowserRouter>
             <LanguageAwareToaster />
           </AuthProvider>

@@ -10,7 +10,7 @@ export type { MapTheme } from "../lib/map-tiles";
 /**
  * Legacy tile-layer component. MapLibre owns the basemap style through
  * `MapLibreMap` / `getMapStyleUrl`, so this intentionally renders no tiles and
- * keeps the older import path working without any Leaflet raster layer.
+ * keeps the older import path working without any raster layer.
  */
 export function MapTiles({ theme }: { theme: MapTheme }) {
   // Read the URL so the mapping is exercised even if a caller renders this

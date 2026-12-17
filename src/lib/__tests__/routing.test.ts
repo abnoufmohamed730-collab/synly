@@ -35,7 +35,7 @@ describe("routeBetween (OSRM)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("converts OSRM [lng, lat] geometry to Leaflet [lat, lng] and exposes distance/ETA", async () => {
+  it("converts OSRM [lng, lat] geometry to [lat, lng] and exposes distance/ETA", async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify(osrmPayload([[31.26, 30.06], [31.27, 30.07]])), {
         status: 200,

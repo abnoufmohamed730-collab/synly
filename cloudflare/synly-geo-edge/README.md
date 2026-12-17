@@ -4,6 +4,11 @@ A small, deployment-ready Cloudflare Worker that proxies OSRM routing and
 Nominatim reverse-geocoding through Cloudflare's edge with strict path
 allowlisting, edge caching, per-IP rate limiting, and CORS allowlisting.
 
+Rate limiting uses a shared Cloudflare Rate Limiting binding when one is
+provisioned (`RATE_LIMITER`), with a per-isolate in-memory fallback when it is
+not (local dev / dry-run / accounts without the binding) — see
+[Rate limiting](#rate-limiting).
+
 The frontend optionally points at it via `VITE_GEO_EDGE_URL`; when that variable
 is unset, requests go direct to the upstream services (no behavior change).
 
@@ -29,13 +34,50 @@ Set via `wrangler.toml` `[vars]`, `wrangler deploy` vars, or the dashboard:
   **Required for browser traffic**; when unset the worker fails closed (403) for
   origin-bearing requests. (No secrets are needed — the upstreams are public.)
   Keep this in sync with the CSP `connect-src` in `vercel.json`.
-- `RATE_LIMIT_MAX` — requests per client IP per window (default `60`).
-- `RATE_LIMIT_WINDOW_SECONDS` — window length (default `60`).
+- `RATE_LIMIT_MAX` — requests per client IP per window for the **in-memory
+  fallback** (default `60`). When `RATE_LIMITER` is bound, the binding's own
+  limit applies and these mirror it for consistency.
+- `RATE_LIMIT_WINDOW_SECONDS` — fallback window length (default `60`).
+- `RATE_LIMITER` (binding, not a var) — optional Cloudflare Rate Limiting
+  binding. See [Rate limiting](#rate-limiting) to enable it in `wrangler.toml`.
 
-Rate limiting is an in-memory per-isolate counter (approximate, per isolate —
-not a global/distributed cap). For a true global/per-colo limit use a Cloudflare
-Rate Limiting rule or a KV/Durable Object counter; the built-in limit is a first
-line of defense.
+## Rate limiting
+
+Two modes, chosen at request time:
+
+1. **Shared (binding-backed)** — when the optional `RATE_LIMITER` binding is
+   provisioned in `wrangler.toml`, the worker calls Cloudflare's Rate Limiting
+   API, giving a counter shared across isolates/colo (a real distributed cap).
+2. **In-memory fallback** — when no binding is present (local dev,
+   `wrangler dev`, dry-run, or an account/plan without the binding) or when the
+   binding call fails, the worker uses a per-isolate in-memory counter. This
+   still protects the endpoint, but is not globally shared. Binding failures
+   degrade to the fallback rather than failing open to unlimited traffic.
+
+To enable shared limiting, add the binding to `wrangler.toml` (see the commented
+`[[unsafe.bindings]]` block) and redeploy:
+
+```toml
+[[unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "<YOUR_RATE_LIMIT_NAMESPACE_ID>"
+simple = { limit = 60, period = 60 }
+```
+
+### Rate-limit responses
+
+When a client exceeds the limit the worker returns `429` with a JSON body
+`{ "error": "rate_limited" }` and these headers:
+
+- `Retry-After` — seconds until the window resets.
+- `X-RateLimit-Limit` — the applicable cap.
+- `X-RateLimit-Remaining` — requests remaining in the window.
+- `X-RateLimit-Reset` — seconds until the window resets.
+- `X-RateLimit-Scope` — `binding` (shared) or `memory` (per-isolate fallback).
+
+Diagnostic rate-limit headers are also attached to non-limited responses so
+clients can monitor headroom.
 
 ## Deploy
 
@@ -95,6 +137,12 @@ curl "https://synly-geo-edge.<sub>.workers.dev/osrm/route/v1/driving/31.2357,30.
 curl "https://synly-geo-edge.<sub>.workers.dev/geocode/reverse?format=jsonv2&lat=30.0444&lon=31.2357" \
   -H "Origin: https://app.example.com"
 
+# rate limit: exceed RATE_LIMIT_MAX in one window -> 429 + Retry-After / X-RateLimit-*
+for i in $(seq 1 70); do
+  curl -s -o /dev/null -D - "https://synly-geo-edge.<sub>.workers.dev/geocode/reverse?lat=30.0444&lon=31.2357" \
+    -H "Origin: https://app.example.com" | grep -iE "^HTTP/|retry-after|x-ratelimit-" && break
+done
+
 # non-driving OSRM profile / disallowed path -> 404
 curl -i "https://synly-geo-edge.<sub>.workers.dev/osrm/route/v1/walking/31.2357,30.0444;31.2400,30.0500"
 curl -i "https://synly-geo-edge.<sub>.workers.dev/anything"
@@ -116,10 +164,22 @@ exits non-zero on errors without uploading. Requires `wrangler` (fetched via
 npx on first run) and network on first run. CI enforces this in the
 `edge-and-worker-verify` job (`pnpm verify:worker`).
 
+### Rate-limiter unit tests
+
+The rate limiter (binding-backed + in-memory fallback, headers, retry-after) is
+covered by `rate-limit.test.ts` and runs in the unit suite:
+
+```bash
+pnpm test:unit                  # includes cloudflare/**/*.test.ts
+# or just the worker limiter:
+pnpm vitest run cloudflare/synly-geo-edge/rate-limit.test.ts
+```
+
 ## Notes
 
 - No secrets are required (the proxied upstreams are public). If you move to a
   private/self-hosted upstream requiring auth, add a header via `wrangler secret`
   and inject it in `worker.ts` before forwarding.
 - The worker is standalone (not part of the Vite app build). Type-check/deploy it
-  with `wrangler` (Cloudflare provides Workers types).
+  with `wrangler` (Cloudflare provides Workers types). The pure rate-limiting
+  logic lives in `rate-limit.ts` and is unit-tested with Vitest.

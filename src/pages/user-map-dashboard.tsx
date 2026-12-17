@@ -307,28 +307,30 @@ export function UserMapDashboardPage() {
                 className={cn(
                   SERVICE_CARD_BASE,
                   SERVICE_CARD_HERO,
-                  "md:col-span-2 interactive-scale touch-manipulation",
+                  "md:col-span-2 interactive-scale touch-manipulation overflow-hidden",
                   FOCUS_RING,
                 )}
                 aria-label={t("map.roadside")}
                 data-testid="dashboard-service-card-roadside"
               >
                 <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-orange-500/10 blur-2xl transition-all group-hover:bg-orange-500/20" />
-                <div className="relative flex items-center gap-4">
-                  <img
-                    src={roadsideArt}
-                    alt=""
-                    aria-hidden="true"
-                    draggable={false}
-                    className="pointer-events-none absolute -bottom-6 -right-6 h-48 w-96 object-contain opacity-90"
-                  />
-                  <div className="relative z-10 flex-1">
+                <div className="flex items-center gap-4 pr-20 sm:pr-32 lg:pr-40">
+                  <div className="relative z-10 min-w-0 flex-1">
                     <p className="text-lg font-bold text-white">{t("map.roadside")}</p>
                     <p className="text-sm text-slate-400">{t("map.roadsideDesc")}</p>
                   </div>
-                  <div className="relative z-10 flex items-center gap-2 rounded-full bg-orange-500/20 px-4 py-2 text-sm font-semibold text-orange-300 transition-colors group-hover:bg-orange-500/30">
+                  <div className="relative z-10 flex shrink-0 items-center gap-2 rounded-full bg-orange-500/20 px-4 py-2 text-sm font-semibold text-orange-300 transition-colors group-hover:bg-orange-500/30">
                     {t("map.roadsideCta")}
                     <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
+                  </div>
+                  <div className="pointer-events-none absolute inset-y-0 right-0 z-0 flex w-16 items-center justify-end pr-2 sm:w-24 lg:w-28">
+                    <img
+                      src={roadsideArt}
+                      alt=""
+                      aria-hidden="true"
+                      draggable={false}
+                      className="max-h-full max-w-full object-contain opacity-90"
+                    />
                   </div>
                 </div>
               </button>

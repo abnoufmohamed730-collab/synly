@@ -11,8 +11,9 @@ import screens from "./screens";
 import orders from "./orders";
 import verification from "./verification";
 import legal from "./legal";
+import guide from "./guide";
 
-const modules: TranslationModule[] = [common, welcome, auth, map, user, vendor, profile, operations, screens, orders, verification, legal];
+const modules: TranslationModule[] = [common, welcome, auth, map, user, vendor, profile, operations, screens, orders, verification, legal, guide];
 
 function mergeModules(modules: TranslationModule[]): Record<Lang, TranslationDict> {
   return modules.reduce(

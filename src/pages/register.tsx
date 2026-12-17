@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { AuthMascot, type AuthMascotState } from "../components/auth/AuthMascot";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Checkbox } from "../components/ui/checkbox";
@@ -75,6 +76,8 @@ export function RegisterPage() {
   const [success, setSuccess] = useState(false);
   const [requiresEmailConfirmation, setRequiresEmailConfirmation] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [mascotState, setMascotState] = useState<AuthMascotState>("idle");
+  const [lookProgress, setLookProgress] = useState(0.5);
 
   // Account fields
   const [username, setUsername] = useState("");
@@ -145,20 +148,36 @@ export function RegisterPage() {
     return Object.keys(newErrors).length === 0;
   };
 
+  const handleNameOrEmailFocus = () => setMascotState("focus-email");
+  const handleNameOrEmailChange = (value: string) => {
+    setLookProgress(Math.min(1, value.length / 24));
+    setMascotState("focus-email");
+  };
+  const handlePasswordFocus = () => setMascotState("focus-password");
+  const handlePasswordChange = () => setMascotState("focus-password");
+  const handleInputBlur = () => setMascotState("idle");
+
   const handleNext = () => {
     if (validateStep()) {
       setError("");
+      setMascotState("idle");
       setStep((s) => Math.min(s + 1, totalSteps - 1));
+    } else {
+      setMascotState("error");
     }
   };
 
   const handleBack = () => {
     setError("");
+    setMascotState("idle");
     setStep((s) => Math.max(s - 1, 0));
   };
 
   const handleSubmit = async () => {
-    if (!validateStep()) return;
+    if (!validateStep()) {
+      setMascotState("error");
+      return;
+    }
     setIsLoading(true);
     setError("");
 
@@ -190,12 +209,14 @@ export function RegisterPage() {
         socialInstagram,
       });
       setRequiresEmailConfirmation(result.requiresEmailConfirmation);
+      setMascotState("success");
       setSuccess(true);
       setTimeout(() => {
         navigate(result.requiresEmailConfirmation ? "/login" : role === "vendor" ? "/dashboard/verification" : "/user");
       }, 2500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
+      setMascotState("error");
     } finally {
       setIsLoading(false);
     }
@@ -216,9 +237,7 @@ export function RegisterPage() {
         <Card className="glass-card glass-glow border-white/10 rounded-3xl max-w-md w-full shadow-2xl relative z-10">
           <CardContent className="pt-8 pb-8 text-center space-y-4">
             <div className="flex justify-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-green-500/20 border border-green-500/30 text-green-400">
-                <CheckCircle className="h-8 w-8" />
-              </div>
+              <AuthMascot state="success" size="md" />
             </div>
             <h2 className="text-2xl font-bold text-white">{t("register.success")}</h2>
             <p className="text-slate-300 text-sm">
@@ -287,7 +306,10 @@ export function RegisterPage() {
         {/* Right side - Registration Form */}
         <div className="w-full max-w-xl mx-auto">
           <Card className="glass-card glass-glow border-white/10 rounded-3xl shadow-2xl overflow-hidden">
-            <CardHeader className="space-y-1.5 text-center pb-4">
+            <CardHeader className="space-y-1.5 items-center text-center pb-2">
+              <div className="mb-1 flex justify-center">
+                <AuthMascot state={mascotState} lookProgress={lookProgress} size="sm" />
+              </div>
               <CardTitle className="text-2xl font-bold text-white">{t("register.title")}</CardTitle>
               <CardDescription className="text-slate-400">
                 {t("register.subtitle")}
@@ -409,7 +431,9 @@ export function RegisterPage() {
                             id="username"
                             placeholder={t("register.usernamePlaceholder")}
                             value={username}
-                            onChange={(e) => setUsername(e.target.value)}
+                            onChange={(e) => handleNameOrEmailChange(e.target.value)}
+                            onFocus={handleNameOrEmailFocus}
+                            onBlur={handleInputBlur}
                             className="glass-input h-11 ps-10 pe-4 interactive-scale"
                           />
                         </div>
@@ -456,7 +480,9 @@ export function RegisterPage() {
                           type="email"
                           placeholder={t("login.emailPlaceholder")}
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          onChange={(e) => handleNameOrEmailChange(e.target.value)}
+                          onFocus={handleNameOrEmailFocus}
+                          onBlur={handleInputBlur}
                           className="glass-input h-11 ps-10 pe-4 interactive-scale"
                         />
                       </div>
@@ -479,7 +505,12 @@ export function RegisterPage() {
                           type="password"
                           placeholder="••••••••"
                           value={password}
-                          onChange={(e) => setPassword(e.target.value)}
+                          onChange={(e) => {
+                            setPassword(e.target.value);
+                            handlePasswordChange();
+                          }}
+                          onFocus={handlePasswordFocus}
+                          onBlur={handleInputBlur}
                           className="glass-input h-11 ps-10 pe-4 interactive-scale"
                         />
                       </div>
