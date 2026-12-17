@@ -69,7 +69,7 @@ test.describe("launch auth", () => {
 
     // Step 2: valid account but incomplete vehicle/emergency details.
     await page.getByLabel("Username").fill("launchuser");
-    await page.getByLabel("Email").fill(`launch.validation.${Date.now()}@synly.dev`);
+    await page.getByLabel("Email").fill(`launchvalidation${Date.now()}@synly.dev`);
     await page.getByLabel("Password").fill("LaunchPass!2026");
     await page.getByLabel("Phone Number").fill("+201555000111");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -86,7 +86,7 @@ test.describe("launch auth", () => {
     test.skip(!supabaseUrl || !serviceKey, "Requires E2E_SUPABASE_URL and E2E_SERVICE_ROLE_KEY");
     test.setTimeout(45000);
 
-    const email = `e2e.signup.${Date.now()}@synly.dev`;
+    const email = `e2esignup${Date.now()}@synly.dev`;
     const password = "LaunchPass!2026";
     const plate = `T${Date.now().toString().slice(-6)}`;
 
