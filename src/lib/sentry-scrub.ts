@@ -43,6 +43,10 @@ const SENSITIVE_KEY_COMPACT = new Set([
   "cvv",
   "cardnumber",
   "accountnumber",
+  "ip",
+  "ipaddress",
+  "x-forwarded-for",
+  "forwarded",
 ]);
 
 function keyIsSensitive(key: string): boolean {
@@ -130,7 +134,7 @@ export function scrubSensitive(value: unknown, key?: string, seen: WeakSet<objec
       [...value.entries()].map(([mapKey, mapValue]) => [String(mapKey), scrubSensitive(mapValue, String(mapKey), seen)]),
     );
   }
-  if (value instanceof Set) return value.map((item) => scrubSensitive(item, undefined, seen));
+  if (value instanceof Set) return [...value].map((item) => scrubSensitive(item, undefined, seen));
 
   const record = value as Record<string, unknown>;
   const output: Record<string, unknown> = {};

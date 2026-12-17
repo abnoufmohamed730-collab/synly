@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { captureAppException } from "../lib/sentry";
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -9,6 +10,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[app] Unhandled rendering error", error, info.componentStack);
+    // Forward to Sentry when enabled; UI behavior is unchanged.
+    captureAppException(error, {
+      boundary: "App",
+      componentStack: info.componentStack ?? undefined,
+    });
   }
 
   render() {

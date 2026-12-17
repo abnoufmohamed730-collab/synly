@@ -29,7 +29,7 @@ function loadConnectSrcTokens(): string[] {
   return connectSrc.slice("connect-src".length).trim().split(/\s+/).filter(Boolean);
 }
 
-describe("vercel.json CSP connect-src (A5 geo fallback alignment)", () => {
+describe("vercel.json CSP connect-src (geo fallback + Sentry ingest)", () => {
   it("allows the Cloudflare edge wildcard", () => {
     expect(loadConnectSrcTokens()).toContain("https://*.workers.dev");
   });

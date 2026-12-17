@@ -39,6 +39,7 @@
         "npm:@radix-ui/react-toggle-group@^1.2.4",
         "npm:@radix-ui/react-toggle@^1.2.4",
         "npm:@radix-ui/react-tooltip@^1.4.4",
+        "npm:@sentry/react@^10.78.2",
         "npm:@supabase/supabase-js@^2.120.0",
         "npm:@tailwindcss/typography@~0.5.20",
         "npm:@tanstack/react-query@^5.108.7",
