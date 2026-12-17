@@ -35,9 +35,11 @@ const SERVICES: ReadonlyArray<{
 
 const HOTSPOT_TO_SERVICE: Record<HotspotId, ServiceId> = {
   engine: "diagnostics",
+  battery: "diagnostics",
   tires: "towing",
   cabin: "lockout",
   body: "roadside",
+  brakes: "roadside",
 };
 
 // Scroll-fraction each quick chapter button targets (0..1 across the track).
@@ -46,6 +48,12 @@ const CHAPTER_TARGETS: ReadonlyArray<{ chapter: 1 | 2 | 3; fraction: number }> =
   { chapter: 2, fraction: 0.51 },
   { chapter: 3, fraction: 0.73 },
 ];
+
+const CHAPTER_ROUTE: Readonly<Record<1 | 2 | 3, string>> = {
+  1: "/user/shops",
+  2: "/user/requests",
+  3: "/user/catalog",
+};
 
 const chapterForProgress = (p: number): ChapterId => (p < 0.16 ? 0 : p < 0.4 ? 1 : p < 0.62 ? 2 : p < 0.84 ? 3 : 4);
 
@@ -91,7 +99,7 @@ export function LandingPage() {
   const chapterKey = activeChapter === 1 ? "certified" : activeChapter === 2 ? "emergency" : activeChapter === 3 ? "parts" : "";
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#07080d] text-foreground">
+    <div className="relative min-h-screen dark bg-[#07080d] text-foreground">
       {/* Ambient studio background */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-32 start-1/4 h-[28rem] w-[28rem] rounded-full bg-orange-500/15 blur-3xl" />
@@ -142,7 +150,6 @@ export function LandingPage() {
                 explodeAmount={smooth}
                 onHotspot={handleHotspot}
                 showControls={false}
-                size="lg"
                 className="pointer-events-auto w-full"
               />
             </div>
@@ -153,7 +160,6 @@ export function LandingPage() {
                 explodeAmount={smooth}
                 onHotspot={handleHotspot}
                 showControls={false}
-                size="sm"
                 className="pointer-events-auto w-full"
               />
             </div>
@@ -238,6 +244,14 @@ export function LandingPage() {
                     <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground md:text-base">
                       {t(`landing.chapter.${chapterKey}.desc`)}
                     </p>
+                    <Button
+                      onClick={() => navigate(CHAPTER_ROUTE[activeChapter as 1 | 2 | 3])}
+                      variant="outline"
+                      className="mt-5 border-white/15 bg-white/5 text-foreground hover:bg-white/10"
+                    >
+                      {t(`landing.chapter.${chapterKey}.cta`)}
+                      <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
+                    </Button>
                   </>
                 )}
               </motion.div>

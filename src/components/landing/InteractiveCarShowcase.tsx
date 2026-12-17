@@ -1,13 +1,19 @@
-import { useState, type CSSProperties } from "react";
-import { motion, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import { useLanguage } from "../../context/language-context-instance";
 import { Armchair, Battery, CircleDashed, Gauge, Lightbulb, Radio, ShieldAlert } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type CarPreset = "slylyAmber" | "neonAmber" | "stealthSlate";
-export type HotspotId = "engine" | "tires" | "cabin" | "body";
-
-type ShowcaseSize = "sm" | "md" | "lg";
+export type HotspotId = "engine" | "battery" | "brakes" | "tires" | "cabin" | "body";
 
 interface InteractiveCarShowcaseProps {
   /** Scroll-driven 0..1 progress; parts separate then re-assemble (sin curve). */
@@ -15,9 +21,11 @@ interface InteractiveCarShowcaseProps {
   onHotspot?: (id: HotspotId) => void;
   /** Show preset switcher + hints (false for the scroll-driven stage). */
   showControls?: boolean;
-  size?: ShowcaseSize;
   className?: string;
 }
+
+const SCENE_WIDTH = 1000;
+const SCENE_HEIGHT = 640;
 
 const PRESETS: Record<CarPreset, { accent: string; accent2: string; rim: string; underglow: string; glow: string }> = {
   slylyAmber: { accent: "#F59E0B", accent2: "#D97706", rim: "#F59E0B", underglow: "#F59E0B", glow: "rgba(245,158,11,0.55)" },
@@ -25,26 +33,143 @@ const PRESETS: Record<CarPreset, { accent: string; accent2: string; rim: string;
   stealthSlate: { accent: "#94A3B8", accent2: "#64748B", rim: "#CBD5E1", underglow: "#475569", glow: "rgba(148,163,184,0.35)" },
 };
 
-const SIZES: Record<ShowcaseSize, { svg: string; minHeight: number }> = {
-  sm: { svg: "h-40", minHeight: 320 },
-  md: { svg: "h-56", minHeight: 420 },
-  lg: { svg: "h-72 md:h-80", minHeight: 560 },
-};
-
-const HOTSPOTS: Array<{ id: HotspotId; icon: LucideIcon; left: number; top: number; label: string; service: string }> = [
-  { id: "engine", icon: Battery, left: 52, top: 38, label: "landing.hotspot.engine", service: "landing.hotspot.engineService" },
-  { id: "tires", icon: CircleDashed, left: 24, top: 68, label: "landing.hotspot.tires", service: "landing.hotspot.tiresService" },
-  { id: "cabin", icon: Armchair, left: 66, top: 26, label: "landing.hotspot.cabin", service: "landing.hotspot.cabinService" },
-  { id: "body", icon: Lightbulb, left: 80, top: 54, label: "landing.hotspot.body", service: "landing.hotspot.bodyService" },
+const HOTSPOTS: ReadonlyArray<{
+  id: HotspotId;
+  icon: LucideIcon;
+  left: number;
+  top: number;
+  label: string;
+  service: string;
+}> = [
+  { id: "engine", icon: Gauge, left: 77, top: 67, label: "landing.hotspot.engine", service: "landing.hotspot.engineService" },
+  { id: "battery", icon: Battery, left: 42, top: 70, label: "landing.hotspot.battery", service: "landing.hotspot.batteryService" },
+  { id: "brakes", icon: CircleDashed, left: 20.5, top: 80, label: "landing.hotspot.brakes", service: "landing.hotspot.brakesService" },
+  { id: "tires", icon: CircleDashed, left: 27, top: 78, label: "landing.hotspot.tires", service: "landing.hotspot.tiresService" },
+  { id: "cabin", icon: Armchair, left: 47, top: 38, label: "landing.hotspot.cabin", service: "landing.hotspot.cabinService" },
+  { id: "body", icon: Lightbulb, left: 72, top: 52, label: "landing.hotspot.body", service: "landing.hotspot.bodyService" },
 ];
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
+type Vec3 = readonly [number, number, number];
+
+/**
+ * Builds a 3D transform for one exploded part. `base` is the rest position in
+ * scene pixels (center), `burst` is the additional offset at full separation,
+ * and rotations stay subtle so the silhouette stays readable.
+ */
+function usePartTransform(
+  sep: MotionValue<number>,
+  base: Vec3,
+  burst: Vec3,
+  rotBase: Vec3 = [0, 0, 0],
+  rotBurst: Vec3 = [0, 0, 0],
+): MotionValue<string> {
+  return useTransform(sep, (s) => {
+    const x = base[0] + burst[0] * s;
+    const y = base[1] + burst[1] * s;
+    const z = base[2] + burst[2] * s;
+    const rx = rotBase[0] + rotBurst[0] * s;
+    const ry = rotBase[1] + rotBurst[1] * s;
+    const rz = rotBase[2] + rotBurst[2] * s;
+    return `translate(-50%,-50%) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+  });
+}
+
+function WheelAssembly({
+  transform,
+  label,
+  left,
+  top,
+}: {
+  transform: MotionValue<string>;
+  label: string;
+  left: number;
+  top: number;
+}) {
+  return (
+    <motion.div
+      style={{
+        left,
+        top,
+        width: 210,
+        height: 210,
+        transform,
+        transformStyle: "preserve-3d",
+      }}
+      className="absolute"
+      role="img"
+      aria-label={label}
+    >
+      {/* Tire with a transparent center so the rim/disc read through it */}
+      <div
+        className="absolute inset-0 rounded-full border-2 border-[var(--rim)]"
+        style={{
+          background: "radial-gradient(circle, transparent 0 40%, #0b0d12 42% 100%)",
+          transform: "translateZ(0px)",
+        }}
+      />
+      {/* Brake rotor inside the wheel */}
+      <div
+        className="absolute rounded-full border-[3px] border-[var(--accent-2)] bg-[rgba(217,119,6,0.14)]"
+        style={{ left: "21%", top: "21%", width: "58%", height: "58%", transform: "translateZ(-40px)" }}
+      />
+      {/* Rim */}
+      <div
+        className="absolute rounded-full border-2 border-[var(--rim)] bg-[radial-gradient(circle_at_50%_40%,#39404d,#0b0d12)]"
+        style={{ left: "28%", top: "28%", width: "44%", height: "44%", transform: "translateZ(24px)" }}
+      />
+      {/* Spinning spokes */}
+      <div className="lc-spin absolute" style={{ left: "16%", top: "16%", width: "68%", height: "68%", transform: "translateZ(36px)" }}>
+        <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+          <g stroke="var(--accent)" strokeWidth="4" strokeLinecap="round" opacity="0.9">
+            <path d="M50 12v76M12 50h76M23 23l54 54M77 23L23 77" />
+          </g>
+          <circle cx="50" cy="50" r="9" fill="var(--accent-2)" />
+        </svg>
+      </div>
+      {/* Caliper */}
+      <div
+        className="absolute rounded-full bg-[var(--accent)] shadow-[0_0_18px_var(--glow)]"
+        style={{ left: "38%", top: "4%", width: "24%", height: "12%", transform: "translateZ(48px) rotate(18deg)" }}
+      />
+    </motion.div>
+  );
+}
+
+function BrakeRotor({
+  transform,
+  label,
+  left,
+  top,
+}: {
+  transform: MotionValue<string>;
+  label: string;
+  left: number;
+  top: number;
+}) {
+  return (
+    <motion.div
+      style={{ left, top, width: 140, height: 140, transform, transformStyle: "preserve-3d" }}
+      className="absolute rounded-full border-[3px] border-[var(--accent-2)] bg-[rgba(217,119,6,0.12)]"
+      role="img"
+      aria-label={label}
+    >
+      <div className="lc-spin absolute inset-[16%]">
+        <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+          <g stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" opacity="0.8">
+            <path d="M50 10v80M10 50h80M22 22l56 56M78 22L22 78" />
+          </g>
+        </svg>
+      </div>
+      <div className="absolute left-1/2 top-1/2 h-1/4 w-1/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent-2)]" />
+    </motion.div>
+  );
+}
 
 export function InteractiveCarShowcase({
   explodeAmount,
   onHotspot,
   showControls = true,
-  size = "md",
   className,
 }: InteractiveCarShowcaseProps) {
   const { t } = useLanguage();
@@ -52,28 +177,76 @@ export function InteractiveCarShowcase({
 
   const [preset, setPreset] = useState<CarPreset>("slylyAmber");
   const [activeHotspot, setActiveHotspot] = useState<HotspotId | null>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const smoothX = useSpring(pointerX, { stiffness: 90, damping: 22, mass: 0.8 });
+  const smoothY = useSpring(pointerY, { stiffness: 90, damping: 22, mass: 0.8 });
 
   const palette = PRESETS[preset];
-  const { svg: svgClass, minHeight } = SIZES[size];
 
   // Separation curve: 0 at both ends, peaks mid-track (parts re-assemble by 100%).
   // Reduced-motion users get a static assembled vehicle rather than scroll-driven transforms.
   const sep = useTransform(explodeAmount, (v) => (reduced ? 0 : Math.sin(clamp(v) * Math.PI)));
 
-  // Camera framing (zoom + slight rotate) via an HTML wrapper (reliable transform-origin).
-  const camTransform = useTransform(sep, (s) => `scale(${(1 + s * 0.06).toFixed(4)}) rotate(${(s * 3).toFixed(2)}deg)`);
+  // Camera framing (zoom + slight rotate) driven by the scroll timeline.
+  const camTransform = useTransform(sep, (s) => `scale(${(1 + s * 0.045).toFixed(4)}) rotate(${(s * 1.6).toFixed(2)}deg)`);
+
+  // Cursor/pointer tilt, eased with springs and combined with the scroll camera.
+  const rotateX = useTransform(smoothY, (y) => (reduced ? 0 : -y * 7));
+  const rotateY = useTransform(smoothX, (x) => (reduced ? 0 : x * 9));
+  const tiltTransform = useMotionTemplate`rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(0px)`;
 
   // Radar visibility in the emergency band of the track.
-  const radarOpacity = useTransform(explodeAmount, (v) => (reduced ? 0 : v > 0.26 && v < 0.74 ? 1 : 0));
+  const radarOpacity = useTransform(explodeAmount, (v) =>
+    reduced ? 0 : v > 0.26 && v < 0.74 ? 1 : 0,
+  ) as MotionValue<number>;
 
-  // Per-part separation transforms (prototype-style offsets), all top-level hooks.
-  const hoodT = useTransform(sep, (s) => `translate(0,${(-70 * s).toFixed(2)}px) rotate(${(-10 * s).toFixed(2)}deg)`);
-  const cabT = useTransform(sep, (s) => `translate(0,${(-42 * s).toFixed(2)}px)`);
-  const bodyT = useTransform(sep, (s) => `translate(0,${(8 * s).toFixed(2)}px)`);
-  const engT = useTransform(sep, (s) => `translate(0,${(-80 * s).toFixed(2)}px)`);
-  const batT = useTransform(sep, (s) => `translate(0,${(-120 * s).toFixed(2)}px)`);
-  const wheelLT = useTransform(sep, (s) => `translate(${(-80 * s).toFixed(2)}px,${(18 * s).toFixed(2)}px)`);
-  const wheelRT = useTransform(sep, (s) => `translate(${(80 * s).toFixed(2)}px,${(18 * s).toFixed(2)}px)`);
+  // Multi-plane layers: chassis/underbody (deep), cabin/hood (mid), engine/
+  // battery (deep and high), wheels/brake rotors (near/deep), suspension.
+  const chassisT = usePartTransform(sep, [500, 400, -80], [0, 8, -40]);
+  const underbodyT = usePartTransform(sep, [500, 470, -160], [0, 14, -80]);
+  const cabinT = usePartTransform(sep, [470, 330, 90], [0, -48, 70], [0, 0, 0], [0, -2, 0]);
+  const hoodT = usePartTransform(sep, [770, 360, 160], [0, -70, 130], [-12, 0, 0]);
+  const engineT = usePartTransform(sep, [770, 470, -180], [0, -120, -120], [0, 0, 0], [0, -4, 0]);
+  const batteryT = usePartTransform(sep, [420, 480, -220], [0, -160, -140], [0, 0, 0], [0, -3, 0]);
+  const wheelLT = usePartTransform(sep, [270, 500, -100], [-100, 12, -110]);
+  const wheelRT = usePartTransform(sep, [750, 500, -100], [100, 12, -110]);
+  const brakeLT = usePartTransform(sep, [205, 510, -260], [-150, 24, -140]);
+  const brakeRT = usePartTransform(sep, [815, 510, -260], [150, 24, -140]);
+  const suspLT = usePartTransform(sep, [330, 450, -140], [-90, 0, -90], [-24, 0, 0], [-8, 0, 0]);
+  const suspRT = usePartTransform(sep, [690, 450, -140], [90, 0, -90], [24, 0, 0], [8, 0, 0]);
+  const headlightT = usePartTransform(sep, [885, 355, 220], [0, -50, 140]);
+  const taillightT = usePartTransform(sep, [105, 355, 220], [0, -50, 140]);
+
+  // Keep the fixed 1000x640 stage scaled to the available viewport.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const update = () => {
+      const next = Math.min(1.15, el.clientWidth / SCENE_WIDTH, el.clientHeight / SCENE_HEIGHT);
+      setScale((prev) => (Math.abs(prev - next) > 0.002 ? next : prev));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (reduced) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    pointerX.set(((event.clientX - rect.left) / rect.width) * 2 - 1);
+    pointerY.set(((event.clientY - rect.top) / rect.height) * 2 - 1);
+  };
+
+  const handlePointerLeave = () => {
+    pointerX.set(0);
+    pointerY.set(0);
+  };
 
   const selectHotspot = (id: HotspotId) => {
     setActiveHotspot(id);
@@ -86,17 +259,19 @@ export function InteractiveCarShowcase({
 
   return (
     <div
+      ref={viewportRef}
       role="group"
       aria-roledescription="interactive 3D vehicle showcase"
-      aria-label={`${t("landing.hero.badge")} — ${t("landing.hotspot.engine")}, ${t("landing.hotspot.tires")}, ${t("landing.hotspot.cabin")}, ${t("landing.hotspot.body")}`}
+      aria-label={`${t("landing.hero.badge")} — ${HOTSPOTS.map((h) => t(h.label)).join(", ")}`}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       className={[
-        "relative select-none overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(circle_at_50%_30%,#151821_0%,#0a0b10_70%)] shadow-2xl shadow-black/60",
+        "lc-root relative mx-auto aspect-[1000/640] w-full select-none overflow-hidden rounded-3xl border border-slate-900/10 bg-[#eef2f8] text-slate-900 shadow-2xl shadow-black/10 dark:border-white/10 dark:bg-[#07080d] dark:text-slate-100 dark:shadow-black/60",
         className ?? "",
       ].join(" ")}
       style={
         {
-          perspective: "1200px",
-          minHeight,
+          perspective: "1400px",
           "--accent": palette.accent,
           "--accent-2": palette.accent2,
           "--rim": palette.rim,
@@ -105,114 +280,194 @@ export function InteractiveCarShowcase({
         } as CSSProperties
       }
     >
-      {/* Blueprint grid backdrop */}
-      <svg aria-hidden="true" className="absolute inset-0 h-full w-full opacity-[0.14]" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <pattern id="lc-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="var(--accent)" strokeWidth="1" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#lc-grid)" />
-      </svg>
+      <style>{`
+        .lc-root {
+          --lc-grid: rgba(10, 14, 23, 0.16);
+          --lc-panel: rgba(255, 255, 255, 0.78);
+          --lc-text: #0a0e17;
+          --lc-muted: #4d586b;
+        }
+        .dark .lc-root {
+          --lc-grid: rgba(180, 200, 230, 0.16);
+          --lc-panel: rgba(14, 19, 30, 0.72);
+          --lc-text: #eef2f8;
+          --lc-muted: #9aa6ba;
+        }
+        .lc-floor {
+          background-image:
+            linear-gradient(to right, var(--lc-grid) 1px, transparent 1px),
+            linear-gradient(to bottom, var(--lc-grid) 1px, transparent 1px);
+          background-size: 64px 64px;
+          -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 15%, transparent 78%);
+          mask-image: radial-gradient(ellipse at 50% 45%, #000 15%, transparent 78%);
+        }
+        .lc-spin {
+          animation: lc-spin 4s linear infinite;
+          transform-style: preserve-3d;
+        }
+        @keyframes lc-spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .lc-spin {
+            animation: none !important;
+          }
+        }
+      `}</style>
 
-      {/* Underglow */}
-      <div
-        aria-hidden="true"
-        className="absolute bottom-[16%] left-1/2 h-44 w-[80%] -translate-x-1/2 rounded-full blur-3xl opacity-70"
-        style={{ background: "var(--underglow)", animation: reduced ? "none" : "lc-pulse 4s ease-in-out infinite" }}
-      />
-
-      {/* 3D vehicle (camera-framed) */}
       <motion.div
         style={{ transform: camTransform, transformOrigin: "50% 50%" }}
-        className="absolute inset-0 flex items-center justify-center"
+        className="absolute inset-0 [transform-style:preserve-3d]"
         aria-hidden="true"
       >
-        <svg
-          viewBox="0 0 800 400"
-          className={`${svgClass} w-auto drop-shadow-2xl`}
-          style={{ filter: "drop-shadow(0 30px 60px rgba(0,0,0,0.6))" }}
-        >
-          <ellipse cx="400" cy="332" rx="340" ry="12" fill="#0a0b10" opacity="0.6" />
-          <line x1="40" y1="332" x2="760" y2="332" stroke="var(--rim)" strokeWidth="1" opacity="0.25" strokeDasharray="2 8" />
-
-          {/* Radar (emergency band) */}
-          <motion.g style={{ opacity: radarOpacity }}>
-            <circle className="radar-ring" cx="400" cy="250" r="46" style={{ animationDelay: "0s" }} />
-            <circle className="radar-ring" cx="400" cy="250" r="46" style={{ animationDelay: "1s" }} />
-            <circle className="radar-ring" cx="400" cy="250" r="46" style={{ animationDelay: "2s" }} />
-          </motion.g>
-
-          {/* Left wheel (tire + spinning spokes + disc) */}
-          <motion.g style={{ transform: wheelLT, transformBox: "fill-box", transformOrigin: "center" }}>
-            <circle cx="190" cy="276" r="44" fill="#0b0d12" stroke="var(--rim)" strokeWidth="2" />
-            <g className="spin" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
-              <circle cx="190" cy="276" r="26" fill="none" stroke="var(--accent)" strokeWidth="2" opacity="0.85" />
-              <path d="M190 250v52M164 276h52M172 258l36 36M208 258l-36 36" fill="none" stroke="var(--accent)" strokeWidth="2" opacity="0.85" />
-            </g>
-            <circle cx="190" cy="276" r="17" fill="none" stroke="var(--accent-2)" strokeWidth="2" />
-          </motion.g>
-
-          {/* Right wheel */}
-          <motion.g style={{ transform: wheelRT, transformBox: "fill-box", transformOrigin: "center" }}>
-            <circle cx="622" cy="276" r="44" fill="#0b0d12" stroke="var(--rim)" strokeWidth="2" />
-            <g className="spin" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
-              <circle cx="622" cy="276" r="26" fill="none" stroke="var(--accent)" strokeWidth="2" opacity="0.85" />
-              <path d="M622 250v52M596 276h52M604 258l-36 36M640 258l-36 36" fill="none" stroke="var(--accent)" strokeWidth="2" opacity="0.85" />
-            </g>
-            <circle cx="622" cy="276" r="17" fill="none" stroke="var(--accent-2)" strokeWidth="2" />
-          </motion.g>
-
-          {/* Body */}
-          <motion.g style={{ transform: bodyT, transformBox: "fill-box", transformOrigin: "center" }}>
-            <path
-              d="M62 258Q62 222 104 214L236 198H572L700 216Q742 224 742 256V276H62Z"
-              fill="#1b1f27"
-              stroke="var(--rim)"
-              strokeWidth="1.6"
+        <motion.div style={{ transform: tiltTransform }} className="absolute inset-0 [transform-style:preserve-3d]">
+          <div
+            className="absolute left-1/2 top-1/2 [transform-style:preserve-3d]"
+            style={{
+              width: SCENE_WIDTH,
+              height: SCENE_HEIGHT,
+              marginLeft: -SCENE_WIDTH / 2,
+              marginTop: -SCENE_HEIGHT / 2,
+              transform: `scale(${scale})`,
+            }}
+          >
+            {/* Studio floor grid (true 3D plane, recedes below the car) */}
+            <div
+              aria-hidden="true"
+              className="lc-floor absolute rounded-[50%] bg-[radial-gradient(circle_at_50%_50%,var(--glow)_0%,transparent_62%)] opacity-70"
+              style={{
+                left: 500,
+                top: 650,
+                width: 1500,
+                height: 380,
+                transform: "translate(-50%,-50%) rotateX(78deg) translateZ(-300px)",
+                transformStyle: "preserve-3d",
+              }}
             />
-            <path d="M120 132Q240 140 360 128" fill="none" stroke="var(--accent)" strokeWidth="2" opacity="0.7" />
-          </motion.g>
 
-          {/* Cabin */}
-          <motion.g style={{ transform: cabT, transformBox: "fill-box", transformOrigin: "center" }}>
-            <path d="M238 198L304 140Q314 130 334 130H500Q520 130 536 144L590 198Z" fill="#232833" stroke="var(--rim)" strokeWidth="1" />
-            <path d="M326 142L300 192H412V142Z" fill="rgba(245,158,11,0.16)" stroke="var(--rim)" strokeWidth="1" />
-            <path d="M424 142V192H566L522 148Q516 142 506 142Z" fill="rgba(245,158,11,0.16)" stroke="var(--rim)" strokeWidth="1" />
-          </motion.g>
-
-          {/* Hood */}
-          <motion.g style={{ transform: hoodT, transformBox: "fill-box", transformOrigin: "center" }}>
-            <path d="M590 198L700 216L704 228H590Z" fill="#1b1f27" stroke="var(--rim)" strokeWidth="1.6" />
-            <circle cx="734" cy="238" r="30" fill="rgba(245,158,11,0.16)" />
-            <circle cx="734" cy="238" r="5" fill="var(--accent)" />
-          </motion.g>
-
-          {/* Engine */}
-          <motion.g style={{ transform: engT, transformBox: "fill-box", transformOrigin: "center" }}>
-            <rect x="596" y="232" width="86" height="34" rx="6" fill="#1b1f27" stroke="var(--accent)" strokeWidth="1.6" />
-            <path d="M610 232v-12h20v12M648 232v-16h24v16" fill="none" stroke="var(--accent)" strokeWidth="2" />
-            <circle cx="624" cy="249" r="7" fill="var(--accent)" />
-          </motion.g>
-
-          {/* Battery */}
-          <motion.g style={{ transform: batT, transformBox: "fill-box", transformOrigin: "center" }}>
-            <rect x="352" y="168" width="96" height="46" rx="6" fill="#1b1f27" stroke="var(--accent)" strokeWidth="1.6" />
-            <path
-              d="M372 168v-9h14v9M414 168v-9h14v9M376 191h18M404 191h18M413 182v18"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="2"
+            {/* Underglow / stage light */}
+            <div
+              aria-hidden="true"
+              className="absolute rounded-full blur-3xl"
+              style={{
+                left: 500,
+                top: 590,
+                width: 820,
+                height: 260,
+                transform: "translate(-50%,-50%) translateZ(-220px)",
+                background: "var(--underglow)",
+                opacity: 0.45,
+              }}
             />
-          </motion.g>
 
-          {/* Headlights + taillights */}
-          <g>
-            <rect x="356" y="108" width="16" height="10" rx="5" fill="var(--accent)" opacity="0.95" />
-            <rect x="356" y="120" width="16" height="6" rx="3" fill="var(--accent)" opacity="0.6" />
-            <rect x="52" y="112" width="10" height="10" rx="4" fill="var(--accent-2)" opacity="0.9" />
-          </g>
-        </svg>
+            {/* Chassis / underbody */}
+            <motion.div
+              style={{ left: 500, top: 400, width: 680, height: 120, transform: chassisT, transformStyle: "preserve-3d" }}
+              className="absolute [clip-path:polygon(8%_18%,22%_0,78%_0,92%_18%,100%_55%,88%_100%,12%_100%,0_55%)] rounded-[24px] border border-[var(--rim)]/50 bg-[linear-gradient(180deg,#2a2f39,#101218)]"
+            >
+              <div className="absolute inset-x-10 top-3 h-2 rounded-full bg-[linear-gradient(90deg,transparent,var(--accent),transparent)] opacity-80" />
+              <div className="absolute inset-x-16 bottom-4 h-2 rounded-full bg-black/45" />
+            </motion.div>
+            <motion.div
+              style={{ left: 500, top: 470, width: 600, height: 84, transform: underbodyT, transformStyle: "preserve-3d" }}
+              className="absolute [clip-path:polygon(12%_100%,20%_8%,80%_8%,88%_100%)] rounded-[20px] border border-white/10 bg-[#0a0c11]"
+            />
+
+            {/* Cabin */}
+            <motion.div
+              style={{ left: 470, top: 330, width: 420, height: 280, transform: cabinT, transformStyle: "preserve-3d" }}
+              className="absolute"
+            >
+              <div className="absolute inset-0 [clip-path:polygon(20%_100%,28%_42%,42%_6%,58%_6%,72%_42%,80%_100%)] border border-[var(--rim)]/40 bg-[linear-gradient(160deg,#1d212b,#0b0d12)]" />
+              <div
+                className="absolute h-[32%] w-[24%] rounded-l-xl border border-[var(--accent)]/40 bg-[rgba(245,158,11,0.16)]"
+                style={{ left: "37%", top: "46%", transform: "translate(-50%,-50%) translateZ(34px) rotateY(-14deg)" }}
+              />
+              <div
+                className="absolute h-[32%] w-[24%] rounded-r-xl border border-[var(--accent)]/40 bg-[rgba(245,158,11,0.16)]"
+                style={{ left: "64%", top: "46%", transform: "translate(-50%,-50%) translateZ(34px) rotateY(14deg)" }}
+              />
+              <div className="absolute left-[24%] top-[58%] h-[7%] w-[52%] rounded-full bg-[var(--accent)]/30 blur-sm" />
+            </motion.div>
+
+            {/* Hood */}
+            <motion.div
+              style={{ left: 770, top: 360, width: 250, height: 150, transform: hoodT, transformStyle: "preserve-3d" }}
+              className="absolute [clip-path:polygon(0_42%,18%_0,100%_24%,82%_100%,0_100%)] border border-[var(--rim)]/60 bg-[linear-gradient(160deg,#2b303b,#111319)]"
+            >
+              <div className="absolute left-[58%] top-[46%] h-[18%] w-[30%] rounded-full bg-[var(--accent)] shadow-[0_0_22px_var(--glow)]" />
+            </motion.div>
+
+            {/* Engine */}
+            <motion.div
+              style={{ left: 770, top: 470, width: 230, height: 150, transform: engineT, transformStyle: "preserve-3d" }}
+              className="absolute rounded-2xl border border-[var(--accent)]/50 bg-[linear-gradient(180deg,#242833,#0d0f14)]"
+            >
+              <div className="absolute inset-3 rounded-lg [background:repeating-linear-gradient(180deg,transparent_0_8px,rgba(245,158,11,0.2)_8px_10px)]" />
+              <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent)] shadow-[0_0_26px_var(--glow)]" />
+            </motion.div>
+
+            {/* Battery */}
+            <motion.div
+              style={{ left: 420, top: 480, width: 310, height: 150, transform: batteryT, transformStyle: "preserve-3d" }}
+              className="absolute rounded-2xl border border-[var(--accent)]/50 bg-[linear-gradient(180deg,#1f2430,#0b0d12)]"
+            >
+              <div className="absolute inset-3 rounded-lg [background:repeating-linear-gradient(90deg,transparent_0_26px,rgba(245,158,11,0.16)_26px_30px)]" />
+              <div className="absolute left-6 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--accent)]/50 text-[10px] font-bold text-[var(--accent)]">
+                SY
+              </div>
+            </motion.div>
+
+            {/* Wheels (tire + rotor + rim + spokes + caliper) */}
+            <WheelAssembly transform={wheelLT} label="Front-left wheel / brakes" left={270} top={500} />
+            <WheelAssembly transform={wheelRT} label="Front-right wheel / brakes" left={750} top={500} />
+
+            {/* Exploded brake rotors */}
+            <BrakeRotor transform={brakeLT} label="Left brake rotor" left={205} top={510} />
+            <BrakeRotor transform={brakeRT} label="Right brake rotor" left={815} top={510} />
+
+            {/* Suspension arms */}
+            <motion.div
+              style={{ left: 330, top: 450, width: 190, height: 20, transform: suspLT, transformStyle: "preserve-3d" }}
+              className="absolute rounded-full bg-[linear-gradient(90deg,var(--accent-2),#39404d)] shadow-lg"
+            >
+              <div className="absolute left-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-[var(--rim)] bg-[#14171d]" />
+              <div className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-[var(--rim)] bg-[#14171d]" />
+            </motion.div>
+            <motion.div
+              style={{ left: 690, top: 450, width: 190, height: 20, transform: suspRT, transformStyle: "preserve-3d" }}
+              className="absolute rounded-full bg-[linear-gradient(90deg,#39404d,var(--accent-2))] shadow-lg"
+            >
+              <div className="absolute left-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-[var(--rim)] bg-[#14171d]" />
+              <div className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-[var(--rim)] bg-[#14171d]" />
+            </motion.div>
+
+            {/* Lights */}
+            <motion.div
+              style={{ left: 885, top: 355, width: 64, height: 42, transform: headlightT, transformStyle: "preserve-3d" }}
+              className="absolute rounded-full bg-[var(--accent)] shadow-[0_0_28px_var(--glow)]"
+            />
+            <motion.div
+              style={{ left: 105, top: 355, width: 54, height: 40, transform: taillightT, transformStyle: "preserve-3d" }}
+              className="absolute rounded-full bg-[var(--accent-2)] opacity-90 shadow-[0_0_24px_var(--glow)]"
+            />
+          </div>
+        </motion.div>
+      </motion.div>
+
+      {/* Radar (emergency band) */}
+      <motion.div
+        className="pointer-events-none absolute left-1/2 top-[43%] z-10 -translate-x-1/2 -translate-y-1/2"
+        style={{ opacity: radarOpacity }}
+        aria-hidden="true"
+      >
+        <div className="lc-spin relative h-40 w-40 [animation-duration:3s]">
+          <div className="absolute inset-0 rounded-full border border-[var(--accent)]/40" />
+          <div className="absolute inset-[30%] rounded-full border border-[var(--accent)]/40" />
+          <div className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent)]" />
+        </div>
       </motion.div>
 
       {/* Hotspots (HTML buttons for keyboard/ARIA) */}
@@ -226,8 +481,8 @@ export function InteractiveCarShowcase({
             onClick={() => selectHotspot(hotspot.id)}
             aria-label={t(hotspot.label)}
             aria-pressed={active}
-            className="absolute z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--rim)]/60 bg-black/50 text-[var(--accent)] backdrop-blur-sm transition-all hover:scale-110 hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-            style={{ left: `${hotspot.left}%`, top: `${hotspot.top}%` }}
+            className="absolute z-30 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--rim)]/70 bg-black/55 text-[var(--accent)] shadow-lg backdrop-blur-sm transition-all hover:scale-110 hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+            style={{ left: `${hotspot.left}%`, top: `${hotspot.top}%`, transform: "translate(-50%,-50%)" }}
           >
             <Icon className="h-4 w-4" />
             {active && (
@@ -239,10 +494,19 @@ export function InteractiveCarShowcase({
 
       {/* HUD telemetry */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-        <div className="pointer-events-auto flex flex-col gap-1 rounded-xl border border-white/10 bg-black/45 p-2 text-[10px] uppercase tracking-wider text-muted-foreground backdrop-blur-md">
-          <span className="flex items-center gap-1"><Gauge className="h-3 w-3 text-[var(--accent)]" />{t("landing.hud.speed")}: 0 km/h</span>
-          <span className="flex items-center gap-1"><ShieldAlert className="h-3 w-3 text-[var(--accent)]" />{t("landing.hud.status")}: {statusLabel}</span>
-          <span className="flex items-center gap-1"><Radio className="h-3 w-3 text-[var(--accent)]" />{t("landing.hud.compatibility")}: {t("landing.hud.available")}</span>
+        <div className="pointer-events-auto flex flex-col gap-1 rounded-xl border border-white/10 bg-[var(--lc-panel)] p-2 text-[10px] uppercase tracking-wider text-[var(--lc-muted)] backdrop-blur-md">
+          <span className="flex items-center gap-1">
+            <Gauge className="h-3 w-3 text-[var(--accent)]" />
+            {t("landing.hud.speed")}: 0 km/h
+          </span>
+          <span className="flex items-center gap-1">
+            <ShieldAlert className="h-3 w-3 text-[var(--accent)]" />
+            {t("landing.hud.status")}: {statusLabel}
+          </span>
+          <span className="flex items-center gap-1">
+            <Radio className="h-3 w-3 text-[var(--accent)]" />
+            {t("landing.hud.compatibility")}: {t("landing.hud.available")}
+          </span>
           <span className="flex items-center gap-1">
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-75 motion-reduce:animate-none" />
@@ -251,7 +515,7 @@ export function InteractiveCarShowcase({
             {t("landing.hud.live")}
           </span>
         </div>
-        <span className="pointer-events-auto rounded-lg bg-black/45 px-2 py-1 text-[10px] text-muted-foreground backdrop-blur-md">
+        <span className="pointer-events-auto rounded-lg bg-[var(--lc-panel)] px-2 py-1 text-[10px] text-[var(--lc-muted)] backdrop-blur-md">
           {t("landing.showcase.hint")}
         </span>
       </div>
@@ -266,26 +530,15 @@ export function InteractiveCarShowcase({
                 type="button"
                 onClick={() => setPreset(p)}
                 aria-pressed={preset === p}
-                className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                className="rounded-full border border-white/15 bg-[var(--lc-panel)] px-2.5 py-1 text-[10px] font-medium text-[var(--lc-muted)] transition-colors hover:text-[var(--lc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
               >
                 {t(`landing.preset.${p}`)}
               </button>
             ))}
           </div>
-          <div className="text-[10px] text-muted-foreground">{t("landing.showcase.explodedHint")}</div>
+          <div className="text-[10px] text-[var(--lc-muted)]">{t("landing.showcase.explodedHint")}</div>
         </div>
       )}
-
-      <style>{`
-        @keyframes lc-pulse { 0%,100% { opacity: 0.45; transform: scale(1); } 50% { opacity: 0.85; transform: scale(1.06); } }
-        @keyframes lc-spin { to { transform: rotate(360deg); } }
-        @keyframes lc-radar { from { transform: scale(0.4); opacity: 0.8; } to { transform: scale(1.6); opacity: 0; } }
-        .spin { animation: lc-spin 3.2s linear infinite; transform-box: fill-box; transform-origin: center; }
-        .radar-ring { fill: none; stroke: var(--accent); stroke-width: 1.5; animation: lc-radar 3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-        @media (prefers-reduced-motion: reduce) {
-          .spin, .radar-ring { animation: none !important; }
-        }
-      `}</style>
     </div>
   );
 }

@@ -108,8 +108,10 @@ test.describe("launch auth", () => {
       await year.click();
       await page.getByRole("option", { name: "2020" }).click();
 
-      await page.getByRole("radio", { name: "Manual" }).check();
-      await page.getByRole("radio", { name: "Gasoline" }).check();
+      // The radio inputs are sr-only; click the visible label text so the
+      // click isn't intercepted by the label span.
+      await page.getByText("Manual", { exact: true }).click();
+      await page.getByText("Gasoline", { exact: true }).click();
 
       await page.getByLabel("Contact Name").fill("Launch Emergency");
       await page.getByLabel("Contact Phone").fill("+201555000112");

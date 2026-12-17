@@ -149,7 +149,9 @@ export function RegisterPage() {
   };
 
   const handleNameOrEmailFocus = () => setMascotState("focus-email");
-  const handleNameOrEmailChange = (value: string) => {
+  const handleNameOrEmailChange = (field: "username" | "email", value: string) => {
+    if (field === "username") setUsername(value);
+    else setEmail(value);
     setLookProgress(Math.min(1, value.length / 24));
     setMascotState("focus-email");
   };
@@ -431,7 +433,7 @@ export function RegisterPage() {
                             id="username"
                             placeholder={t("register.usernamePlaceholder")}
                             value={username}
-                            onChange={(e) => handleNameOrEmailChange(e.target.value)}
+                            onChange={(e) => handleNameOrEmailChange("username", e.target.value)}
                             onFocus={handleNameOrEmailFocus}
                             onBlur={handleInputBlur}
                             className="glass-input h-11 ps-10 pe-4 interactive-scale"
@@ -480,7 +482,7 @@ export function RegisterPage() {
                           type="email"
                           placeholder={t("login.emailPlaceholder")}
                           value={email}
-                          onChange={(e) => handleNameOrEmailChange(e.target.value)}
+                          onChange={(e) => handleNameOrEmailChange("email", e.target.value)}
                           onFocus={handleNameOrEmailFocus}
                           onBlur={handleInputBlur}
                           className="glass-input h-11 ps-10 pe-4 interactive-scale"
