@@ -75,7 +75,7 @@ serve(async (request) => {
   // Server-side secrets: never VITE_* and never committed.
   const apiKey = Deno.env.get("RESEND_API_KEY")?.trim();
   const from = Deno.env.get("RESEND_FROM_EMAIL")?.trim();
-  if (!apiKey || !isValidEmailAddress(from)) {
+  if (!apiKey || !from || !isValidEmailAddress(from)) {
     return jsonResponse({ error: "Email delivery is temporarily unavailable." }, request, 503);
   }
 
