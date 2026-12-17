@@ -16,9 +16,9 @@ const EMAIL_PATTERN =
 // Only explicit phone shapes: international "+", or grouped NANP/regional
 // formats. Bare numeric IDs are left alone so stack traces stay useful.
 const PHONE_PATTERNS: RegExp[] = [
-  /\+\d{1,3}[\s.\-]?(?:\(\d{1,4}\)[\s.\-]?)?\d{3,4}[\s.\-]?\d{3,4}(?:[\s.\-]?\d{1,4})?\b/g,
-  /\b\d{3}[.\-\s]\d{3}[.\-\s]\d{4}\b/g,
-  /\b\(\d{3}\)[\s.\-]?\d{3}[.\-\s]\d{4}\b/g,
+  /\+\d{1,3}[\s.-]?(?:\(\d{1,4}\)[\s.-]?)?\d{3,4}[\s.-]?\d{3,4}(?:[\s.-]?\d{1,4})?\b/g,
+  /\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/g,
+  /\b\(\d{3}\)[\s.-]?\d{3}[\s.-]\d{4}\b/g,
 ];
 
 const URL_PATTERN = /\bhttps?:\/\/[^\s"'<>]+/gi;

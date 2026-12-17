@@ -11,6 +11,27 @@ type SentryModule = typeof import("../sentry");
 
 const VALID_DSN = "https://public@example.ingest.sentry.io/1234567";
 
+interface ScrubbedRequest {
+  url: string;
+  headers: Record<string, string>;
+  cookies: string;
+  data: Record<string, string>;
+}
+
+interface ScrubbedExtraUser {
+  password: string;
+  email: string;
+  nested: { token: string };
+}
+
+interface ScrubbedEvent {
+  message: string;
+  request: ScrubbedRequest;
+  extra: { count: number; user: ScrubbedExtraUser };
+  breadcrumbs: { data: { note: string } }[];
+  user: { id: string; email: string; username: string; ip_address: string };
+}
+
 async function loadSentry(dsn: string): Promise<SentryModule> {
   vi.resetModules();
   vi.stubEnv("VITE_SENTRY_DSN", dsn);
@@ -94,7 +115,7 @@ describe("initSentry", () => {
       ],
       user: { id: "u1", email: "a@b.com", username: "john_doe", ip_address: "203.0.113.9" },
       exception: { values: [{ type: "Error", value: "Boom a@b.com" }] },
-    }) as Record<string, any>;
+    }) as ScrubbedEvent;
 
     const serialized = JSON.stringify(scrubbed);
     for (const secret of [

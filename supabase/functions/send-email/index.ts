@@ -58,7 +58,7 @@ serve(async (request) => {
 
   // Verify the caller's JWT with Supabase Auth.
   const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authHeader },
+    global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: { user }, error: userError } = await userClient.auth.getUser();
