@@ -165,7 +165,7 @@ export function LoginPage() {
               <span className="text-sm font-medium text-slate-200">{t("login.feature2")}</span>
             </div>
             <div className="glass-card glass-glow rounded-xl p-3.5 flex items-center gap-3 interactive-scale">
-              <CheckCircle className="h-5 w-5 text-sky-400 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-lime-400 flex-shrink-0" />
               <span className="text-sm font-medium text-slate-200">{t("login.feature3")}</span>
             </div>
           </div>
@@ -190,7 +190,7 @@ export function LoginPage() {
               <div className="flex flex-col gap-2.5 pt-2">
                 <Button
                   onClick={() => navigate(role === "admin" ? "/admin/verification" : role === "vendor" ? "/dashboard" : "/user")}
-                  className="w-full h-12 rounded-xl bg-gradient-to-r from-lime-600 to-indigo-600 text-white font-bold"
+                  className="w-full h-12 rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] font-bold"
                 >
                   {t("login.signIn")}
                   <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />
@@ -282,7 +282,7 @@ export function LoginPage() {
 
                   <Button
                     type="submit"
-                    className="w-full h-12 rounded-xl bg-gradient-to-r from-lime-600 via-lime-500 to-indigo-600 hover:from-lime-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-lime-500/25 border border-white/10 interactive-scale"
+                    className="w-full h-12 rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] hover:from-[#E2FF5A] hover:to-[#D6F24A] text-[#090A0B] font-bold shadow-lg shadow-[#D8F338]/25 border border-white/10 interactive-scale"
                     disabled={isLoading || googleLoading}
                   >
                     {isLoading ? t("login.signingIn") : t("login.signIn")}

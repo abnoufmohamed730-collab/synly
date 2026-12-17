@@ -299,7 +299,7 @@ export function RegisterPage() {
               <span className="text-sm font-medium text-slate-200">{t("register.feature2")}</span>
             </div>
             <div className="glass-card glass-glow rounded-xl p-3.5 flex items-center gap-3 interactive-scale">
-              <CheckCircle className="h-5 w-5 text-sky-400 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-lime-400 flex-shrink-0" />
               <span className="text-sm font-medium text-slate-200">{t("register.feature3")}</span>
             </div>
           </div>
@@ -329,7 +329,7 @@ export function RegisterPage() {
                 </div>
                 <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                   <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-lime-500 to-lime-500"
+                    className="h-full rounded-full bg-gradient-to-r from-[#D8F338] to-[#C8EE2B]"
                     initial={{ width: 0 }}
                     animate={{ width: `${((step + 1) / totalSteps) * 100}%` }}
                     transition={{ duration: 0.4, ease: "easeOut" }}
@@ -910,7 +910,7 @@ export function RegisterPage() {
                             <Checkbox
                               checked={paymentMethodsSelected.includes(method.value)}
                               onCheckedChange={() => togglePaymentMethod(method.value)}
-                              className="border-white/20 data-[state=checked]:bg-lime-500 data-[state=checked]:border-lime-500"
+                              className="border-white/20 data-[state=checked]:bg-lime-500 data-[state=checked]:border-lime-500 data-[state=checked]:text-[#090A0B]"
                             />
                             <span className="text-sm font-medium">{t(method.labelKey)}</span>
                           </label>
@@ -1094,7 +1094,7 @@ export function RegisterPage() {
                   <Button
                     type="button"
                     onClick={handleNext}
-                    className="w-full h-12 rounded-xl bg-gradient-to-r from-lime-600 via-lime-500 to-indigo-600 hover:from-lime-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-lime-500/25 border border-white/10 interactive-scale flex-1"
+                    className="w-full h-12 rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] hover:from-[#E2FF5A] hover:to-[#D6F24A] text-[#090A0B] font-bold shadow-lg shadow-[#D8F338]/25 border border-white/10 interactive-scale flex-1"
                   >
                     {t("register.next")}
                     <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />
@@ -1104,7 +1104,7 @@ export function RegisterPage() {
                     type="button"
                     onClick={handleSubmit}
                     disabled={isLoading}
-                    className="w-full h-12 rounded-xl bg-gradient-to-r from-lime-500 to-amber-500 hover:from-lime-600 hover:to-amber-600 text-white font-bold shadow-lg shadow-lime-500/25 border border-white/10 interactive-scale flex-1"
+                    className="w-full h-12 rounded-xl bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] hover:from-[#E2FF5A] hover:to-[#D6F24A] text-[#090A0B] font-bold shadow-lg shadow-[#D8F338]/25 border border-white/10 interactive-scale flex-1"
                   >
                     {isLoading ? t("register.creating") : t("register.submit")}
                     {!isLoading && <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />}
