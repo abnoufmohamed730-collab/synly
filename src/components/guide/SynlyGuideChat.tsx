@@ -198,7 +198,7 @@ export function SynlyGuideChat() {
   const wasOpen = useRef(false);
 
   useEffect(() => {
-    if (!user) {
+    if (!isAuthenticated) {
       wasOpen.current = false;
       return;
     }
@@ -241,7 +241,7 @@ export function SynlyGuideChat() {
       document.removeEventListener("keydown", onKeyDown);
       window.cancelAnimationFrame(frame);
     };
-  }, [state.open, Boolean(user)]);
+  }, [state.open, isAuthenticated]);
 
   if (!user) return null;
 

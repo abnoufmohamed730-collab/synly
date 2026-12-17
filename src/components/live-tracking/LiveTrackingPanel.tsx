@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -59,6 +59,7 @@ import {
 } from "../../lib/live-order";
 import { haversineMeters } from "../../lib/routing";
 import { resolveLiveSyncBanner, liveSyncBannerIsUrgent, liveSyncBannerLabel } from "../../lib/live-freshness";
+import { reasonKey, statusLabel } from "../../lib/translations/live-tracking";
 import type { LiveSyncStatus } from "../../lib/live-sync";
 import {
   cancelLiveRequest,
@@ -77,18 +78,12 @@ import {
   type LiveTimeline,
 } from "../../services/live-order-service";
 
-const STATUS_LABELS: Record<string, [string, string]> = {
-  pending: ["Pending", "قيد الانتظار"],
-  offered: ["Offered", "تم عرض السعر"],
-  accepted: ["Accepted", "تم القبول"],
-  in_progress: ["In progress", "قيد التنفيذ"],
-  completed: ["Completed", "تم التنفيذ"],
-  cancelled: ["Cancelled", "أُلغيت"],
-};
-
-function statusLabel(status: string, lang: "en" | "ar"): string {
-  return STATUS_LABELS[status]?.[lang === "ar" ? 1 : 0] ?? status.replace(/_/g, " ");
-}
+const REASON_CODES: LiveReasonCode[] = [
+  "traffic_delay",
+  "waiting_part",
+  "inspection_appointment",
+  "cancellation",
+];
 
 function reasonFromEvents(events: LiveStatusEvent[]): string | null {
   for (let index = events.length - 1; index >= 0; index -= 1) {
@@ -231,18 +226,15 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
   });
   const connectionLabel = liveSyncBannerLabel(connectionBanner, lang);
   const showConnectionBanner = liveSyncBannerIsUrgent(connectionBanner);
-  const connectionMessage =
-    connectionBanner === "offline"
-      ? lang === "ar"
-        ? "أنت غير متصل. ستُعيد المزامنة تلقائياً عند عودة الشبكة."
-        : "You are offline. Changes will resync when the connection returns."
-      : connectionBanner === "reconnecting"
-        ? lang === "ar"
-          ? "توقف تحديثات المباشرة أثناء إعادة الاتصال. تظل عرض آخر بيانات متاحة."
-          : "Live updates are paused while reconnecting. Your last available data is still shown."
-        : lang === "ar"
-          ? "التحديثات أقدم من 5 دقائق. حدّث للحصول على أحدث البيانات."
-          : "Updates are more than 5 minutes old. Refresh to get the latest.";
+  const connectionMessage = useMemo(
+    () =>
+      connectionBanner === "offline"
+        ? t("liveTracking.bannerOffline")
+        : connectionBanner === "reconnecting"
+          ? t("liveTracking.bannerReconnecting")
+          : t("liveTracking.bannerOutdated"),
+    [connectionBanner, t],
+  );
   const dotClass =
     connectionBanner === "live"
       ? "bg-green-400"
@@ -404,7 +396,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="border-blue-400/30 bg-blue-400/10 text-blue-300">
-              {statusLabel(status, lang)}
+              {statusLabel(t, status)}
             </Badge>
             {request && <Badge variant="secondary" className="capitalize">{t(`userRequests.${request.request_type}`)}</Badge>}
             {request && <Badge variant="secondary" className="capitalize">{request.urgency}</Badge>}
@@ -441,7 +433,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             aria-label={lang === "ar" ? "تحديث بيانات التتبع المباشر" : "Refresh live tracking"}
             title={lang === "ar" ? "تحديث البيانات" : "Refresh data"}
           >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
           </Button>
           {onClose && (
             <Button variant="ghost" size="icon" onClick={onClose} aria-label={lang === "ar" ? "إغلاق" : "Close"}>
@@ -462,7 +454,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             )}
           </span>
           <Button variant="outline" size="sm" onClick={() => void requestLoad()} disabled={refreshing}>
-            <RefreshCw className={`me-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`me-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
             {refreshing
               ? lang === "ar"
                 ? "جارٍ التحديث..."
@@ -488,7 +480,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             <span>{connectionMessage}</span>
           </span>
           <Button variant="outline" size="sm" onClick={() => void requestLoad()} disabled={refreshing}>
-            <RefreshCw className={`me-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`me-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
             {refreshing
               ? lang === "ar"
                 ? "جارٍ التحديث..."
@@ -501,7 +493,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
       )}
 
       {loading && !timeline ? (
-        <div className="h-72 animate-pulse rounded-xl border border-white/10 bg-white/[0.03]" />
+        <div className="h-72 animate-pulse motion-reduce:animate-none rounded-xl border border-white/10 bg-white/[0.03]" />
       ) : timeline && request && destination ? (
         <>
           <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
@@ -660,8 +652,8 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
                 <li key={item.id} className="flex items-start justify-between gap-3 text-xs">
                   <div className="min-w-0">
                     <p className="text-foreground">
-                      {item.from_status ? `${statusLabel(item.from_status, lang)} → ` : ""}
-                      {statusLabel(item.to_status, lang)}
+                      {item.from_status ? `${statusLabel(t, item.from_status)} → ` : ""}
+                      {statusLabel(t, item.to_status)}
                     </p>
                     {(item.reason_code || item.note) && (
                       <p className="text-muted-foreground">
@@ -728,7 +720,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
                         type="button"
                         onClick={() => setRatingValue(value)}
                         aria-label={`${value} ${lang === "ar" ? "نجمات" : "stars"}`}
-                        className={`rounded-lg p-1 ${value <= ratingValue ? "text-amber-400" : "text-muted-foreground"}`}
+                        className={`rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background ${value <= ratingValue ? "text-amber-400" : "text-muted-foreground"}`}
                       >
                         <Star className={`h-5 w-5 ${value <= ratingValue ? "fill-current" : ""}`} />
                       </button>
@@ -885,14 +877,9 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
                   <SelectValue placeholder={lang === "ar" ? "اختر سبباً" : "Choose a reason"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {[
-                    { code: "traffic_delay", en: "Traffic / courier delay", ar: "زحمة مرور أو تأخير المندوب" },
-                    { code: "waiting_part", en: "Waiting for spare part", ar: "في انتظار توفر قطعة الغيار" },
-                    { code: "inspection_appointment", en: "Inspection / appointment confirmation", ar: "تأكيد موعد الفحص أو الاستلام" },
-                    { code: "cancellation", en: "Order/request cancellation reason", ar: "سبب إلغاء الطلب" },
-                  ].map((reason) => (
-                    <SelectItem key={reason.code} value={reason.code}>
-                      {lang === "ar" ? reason.ar : reason.en}
+                  {REASON_CODES.map((code) => (
+                    <SelectItem key={code} value={code}>
+                      {t(reasonKey(code))}
                     </SelectItem>
                   ))}
                 </SelectContent>

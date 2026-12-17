@@ -12,8 +12,9 @@ import orders from "./orders";
 import verification from "./verification";
 import legal from "./legal";
 import guide from "./guide";
+import liveTracking from "./live-tracking";
 
-const modules: TranslationModule[] = [common, welcome, auth, map, user, vendor, profile, operations, screens, orders, verification, legal, guide];
+const modules: TranslationModule[] = [common, welcome, auth, map, user, vendor, profile, operations, screens, orders, verification, legal, guide, liveTracking];
 
 function mergeModules(modules: TranslationModule[]): Record<Lang, TranslationDict> {
   return modules.reduce(
