@@ -59,8 +59,8 @@ export function GuideChatPanel({
       dir={isRTL ? "rtl" : "ltr"}
       className="fixed bottom-20 start-3 end-3 z-50 flex max-h-[min(70vh,640px)] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0B0D13]/95 text-[#F5F1E8] shadow-2xl backdrop-blur sm:inset-x-auto sm:bottom-24 sm:end-4 sm:w-[380px] motion-reduce:transition-none"
     >
-      <div className="flex items-center gap-2 border-b border-white/10 bg-gradient-to-r from-[#F59E0B]/15 to-transparent px-3 py-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F59E0B]/15 text-[#F59E0B]">
+      <div className="flex items-center gap-2 border-b border-white/10 bg-gradient-to-r from-[#D8F338]/15 to-transparent px-3 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D8F338]/15 text-[#D8F338]">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1 text-start">
@@ -71,7 +71,7 @@ export function GuideChatPanel({
           type="button"
           onClick={onReset}
           aria-label={t("guide.reset")}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-[#F5F1E8] focus-visible:ring-2 focus-visible:ring-[#F59E0B] motion-reduce:transition-none"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-[#F5F1E8] focus-visible:ring-2 focus-visible:ring-[#D8F338] motion-reduce:transition-none"
         >
           <RotateCw className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -79,7 +79,7 @@ export function GuideChatPanel({
           type="button"
           onClick={onClose}
           aria-label={t("guide.close")}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-[#F5F1E8] focus-visible:ring-2 focus-visible:ring-[#F59E0B] motion-reduce:transition-none"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-[#F5F1E8] focus-visible:ring-2 focus-visible:ring-[#D8F338] motion-reduce:transition-none"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -106,7 +106,7 @@ export function GuideChatPanel({
               <div
                 className={`max-w-[85%] text-start whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm leading-relaxed ${
                   isUser
-                    ? "bg-[#F59E0B] text-[#0B0D13]"
+                    ? "bg-[#D8F338] text-[#0B0D13]"
                     : "border border-white/10 bg-white/[0.06] text-[#F5F1E8]"
                 }`}
               >
@@ -132,7 +132,7 @@ export function GuideChatPanel({
                         key={quick.id}
                         type="button"
                         onClick={() => onQuick(quick)}
-                        className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-[#F5F1E8] transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#F59E0B] motion-reduce:transition-none"
+                        className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-[#F5F1E8] transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#D8F338] motion-reduce:transition-none"
                       >
                         {t(quick.labelKey)}
                       </button>
@@ -157,13 +157,13 @@ export function GuideChatPanel({
             onChange={(event) => onDraftChange(event.target.value)}
             placeholder={t("guide.placeholder")}
             autoComplete="off"
-            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-[#F5F1E8] placeholder:text-white/40 outline-none focus:ring-1 focus:ring-[#F59E0B]/70"
+            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-[#F5F1E8] placeholder:text-white/40 outline-none focus:ring-1 focus:ring-[#D8F338]/70"
           />
           <button
             type="submit"
             disabled={!draft.trim()}
             aria-label={t("guide.send")}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F59E0B] text-[#0B0D13] transition-colors hover:bg-[#D97706] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-[#F59E0B] motion-reduce:transition-none"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D8F338] text-[#0B0D13] transition-colors hover:bg-[#C8EE2B] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-[#D8F338] motion-reduce:transition-none"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
           </button>

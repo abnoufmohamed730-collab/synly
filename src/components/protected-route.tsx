@@ -32,7 +32,7 @@ export function ProtectedRoute({ allowedRoles, requiredMode }: ProtectedRoutePro
     return (
       <div className="min-h-screen bg-[#090A0F] text-white flex flex-col items-center justify-center relative overflow-hidden">
         <div className="ambient-glow float-slow -top-20 -start-20 h-80 w-80 bg-blue-600/20" />
-        <div className="ambient-glow float-slower -bottom-20 -end-20 h-80 w-80 bg-orange-500/15" />
+        <div className="ambient-glow float-slower -bottom-20 -end-20 h-80 w-80 bg-lime-500/15" />
 
         <div className="z-10 flex flex-col items-center space-y-4">
           <div className="relative">

@@ -36,6 +36,7 @@ const SERVICES: ReadonlyArray<{
 const HOTSPOT_TO_SERVICE: Record<HotspotId, ServiceId> = {
   engine: "diagnostics",
   battery: "diagnostics",
+  fuel: "diagnostics",
   tires: "towing",
   cabin: "lockout",
   body: "roadside",

@@ -67,7 +67,7 @@ export function VendorVerificationPage() {
   if (user?.role !== "vendor") return <div className="mx-auto max-w-3xl space-y-6 text-start"><h1 className="text-3xl font-bold">{t("verification.vendorOnlyTitle")}</h1><p className="text-muted-foreground">{t("verification.vendorOnlyDescription")}</p></div>;
 
   return <div className="mx-auto max-w-3xl space-y-6 text-start">
-    <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">{t("verification.eyebrow")}</p><h1 className="mt-2 text-3xl font-bold">{verified ? t("verification.verifiedTitle") : t("verification.pendingTitle")}</h1><p className="mt-2 text-muted-foreground">{verified ? t("verification.approvedDescription") : t("verification.vendorDescription")}</p></div>
+    <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime-700 dark:text-lime-300">{t("verification.eyebrow")}</p><h1 className="mt-2 text-3xl font-bold">{verified ? t("verification.verifiedTitle") : t("verification.pendingTitle")}</h1><p className="mt-2 text-muted-foreground">{verified ? t("verification.approvedDescription") : t("verification.vendorDescription")}</p></div>
     {vendorDocs.map(({ type, key }) => {
       const history = documents.filter((document) => document.doc_type === type);
       const latest = history[0];

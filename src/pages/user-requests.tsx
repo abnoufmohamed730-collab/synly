@@ -242,10 +242,10 @@ export function UserRequestsPage() {
                         <div><p className="font-semibold text-foreground">{offer.service_centers?.name ?? t("screens.serviceCenter")}</p><p className="text-xs text-muted-foreground">{offer.service_centers?.service_type}</p></div>
                         <StatusBadge status={offer.status} />
                       </div>
-                      <p className="mt-3 text-xl font-bold text-orange-300">{offer.currency} {Number(offer.price).toFixed(2)}</p>
+                      <p className="mt-3 text-xl font-bold text-lime-700 dark:text-lime-300">{offer.currency} {Number(offer.price).toFixed(2)}</p>
                       {offer.message && <p className="mt-1 text-sm text-muted-foreground">{offer.message}</p>}
                       {offer.estimated_arrival_minutes !== null && <p className="mt-2 text-xs text-muted-foreground">{t("ops.estimatedArrival", { minutes: offer.estimated_arrival_minutes })}</p>}
-                      {offer.status === "pending" && ["pending", "offered"].includes(request.status) && <Button size="sm" disabled={actionRequestId === offer.id} className="mt-3 bg-blue-600 text-white hover:bg-blue-500" onClick={() => void handleAcceptOffer(offer.id)}><Check className="me-1.5 h-4 w-4" />{t("ops.acceptOffer")}</Button>}
+                      {offer.status === "pending" && ["pending", "offered"].includes(request.status) && <Button size="sm" disabled={actionRequestId === offer.id} className="mt-3 bg-[#D8F338] text-[#090A0B] hover:bg-[#E2FF5A]" onClick={() => void handleAcceptOffer(offer.id)}><Check className="me-1.5 h-4 w-4" />{t("ops.acceptOffer")}</Button>}
                     </div>
                   ))}
                 </div> : request.status === "pending" || request.status === "offered" ? <p className="border-t border-white/10 pt-3 text-xs text-muted-foreground">{t("ops.waitingOffers")}</p> : null}

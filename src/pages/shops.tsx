@@ -148,7 +148,7 @@ export function ShopsPage() {
                   {center.address && <span className="truncate">{center.address}</span>}
                 </div>
                 <div className="flex gap-2">
-                  <Button onClick={() => openRequest(center)} className="flex-1 bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600">
+                  <Button onClick={() => openRequest(center)} className="flex-1 bg-gradient-to-r from-[#D8F338] to-[#C8EE2B] text-[#090A0B] hover:from-[#E2FF5A] hover:to-[#D6F24A]">
                     <Wrench className="me-2 h-4 w-4" />{t("shops.requestService")}
                   </Button>
                   {center.phone_e164 && <a href={`tel:${center.phone_e164.replace(/[^0-9+]/g, "")}`} aria-label={t("shops.callAria", { name: center.name })} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-foreground hover:bg-white/5"><Phone className="h-4 w-4" /></a>}

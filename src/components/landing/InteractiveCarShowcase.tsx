@@ -9,11 +9,11 @@ import {
   type MotionValue,
 } from "framer-motion";
 import { useLanguage } from "../../context/language-context-instance";
-import { Armchair, Battery, CircleDashed, Gauge, Lightbulb, Radio, ShieldAlert } from "lucide-react";
+import { Armchair, Battery, ChevronLeft, ChevronRight, CircleDashed, Fuel, Gauge, Lightbulb, Radio, RotateCcw, ShieldAlert } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type CarPreset = "slylyAmber" | "neonAmber" | "stealthSlate";
-export type HotspotId = "engine" | "battery" | "brakes" | "tires" | "cabin" | "body";
+export type HotspotId = "engine" | "battery" | "brakes" | "tires" | "fuel" | "cabin" | "body";
 
 interface InteractiveCarShowcaseProps {
   /** Scroll-driven 0..1 progress; parts separate then re-assemble (sin curve). */
@@ -45,6 +45,7 @@ const HOTSPOTS: ReadonlyArray<{
   { id: "battery", icon: Battery, left: 42, top: 70, label: "landing.hotspot.battery", service: "landing.hotspot.batteryService" },
   { id: "brakes", icon: CircleDashed, left: 20.5, top: 80, label: "landing.hotspot.brakes", service: "landing.hotspot.brakesService" },
   { id: "tires", icon: CircleDashed, left: 27, top: 78, label: "landing.hotspot.tires", service: "landing.hotspot.tiresService" },
+  { id: "fuel", icon: Fuel, left: 62, top: 72, label: "landing.hotspot.fuel", service: "landing.hotspot.fuelService" },
   { id: "cabin", icon: Armchair, left: 47, top: 38, label: "landing.hotspot.cabin", service: "landing.hotspot.cabinService" },
   { id: "body", icon: Lightbulb, left: 72, top: 52, label: "landing.hotspot.body", service: "landing.hotspot.bodyService" },
 ];
@@ -166,6 +167,58 @@ function BrakeRotor({
   );
 }
 
+/** Fuel / petrol tank + filler cap + line, extracted on its own path. */
+function FuelAssembly({
+  transform,
+  label,
+  left,
+  top,
+}: {
+  transform: MotionValue<string>;
+  label: string;
+  left: number;
+  top: number;
+}) {
+  return (
+    <motion.div
+      style={{ left, top, width: 210, height: 130, transform, transformStyle: "preserve-3d" }}
+      className="absolute"
+      role="img"
+      aria-label={label}
+    >
+      {/* Tank body */}
+      <div
+        className="absolute inset-x-6 top-6 bottom-6 rounded-2xl border border-[var(--accent)]/50 bg-[linear-gradient(180deg,#232836,#0c0e13)]"
+        style={{ transform: "translateZ(10px)" }}
+      >
+        <div className="absolute inset-3 rounded-xl [background:repeating-linear-gradient(90deg,transparent_0_22px,rgba(216,243,56,0.14)_22px_26px)]" />
+      </div>
+      {/* Filler cap */}
+      <div
+        className="absolute left-1/2 top-2 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full border border-[var(--accent)]/70 bg-[var(--accent)]/20"
+        style={{ transform: "translateZ(28px)" }}
+      >
+        <Fuel className="h-4 w-4 text-[var(--accent)]" />
+      </div>
+      {/* Filler neck / line */}
+      <div
+        className="absolute left-1/2 top-11 h-1.5 w-24 -translate-x-1/2 rounded-full bg-[var(--accent)]/45"
+        style={{ transform: "translateZ(20px)" }}
+      />
+      {/* Vents */}
+      <div className="absolute inset-x-12 bottom-2 flex justify-center gap-1">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className="h-2 w-3 rounded-sm bg-[var(--accent)]/30"
+            style={{ transform: "translateZ(6px)" }}
+          />
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
 export function InteractiveCarShowcase({
   explodeAmount,
   onHotspot,
@@ -180,10 +233,17 @@ export function InteractiveCarShowcase({
   const viewportRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
-  const pointerX = useMotionValue(0);
+  // Horizontal orbit: drag (direct, responsive) + scroll progression (additive).
+  const dragYaw = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const smoothX = useSpring(pointerX, { stiffness: 90, damping: 22, mass: 0.8 });
   const smoothY = useSpring(pointerY, { stiffness: 90, damping: 22, mass: 0.8 });
+
+  // Drag state for pointer-captured orbit (no global listeners -> clean unmount).
+  const dragState = useRef<{ active: boolean; startX: number; startYaw: number }>({
+    active: false,
+    startX: 0,
+    startYaw: 0,
+  });
 
   const palette = PRESETS[preset];
 
@@ -191,13 +251,14 @@ export function InteractiveCarShowcase({
   // Reduced-motion users get a static assembled vehicle rather than scroll-driven transforms.
   const sep = useTransform(explodeAmount, (v) => (reduced ? 0 : Math.sin(clamp(v) * Math.PI)));
 
-  // Camera framing (zoom + slight rotate) driven by the scroll timeline.
-  const camTransform = useTransform(sep, (s) => `scale(${(1 + s * 0.045).toFixed(4)}) rotate(${(s * 1.6).toFixed(2)}deg)`);
+  // Scroll-driven yaw (up to ~140deg) and camera zoom; drag yaw adds on top for full 360.
+  const scrollYaw = useTransform(explodeAmount, (v) => (reduced ? 0 : v * 140));
+  const camScale = useTransform(sep, (s) => 1 + s * 0.045);
+  const cameraTransform = useMotionTemplate`scale(${camScale}) rotateY(${dragYaw}deg) rotateY(${scrollYaw}deg)`;
 
-  // Cursor/pointer tilt, eased with springs and combined with the scroll camera.
-  const rotateX = useTransform(smoothY, (y) => (reduced ? 0 : -y * 7));
-  const rotateY = useTransform(smoothX, (x) => (reduced ? 0 : x * 9));
-  const tiltTransform = useMotionTemplate`rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(0px)`;
+  // Subtle vertical pitch on hover (drag handles horizontal orbit).
+  const pitch = useTransform(smoothY, (y) => (reduced ? 0 : -y * 6));
+  const tiltTransform = useMotionTemplate`rotateX(${pitch}deg)`;
 
   // Radar visibility in the emergency band of the track.
   const radarOpacity = useTransform(explodeAmount, (v) =>
@@ -212,6 +273,7 @@ export function InteractiveCarShowcase({
   const hoodT = usePartTransform(sep, [770, 360, 160], [0, -70, 130], [-12, 0, 0]);
   const engineT = usePartTransform(sep, [770, 470, -180], [0, -120, -120], [0, 0, 0], [0, -4, 0]);
   const batteryT = usePartTransform(sep, [420, 480, -220], [0, -160, -140], [0, 0, 0], [0, -3, 0]);
+  const fuelT = usePartTransform(sep, [560, 480, -200], [0, -120, -160], [0, 0, 0], [0, -4, 0]);
   const wheelLT = usePartTransform(sep, [270, 500, -100], [-100, 12, -110]);
   const wheelRT = usePartTransform(sep, [750, 500, -100], [100, 12, -110]);
   const brakeLT = usePartTransform(sep, [205, 510, -260], [-150, 24, -140]);
@@ -235,17 +297,36 @@ export function InteractiveCarShowcase({
     return () => observer.disconnect();
   }, []);
 
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (reduced) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragState.current = { active: true, startX: event.clientX, startYaw: dragYaw.get() };
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (reduced) return;
+    if (dragState.current.active) {
+      const dx = event.clientX - dragState.current.startX;
+      dragYaw.set(dragState.current.startYaw + dx * 0.45);
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
-    pointerX.set(((event.clientX - rect.left) / rect.width) * 2 - 1);
     pointerY.set(((event.clientY - rect.top) / rect.height) * 2 - 1);
   };
 
-  const handlePointerLeave = () => {
-    pointerX.set(0);
-    pointerY.set(0);
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    dragState.current.active = false;
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const rotateBy = (deg: number) => {
+    if (!reduced) dragYaw.set(dragYaw.get() + deg);
+  };
+  const resetOrbit = () => {
+    dragYaw.set(0);
   };
 
   const selectHotspot = (id: HotspotId) => {
@@ -257,14 +338,15 @@ export function InteractiveCarShowcase({
     ? t(HOTSPOTS.find((h) => h.id === activeHotspot)?.service ?? "landing.hud.live")
     : t("landing.hud.live");
 
+  const orbitBtn =
+    "inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-900/15 bg-[var(--lc-panel)] text-[var(--lc-muted)] transition-colors hover:text-[var(--lc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] dark:border-white/15";
+
   return (
     <div
       ref={viewportRef}
       role="group"
       aria-roledescription="interactive 3D vehicle showcase"
       aria-label={`${t("landing.hero.badge")} — ${HOTSPOTS.map((h) => t(h.label)).join(", ")}`}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
       className={[
         "lc-root relative mx-auto aspect-[1000/640] w-full select-none overflow-hidden rounded-3xl border border-slate-900/10 bg-[#eef2f8] text-slate-900 shadow-2xl shadow-black/10 dark:border-white/10 dark:bg-[#07080d] dark:text-slate-100 dark:shadow-black/60",
         className ?? "",
@@ -318,7 +400,7 @@ export function InteractiveCarShowcase({
       `}</style>
 
       <motion.div
-        style={{ transform: camTransform, transformOrigin: "50% 50%" }}
+        style={{ transform: cameraTransform, transformOrigin: "50% 50%" }}
         className="absolute inset-0 [transform-style:preserve-3d]"
         aria-hidden="true"
       >
@@ -332,6 +414,10 @@ export function InteractiveCarShowcase({
               marginTop: -SCENE_HEIGHT / 2,
               transform: `scale(${scale})`,
             }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
           >
             {/* Studio floor grid (true 3D plane, recedes below the car) */}
             <div
@@ -419,6 +505,9 @@ export function InteractiveCarShowcase({
                 SY
               </div>
             </motion.div>
+
+            {/* Fuel / petrol assembly (explodes on its own path) */}
+            <FuelAssembly transform={fuelT} label={t("landing.hotspot.fuel")} left={560} top={480} />
 
             {/* Wheels (tire + rotor + rim + spokes + caliper) */}
             <WheelAssembly transform={wheelLT} label="Front-left wheel / brakes" left={270} top={500} />
@@ -523,6 +612,17 @@ export function InteractiveCarShowcase({
       {/* Controls */}
       {showControls && (
         <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-1.5 p-3">
+          <div role="group" aria-label={t("landing.orbit.label")} className="flex items-center gap-1.5">
+            <button type="button" onClick={() => rotateBy(-45)} aria-label={t("landing.orbit.prev")} className={orbitBtn}>
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={resetOrbit} aria-label={t("landing.orbit.reset")} className={orbitBtn}>
+              <RotateCcw className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={() => rotateBy(45)} aria-label={t("landing.orbit.next")} className={orbitBtn}>
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
           <div role="group" aria-label={t("landing.presets.label")} className="flex flex-wrap justify-center gap-1.5">
             {(Object.keys(PRESETS) as CarPreset[]).map((p) => (
               <button

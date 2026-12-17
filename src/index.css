@@ -167,6 +167,325 @@
   }
   /* Chartreuse focus/glow helper for accent controls. */
   .glow-lime {
-    box-shadow: 0 0 0 1px hsl(var(--chartreuse) / 0.35), 0 12px 40px -12px hsl(var(--chartreuse) / 0.45);
+      box-shadow: 0 0 0 1px hsl(var(--chartreuse) / 0.35), 0 12px 40px -12px hsl(var(--chartreuse) / 0.45);
+    }
   }
-}
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.2);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.35);
+  }
+
+  /* Map pin pulse */
+  @keyframes pin-pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5);
+    }
+    70% {
+      box-shadow: 0 0 0 12px rgba(59, 130, 246, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+  }
+  .pin-pulse {
+    animation: pin-pulse 2s infinite;
+  }
+
+  @keyframes pin-pulse-orange {
+    0% {
+      box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.5);
+    }
+    70% {
+      box-shadow: 0 0 0 12px rgba(249, 115, 22, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(249, 115, 22, 0);
+    }
+  }
+  .pin-pulse-orange {
+    animation: pin-pulse-orange 2s infinite;
+  }
+
+  /* Slow float for ambient glows */
+  @keyframes float-slow {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(20px, -20px);
+    }
+  }
+  .float-slow {
+    animation: float-slow 12s ease-in-out infinite;
+  }
+
+  @keyframes float-slower {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(-25px, 15px);
+    }
+  }
+  .float-slower {
+    animation: float-slower 16s ease-in-out infinite;
+  }
+
+  /* Page transition animations */
+  .page-enter {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+
+  .page-enter-active {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition: opacity 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  .page-exit {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .page-exit-active {
+    opacity: 0;
+    transform: translateY(-20px) scale(1.02);
+    transition: opacity 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  /* Interactive micro-interactions */
+  .interactive-scale {
+    transition: transform 0.2s ease-in-out;
+  }
+
+  .interactive-scale:hover {
+    transform: scale(1.05);
+  }
+
+  .interactive-scale:active {
+    transform: scale(0.95);
+  }
+
+  /* Glassmorphism glow effects */
+  .glass-glow {
+    position: relative;
+  }
+
+  .glass-glow::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(216, 243, 56, 0.35), rgba(200, 238, 43, 0.25), rgba(156, 163, 175, 0.25));
+    opacity: 0;
+    transition: opacity 0.3s ease-in-out;
+    z-index: -1;
+  }
+
+  .glass-glow:hover::before {
+    opacity: 1;
+  }
+
+  /* Bottom sheet animations */
+  .bottom-sheet-enter {
+    transform: translateY(100%);
+  }
+
+  .bottom-sheet-enter-active {
+    transform: translateY(0);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .bottom-sheet-exit {
+    transform: translateY(0);
+  }
+
+  .bottom-sheet-exit-active {
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* MapLibre vector basemap: the canvas inherits the theme background. */
+  .maplibregl-canvas {
+    background: #f8fafc;
+  }
+
+  .map-dark .maplibregl-canvas {
+    background: #14171d;
+  }
+
+  /* Slide-in animation for permission card */
+  @keyframes slide-in-right {
+    0% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+  .animate-slide-in-right {
+    animation: slide-in-right 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  }
+
+  /* Auth mascot — layered SVG, GPU-friendly transform/opacity motion only */
+  .mascot-scene {
+    width: fit-content;
+    max-width: 100%;
+    perspective: 900px;
+    perspective-origin: 50% 60%;
+    touch-action: manipulation;
+  }
+
+  .mascot-breathe {
+    animation: mascot-breathe 4s ease-in-out infinite;
+    transform-origin: 50% 85%;
+    will-change: transform;
+  }
+
+  .mascot-bounce--active {
+    animation: mascot-bounce 0.6s ease-in-out 2;
+    transform-origin: 50% 90%;
+  }
+
+  .mascot-shake--active {
+    animation: mascot-shake 0.5s ease-in-out 2;
+    transform-origin: 50% 50%;
+  }
+
+  .mascot-tilt {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .mascot-hand {
+    transition: transform 550ms cubic-bezier(0.34, 1.3, 0.64, 1);
+    transform-box: view-box;
+  }
+
+  .mascot-brow {
+    transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
+    transform-box: view-box;
+  }
+
+  .mascot-eye {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .mascot-state-idle .mascot-eye {
+    animation: mascot-blink 4s ease-in-out infinite;
+  }
+
+  .mascot-eye--hidden {
+    opacity: 0;
+  }
+
+  .mascot-mouth-path {
+    transition: opacity 240ms ease, stroke-width 240ms ease;
+  }
+
+  .mascot-cheek {
+    transition: opacity 300ms ease;
+  }
+
+  .mascot-sparkles {
+    transition: opacity 400ms ease;
+  }
+
+  .mascot-state-idle .mascot-eye {
+    animation: mascot-blink 4s ease-in-out infinite;
+  }
+
+  @keyframes mascot-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.02);
+    }
+  }
+
+  @keyframes mascot-bounce {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  @keyframes mascot-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-3px);
+    }
+    75% {
+      transform: translateX(3px);
+    }
+  }
+
+  @keyframes mascot-blink {
+    0%,
+    92%,
+    100% {
+      transform: scaleY(1);
+    }
+    95% {
+      transform: scaleY(0.1);
+    }
+  }
+
+  /* Accessibility: visible focus for keyboard users + honor reduced-motion */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mascot-breathe,
+    .mascot-bounce--active,
+    .mascot-shake--active,
+    .mascot-state-idle .mascot-eye {
+      animation: none !important;
+    }
+
+    .mascot-tilt,
+    .mascot-hand,
+    .mascot-brow,
+    .mascot-mouth-path,
+    .mascot-cheek,
+    .mascot-sparkles {
+      transition: none !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }

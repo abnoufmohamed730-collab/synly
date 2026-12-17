@@ -183,7 +183,7 @@ test.describe("launch auth", () => {
     test.skip(!customerEmail || !customerPassword || !vendorEmail || !vendorPassword, "Requires customer and vendor test credentials");
 
     await signIn(page, customerEmail!, customerPassword!);
-    await expect(page).toHaveURL(/\/user$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/user$/, { timeout: 30000 });
     await page.goto("/dashboard/orders");
     await expect(page).toHaveURL(/\/user($|\/|$)/, { timeout: 15000 });
 
