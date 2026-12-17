@@ -77,6 +77,9 @@ const liveTrackingEn = {
   "liveTracking.confirmCancellation": "Confirm cancellation",
   "liveTracking.confirmCompletionDesc": "This will close the request after PIN verification. This cannot be undone.",
   "liveTracking.confirmCancellationDesc": "This will close the request and stop live location streaming. This cannot be undone.",
+  "liveTracking.startDesc": "Add an optional reason or note before starting work",
+  "liveTracking.completeDesc": "Enter the 4-digit code to confirm completion",
+  "liveTracking.confirmCancelDialogDesc": "This will close the request and stop live location streaming.",
   "liveTracking.confirm": "Confirm",
   "liveTracking.bannerOffline": "You are offline. Changes will resync when the connection returns.",
   "liveTracking.bannerReconnecting": "Live updates are paused while reconnecting. Your last available data is still shown.",
@@ -92,7 +95,7 @@ const liveTrackingEn = {
   "liveTracking.reason.waiting_part": "Waiting for spare part",
   "liveTracking.reason.inspection_appointment": "Inspection / appointment confirmation",
   "liveTracking.reason.cancellation": "Order/request cancellation reason",
-} as const;
+} as Record<string, string>;
 
 const liveTrackingAr: Record<string, string> = {
   "liveStatus.pending": "قيد الانتظار",
@@ -171,6 +174,9 @@ const liveTrackingAr: Record<string, string> = {
   "liveTracking.confirmCancellation": "تأكيد إلغاء الطلب",
   "liveTracking.confirmCompletionDesc": "سيُغلق الطلب بعد التحقق من الرمز. لا يمكن التراجع عن هذا الإجراء.",
   "liveTracking.confirmCancellationDesc": "سيُغلق الطلب ويوقف تدفق الموقع المباشر. لا يمكن التراجع عن هذا الإجراء.",
+  "liveTracking.startDesc": "أضف سبباً اختيارياً أو هدفاً قبل بدء العمل",
+  "liveTracking.completeDesc": "أدخل رمز التحقق 4 أرقام لتأكيد الإنجاز",
+  "liveTracking.confirmCancelDialogDesc": "سيُغلق الطلب ويُوقف تدفق الموقع المباشر.",
   "liveTracking.confirm": "تأكيد",
   "liveTracking.bannerOffline": "أنت غير متصل. ستُعيد المزامنة تلقائياً عند عودة الشبكة.",
   "liveTracking.bannerReconnecting": "توقف تحديثات المباشرة أثناء إعادة الاتصال. تظل عرض آخر بيانات متاحة.",

@@ -7,7 +7,7 @@ describe("live-tracking translations (C1/C2)", () => {
   });
 
   it("has no empty values in either language", () => {
-    for (const [lang, dict] of [["en", liveTracking.en], ["ar", liveTrackingArSafe()]] as const) {
+    for (const [lang, dict] of [["en", liveTracking.en], ["ar", liveTracking.ar]] as const) {
       for (const [key, value] of Object.entries(dict)) {
         expect(value.trim().length, `${lang}.${key}`).toBeGreaterThan(0);
       }
@@ -23,12 +23,10 @@ describe("live-tracking translations (C1/C2)", () => {
   });
 
   it("reasonKey maps codes to keys present in both languages", () => {
+    const en = liveTracking.en as Record<string, string>;
+    const ar = liveTracking.ar as Record<string, string>;
     expect(reasonKey("traffic_delay")).toBe("liveTracking.reason.traffic_delay");
-    expect(liveTracking.en[reasonKey("cancellation")]).toBe("Order/request cancellation reason");
-    expect(liveTracking.ar[reasonKey("cancellation")]).toBe("سبب إلغاء الطلب");
+    expect(en[reasonKey("cancellation")]).toBe("Order/request cancellation reason");
+    expect(ar[reasonKey("cancellation")]).toBe("سبب إلغاء الطلب");
   });
 });
-
-function liveTrackingArSafe(): Record<string, string> {
-  return liveTracking.ar as Record<string, string>;
-}

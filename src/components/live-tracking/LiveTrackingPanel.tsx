@@ -160,7 +160,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
       setError(null);
     } catch (caught) {
       if (activeEntityRef.current !== entityId) return;
-      setError(caught instanceof Error ? caught.message : "Unable to load live tracking");
+      setError(caught instanceof Error ? caught.message : t("liveTracking.loadTrackingFallback"));
     } finally {
       if (activeEntityRef.current === entityId) {
         setLoading(false);
@@ -172,7 +172,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
         }
       }
     }
-  }, [entityId]);
+  }, [entityId, t]);
 
   useEffect(() => {
     activeEntityRef.current = entityId;
@@ -318,23 +318,23 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
   const submitAction = async () => {
     if (!action) return;
     if (action === "complete" && !isValidPin(pinInput)) {
-      toast.error(lang === "ar" ? "أدخل رمز التحقق المكوّن من 4 أرقام" : "Enter the 4-digit verification code");
+      toast.error(t("liveTracking.toastPinError"));
       return;
     }
     setSubmitting(true);
     try {
       if (action === "start") {
         await transitionLiveRequest(entityId, "in_progress", reasonCode || null, note.trim() || null);
-        toast.success(lang === "ar" ? "بدأ التنفيذ" : "Job started");
+        toast.success(t("liveTracking.toastStarted"));
       } else if (action === "complete") {
         await completeLiveRequestWithPin(entityId, pinInput, reasonCode || null, note.trim() || null);
-        toast.success(lang === "ar" ? "تم تأكيد التنفيذ" : "Job completed");
+        toast.success(t("liveTracking.toastCompleted"));
       } else if (isProvider) {
         await cancelLiveRequestByProvider(entityId, reasonCode || null, note.trim() || null);
-        toast.success(lang === "ar" ? "تم إلغاء الطلب" : "Request cancelled");
+        toast.success(t("liveTracking.titleCancelled"));
       } else {
         await cancelLiveRequest(entityId, reasonCode || null, note.trim() || null);
-        toast.success(lang === "ar" ? "تم إلغاء الطلب" : "Request cancelled");
+        toast.success(t("liveTracking.titleCancelled"));
       }
       setAction(null);
       setConfirming(false);
@@ -358,16 +358,16 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
 
   const submitRating = async () => {
     if (ratingValue < 1) {
-      toast.error(lang === "ar" ? "اختر تقييماً من 1 إلى 5" : "Choose a rating from 1 to 5");
+      toast.error(t("liveTracking.toastRatingPrompt"));
       return;
     }
     setRatingSubmitting(true);
     try {
       await submitLiveRating("service_request", entityId, ratingValue, ratingComment.trim() || null);
-      toast.success(lang === "ar" ? "شكراً لك على التقييم" : "Thanks for your feedback");
+      toast.success(t("liveTracking.toastRatingThanks"));
       await requestLoad();
     } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Unable to submit rating");
+      toast.error(caught instanceof Error ? caught.message : t("liveTracking.ratingErrorFallback"));
     } finally {
       setRatingSubmitting(false);
     }
@@ -377,11 +377,11 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
     setReordering(true);
     try {
       const newRequestId = await reorderServiceRequest(entityId);
-      toast.success(lang === "ar" ? "تم إنشاء طلب جديد" : "New request created");
+      toast.success(t("liveTracking.toastRequestAgain"));
       onReordered?.(newRequestId);
       onClose?.();
     } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Unable to reorder");
+      toast.error(caught instanceof Error ? caught.message : t("liveTracking.reorderErrorFallback"));
     } finally {
       setReordering(false);
     }
@@ -402,17 +402,15 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             {request && <Badge variant="secondary" className="capitalize">{request.urgency}</Badge>}
           </div>
           <h2 className="mt-2 text-lg font-semibold text-foreground">
-            {isTerminal
-              ? lang === "ar"
-                ? status === "completed"
-                  ? "تم إنجاز الطلب"
-                  : "تم إلغاء الطلب"
-                : status === "completed"
-                  ? "Request completed"
-                  : "Request cancelled"
-              : lang === "ar"
-                ? "تتبع الطلب المباشر"
-                : "Live request tracking"}
+            {isTerminal ? (
+              status === "completed" ? (
+                t("liveTracking.titleCompleted")
+              ) : (
+                t("liveTracking.titleCancelled")
+              )
+            ) : (
+              t("liveTracking.title")
+            )}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {timeline?.center?.name ?? (request ? t("screens.serviceCenter") : "")}
@@ -430,13 +428,13 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             size="icon"
             onClick={() => void requestLoad()}
             disabled={refreshing}
-            aria-label={lang === "ar" ? "تحديث بيانات التتبع المباشر" : "Refresh live tracking"}
-            title={lang === "ar" ? "تحديث البيانات" : "Refresh data"}
+            aria-label={t("liveTracking.refresh")}
+            title={t("liveTracking.refreshTooltip")}
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
           </Button>
           {onClose && (
-            <Button variant="ghost" size="icon" onClick={onClose} aria-label={lang === "ar" ? "إغلاق" : "Close"}>
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label={t("liveTracking.close")}>
               <X className="h-4 w-4" />
             </Button>
           )}
@@ -449,19 +447,15 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             {error}
             {timeline && (
               <span className="mt-1 block text-xs text-amber-100/80">
-                {lang === "ar" ? "تظل عرض آخر بيانات متاحة." : "Showing the last available data."}
+                {t("liveTracking.showingStaleData")}
               </span>
             )}
           </span>
           <Button variant="outline" size="sm" onClick={() => void requestLoad()} disabled={refreshing}>
             <RefreshCw className={`me-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
             {refreshing
-              ? lang === "ar"
-                ? "جارٍ التحديث..."
-                : "Refreshing..."
-              : lang === "ar"
-                ? "إعادة المحاولة"
-                : "Retry"}
+              ? t("liveTracking.refreshing")
+              : t("liveTracking.retry")}
           </Button>
         </div>
       )}
@@ -482,12 +476,8 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
           <Button variant="outline" size="sm" onClick={() => void requestLoad()} disabled={refreshing}>
             <RefreshCw className={`me-1.5 h-3.5 w-3.5 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
             {refreshing
-              ? lang === "ar"
-                ? "جارٍ التحديث..."
-                : "Refreshing..."
-              : lang === "ar"
-                ? "تحديث"
-                : "Refresh"}
+              ? t("liveTracking.refreshing")
+              : t("liveTracking.refreshShort")}
           </Button>
         </div>
       )}
@@ -499,17 +489,17 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
           <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs text-muted-foreground">{lang === "ar" ? "المسافة المتبقية" : "Remaining distance"}</p>
+                <p className="text-xs text-muted-foreground">{t("liveTracking.remainingDistance")}</p>
                 <p className="text-lg font-semibold text-foreground">
                   {remainingMeters != null ? formatDistance(remainingMeters / 1000, lang) : "—"}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{lang === "ar" ? "الوصول المتوقع" : "Estimated arrival"}</p>
+                <p className="text-xs text-muted-foreground">{t("liveTracking.estimatedArrival")}</p>
                 <p className="text-lg font-semibold text-foreground">{eta != null ? formatEtaMinutes(eta, lang) : "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{lang === "ar" ? "آخر تحديث" : "Last update"}</p>
+                <p className="text-xs text-muted-foreground">{t("liveTracking.lastUpdate")}</p>
                 <p className="flex flex-wrap items-center gap-1.5 text-sm text-foreground">
                   <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
                   <span>{formatUpdateAge(freshnessIso, lang)}</span>
@@ -523,7 +513,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
               <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-400/10 p-2 text-xs text-amber-200">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
-                  {lang === "ar" ? "سبب التأخير:" : "Delay reason:"} {delayedLabel}
+                  {t("liveTracking.delayReasonPrefix")} {delayedLabel}
                   {latest?.note ? ` — ${latest.note}` : ""}
                 </span>
               </p>
@@ -555,39 +545,35 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-foreground">{lang === "ar" ? "موقع المندوب المباشر" : "Provider live location"}</p>
+                  <p className="text-sm font-semibold text-foreground">{t("liveTracking.providerLiveLocation")}</p>
                   <p className="text-xs text-muted-foreground">
                     {liveLocation
-                      ? lang === "ar"
-                        ? "يُشارك الموقع بشكل مستمر أثناء التنفيذ"
-                        : "Sharing location continuously while the job is active"
-                      : lang === "ar"
-                        ? "الموقع متوقف"
-                        : "Location sharing paused"}
+                      ? t("liveTracking.locationSharingActive")
+                      : t("liveTracking.locationSharingPaused")}
                   </p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setLiveLocation((value) => !value)}>
                   <RefreshCw className="me-1.5 h-3.5 w-3.5" />
-                  {liveLocation ? (lang === "ar" ? "إيقاف مؤقت" : "Pause") : (lang === "ar" ? "استكمال" : "Resume")}
+                  {liveLocation ? (t("liveTracking.pause")) : (t("liveTracking.resume"))}
                 </Button>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {canStart && (
                   <Button onClick={() => openAction("start")} className="bg-blue-600 text-white hover:bg-blue-500">
                     <CheckCircle2 className="me-1.5 h-4 w-4" />
-                    {lang === "ar" ? "بدء التنفيذ" : "Start job"}
+                    {t("liveTracking.startJob")}
                   </Button>
                 )}
                 {canComplete && (
                   <Button onClick={() => openAction("complete")} className="bg-green-600 text-white hover:bg-green-500">
                     <CheckCircle2 className="me-1.5 h-4 w-4" />
-                    {lang === "ar" ? "إكمال والرقم المرجعي" : "Complete & verify PIN"}
+                    {t("liveTracking.completeVerifyPin")}
                   </Button>
                 )}
                 {canCancel && (
                   <Button variant="destructive" onClick={() => openAction("cancel")}>
                     <X className="me-1.5 h-4 w-4" />
-                    {lang === "ar" ? "إلغاء الطلب" : "Cancel request"}
+                    {t("liveTracking.cancelRequest")}
                   </Button>
                 )}
               </div>
@@ -600,21 +586,17 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
                 <div>
                   <p className="text-sm font-semibold text-foreground">
                     {status === "accepted"
-                      ? lang === "ar"
-                        ? "بانتظار وصول المندوب"
-                        : "Waiting for the provider"
-                      : lang === "ar"
-                        ? "جارٍ تنفيذ الطلب"
-                        : "Provider is working on the request"}
+                      ? t("liveTracking.waitingForProvider")
+                      : t("liveTracking.providerWorking")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {latest?.note ?? (lang === "ar" ? "ستحدّث المساحة الحالية هنا تلقائياً." : "Live updates will appear here automatically.")}
+                    {latest?.note ?? (t("liveTracking.liveUpdatesHere"))}
                   </p>
                 </div>
                 {canCancel && (
                   <Button variant="outline" onClick={() => openAction("cancel")}>
                     <X className="me-1.5 h-4 w-4" />
-                    {lang === "ar" ? "إلغاء" : "Cancel"}
+                    {t("liveTracking.cancel")}
                   </Button>
                 )}
               </div>
@@ -624,19 +606,15 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
           {!isProvider && !isActive && !isTerminal && (
             <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
               <p className="text-sm font-semibold text-foreground">
-                {lang === "ar"
-                  ? "بانتظار قبول أحد المندوبين للطلب"
-                  : "Waiting for a provider to accept this request"}
+                {t("liveTracking.waitingForAcceptance")}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {lang === "ar"
-                  ? "ستظهر تحديثات الموقع والمحادثة هنا تلقائياً بعد القبول."
-                  : "Live location and chat will appear here once a provider accepts."}
+                {t("liveTracking.acceptanceHint")}
               </p>
               {canCancel && (
                 <Button variant="outline" className="mt-3" onClick={() => openAction("cancel")}>
                   <X className="me-1.5 h-4 w-4" />
-                  {lang === "ar" ? "إلغاء الطلب" : "Cancel request"}
+                  {t("liveTracking.cancelRequest")}
                 </Button>
               )}
             </section>
@@ -644,7 +622,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
 
           <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-foreground">{lang === "ar" ? "سجل الأنشطة" : "Activity log"}</h3>
+              <h3 className="text-sm font-semibold text-foreground">{t("liveTracking.activityLog")}</h3>
               <Clock className="h-4 w-4 text-muted-foreground" />
             </div>
             <ol className="mt-2 space-y-2">
@@ -675,7 +653,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
           <section className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-foreground">{lang === "ar" ? "رمز التحقق" : "Verification PIN"}</h3>
+                <h3 className="text-sm font-semibold text-foreground">{t("liveTracking.verificationPin")}</h3>
                 <Pin className="h-4 w-4 text-muted-foreground" />
               </div>
               {pin ? (
@@ -685,23 +663,19 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
                   </p>
                   <p className="mt-1 text-center text-[11px] text-muted-foreground">
                     {pinConsumed
-                      ? lang === "ar"
-                        ? "تم استخدامه"
-                        : "Used"
-                      : lang === "ar"
-                        ? "اشترك الرمز مع الطرف الآخر عند التسليم"
-                        : "Share this code with the other party at handover"}
+                      ? t("liveTracking.pinUsed")
+                      : t("liveTracking.pinShareHint")}
                   </p>
                 </>
               ) : (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {lang === "ar" ? "لم يُصدّر رمز بعد" : "No PIN issued yet"}
+                  {t("liveTracking.pinNotIssued")}
                 </p>
               )}
             </div>
 
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-              <h3 className="text-sm font-semibold text-foreground">{lang === "ar" ? "التقييم" : "Rating"}</h3>
+              <h3 className="text-sm font-semibold text-foreground">{t("liveTracking.rating")}</h3>
               {existingRating ? (
                 <div className="mt-2 flex items-start gap-2">
                   <div className="flex gap-0.5 text-amber-400">
@@ -709,17 +683,17 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
                       <Star key={index} className={`h-4 w-4 ${index < existingRating.rating ? "fill-current" : ""}`} />
                     ))}
                   </div>
-                  <p className="text-xs text-muted-foreground">{existingRating.comment ?? (lang === "ar" ? "بدون تعليق" : "No comment")}</p>
+                  <p className="text-xs text-muted-foreground">{existingRating.comment ?? (t("liveTracking.noComment"))}</p>
                 </div>
               ) : showRatingForm ? (
                 <div className="mt-2 space-y-2">
-                  <div className="flex gap-1" role="group" aria-label={lang === "ar" ? "التقييم" : "Rating"}>
+                  <div className="flex gap-1" role="group" aria-label={t("liveTracking.rating")}>
                     {[1, 2, 3, 4, 5].map((value) => (
                       <button
                         key={value}
                         type="button"
                         onClick={() => setRatingValue(value)}
-                        aria-label={`${value} ${lang === "ar" ? "نجمات" : "stars"}`}
+                        aria-label={`t("liveTracking.stars", { count: value })`}
                         className={`rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background ${value <= ratingValue ? "text-amber-400" : "text-muted-foreground"}`}
                       >
                         <Star className={`h-5 w-5 ${value <= ratingValue ? "fill-current" : ""}`} />
@@ -729,30 +703,26 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
                   <Textarea
                     value={ratingComment}
                     onChange={(event) => setRatingComment(event.target.value)}
-                    placeholder={lang === "ar" ? "تعليق اختياري" : "Optional comment"}
+                    placeholder={t("liveTracking.ratingCommentPlaceholder")}
                     rows={2}
                     className="resize-none"
                   />
                   <Button size="sm" onClick={() => void submitRating()} disabled={ratingSubmitting || ratingValue < 1}>
-                    {ratingSubmitting ? (lang === "ar" ? "جارٍ الإرسال..." : "Submitting...") : lang === "ar" ? "إرسال التقييم" : "Submit rating"}
+                    {ratingSubmitting ? (t("liveTracking.submittingRating")) : t("liveTracking.submitRating")}
                   </Button>
                 </div>
               ) : (
                 <p className="mt-2 text-xs text-muted-foreground">
                   {isTerminal
-                    ? lang === "ar"
-                      ? "التقييم متاح بعد الإكمال"
-                      : "Rating becomes available after completion"
-                    : lang === "ar"
-                      ? "يُطلب التقييم بعد إكمال الطلب"
-                      : "Rating is requested after completion"}
+                    ? t("liveTracking.ratingAvailableAfterCompletion")
+                    : t("liveTracking.ratingRequestedAfterCompletion")}
                 </p>
               )}
             </div>
           </section>
 
           <section>
-            <h3 className="mb-2 text-sm font-semibold text-foreground">{lang === "ar" ? "المحادثة المباشرة" : "Live chat"}</h3>
+            <h3 className="mb-2 text-sm font-semibold text-foreground">{t("liveTracking.liveChat")}</h3>
             <div className="h-[340px]">
               <LiveChat
                 messages={timeline.messages}
@@ -767,33 +737,29 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
               <h3 className="text-base font-semibold text-foreground">
                 {status === "completed"
-                  ? lang === "ar"
-                    ? "ملخص الطلب"
-                    : "Request summary"
-                  : lang === "ar"
-                    ? "ملخص الإلغاء"
-                    : "Cancellation summary"}
+                  ? t("liveTracking.summary")
+                  : t("liveTracking.cancellationSummary")}
               </h3>
               <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">{lang === "ar" ? "Created" : "Created"}</dt>
+                  <dt className="text-muted-foreground">{t("liveTracking.created")}</dt>
                   <dd className="text-foreground">{absoluteTime(request.created_at, lang)}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">{lang === "ar" ? "Updated" : "Updated"}</dt>
+                  <dt className="text-muted-foreground">{t("liveTracking.updated")}</dt>
                   <dd className="text-foreground">{absoluteTime(terminalEvent?.created_at ?? request.updated_at, lang)}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">{lang === "ar" ? "Reason / note" : "Reason / note"}</dt>
+                  <dt className="text-muted-foreground">{t("liveTracking.reasonNote")}</dt>
                   <dd className="text-foreground">
                     {terminalEvent?.metadata?.reason_code
                       ? `${reasonLabel(String(terminalEvent.metadata.reason_code), lang)}${terminalEvent.metadata.note ? ` — ${String(terminalEvent.metadata.note)}` : ""}`
-                      : (lang === "ar" ? "لا يوجد" : "None")}
+                      : (t("liveTracking.none"))}
                   </dd>
                 </div>
                 {acceptedOffer && (
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-muted-foreground">{lang === "ar" ? "Agreed price" : "Agreed price"}</dt>
+                    <dt className="text-muted-foreground">{t("liveTracking.agreedPrice")}</dt>
                     <dd className="text-foreground">
                       {Number(acceptedOffer.price).toFixed(2)} {acceptedOffer.currency}
                     </dd>
@@ -804,11 +770,11 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
                 {!isProvider && status === "completed" && (
                   <Button onClick={() => void reorder()} disabled={reordering}>
                     <RefreshCw className="me-1.5 h-4 w-4" />
-                    {reordering ? (lang === "ar" ? "جارٍ إنشاء الطلب..." : "Creating...") : (lang === "ar" ? "طلب مرة أخرى" : "Request again")}
+                    {reordering ? (t("liveTracking.creatingRequest")) : (t("liveTracking.requestAgain"))}
                   </Button>
                 )}
                 <Button variant="outline" onClick={onClose}>
-                  {lang === "ar" ? "إغلاق" : "Close"}
+                  {t("liveTracking.close")}
                 </Button>
               </div>
             </section>
@@ -816,17 +782,17 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
 
           {isTerminal && !isProvider && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 p-3 text-xs text-muted-foreground">
-              <span>{lang === "ar" ? "تم إيقاف تحديث الموقع تلقائياً." : "Live location streaming stopped."}</span>
+              <span>{t("liveTracking.locationStreamingStopped")}</span>
               <Button variant="ghost" size="sm" onClick={() => void requestLoad()}>
                 <RefreshCw className="me-1.5 h-3.5 w-3.5" />
-                {lang === "ar" ? "تحديث" : "Refresh"}
+                {t("liveTracking.refreshShort")}
               </Button>
             </div>
           )}
         </>
       ) : (
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 text-center text-sm text-muted-foreground">
-          {lang === "ar" ? "لا يمكن تحميل بيانات الطلب." : "Unable to load request data."}
+          {t("liveTracking.loadError")}
         </div>
       )}
 
@@ -843,38 +809,26 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
           <DialogHeader>
             <DialogTitle>
               {action === "start"
-                ? lang === "ar"
-                  ? "بدء التنفيذ"
-                  : "Start job"
+                ? t("liveTracking.startJob")
                 : action === "complete"
-                  ? lang === "ar"
-                    ? "إكمال والرقم المرجعي"
-                    : "Complete & verify PIN"
-                  : lang === "ar"
-                    ? "إلغاء الطلب"
-                    : "Cancel request"}
+                  ? t("liveTracking.completeVerifyPin")
+                  : t("liveTracking.cancelRequest")}
             </DialogTitle>
             <DialogDescription>
               {action === "start"
-                ? lang === "ar"
-                  ? "أضف سبباً اختيارياً أو هدفاً قبل بدء العمل."
-                  : "Add an optional reason or note before starting work."
+                ? t("liveTracking.startDesc")
                 : action === "complete"
-                  ? lang === "ar"
-                    ? "أدخل رمز التحقق 4 أرقام لتأكيد الإنجاز."
-                    : "Enter the 4-digit code to confirm completion."
-                  : lang === "ar"
-                    ? "سيُغلق الطلب ويُوقف تدفق الموقع المباشر."
-                    : "This will close the request and stop live location streaming."}
+                  ? t("liveTracking.completeDesc")
+                  : t("liveTracking.confirmCancelDialogDesc")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
             <div className="space-y-2">
-              <Label>{lang === "ar" ? "سبب سريع" : "Quick reason"}</Label>
+              <Label>{t("liveTracking.quickReason")}</Label>
               <Select value={reasonCode} onValueChange={(value) => setReasonCode(value as LiveReasonCode)}>
                 <SelectTrigger>
-                  <SelectValue placeholder={lang === "ar" ? "اختر سبباً" : "Choose a reason"} />
+                  <SelectValue placeholder={t("liveTracking.chooseReason")} />
                 </SelectTrigger>
                 <SelectContent>
                   {REASON_CODES.map((code) => (
@@ -888,7 +842,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
 
             {action === "complete" && (
               <div className="space-y-2">
-                <Label htmlFor="completion-pin">{lang === "ar" ? "رمز التحقق (4 أرقام)" : "Verification code (4 digits)"}</Label>
+                <Label htmlFor="completion-pin">{t("liveTracking.verificationCodeLabel")}</Label>
                 <Input
                   id="completion-pin"
                   inputMode="numeric"
@@ -902,12 +856,12 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="action-note">{lang === "ar" ? "ملاحظة اختيارية" : "Optional note"}</Label>
+              <Label htmlFor="action-note">{t("liveTracking.noteLabel")}</Label>
               <Textarea
                 id="action-note"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder={lang === "ar" ? "أضف أي تفاصيل..." : "Add any details..."}
+                placeholder={t("liveTracking.notePlaceholder")}
                 rows={3}
               />
             </div>
@@ -915,9 +869,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             {action === "complete" && pin && (
               <p className="flex items-start gap-2 rounded-lg bg-blue-400/10 p-2 text-xs text-blue-200">
                 <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                {lang === "ar"
-                  ? "الرمز الظاهر في بطاقة التحقق هو نفسه الذي أدخله المندوب."
-                  : "The code shown in the verification card is the same code entered here."}
+                {t("liveTracking.pinSameCodeHint")}
               </p>
             )}
           </div>
@@ -931,7 +883,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
               }}
               disabled={submitting}
             >
-              {lang === "ar" ? "رجوع" : "Back"}
+              {t("liveTracking.back")}
             </Button>
             <Button
               onClick={requestCancel}
@@ -939,16 +891,10 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
               className={action === "cancel" ? "bg-red-600 text-white hover:bg-red-500" : "bg-blue-600 text-white hover:bg-blue-500"}
             >
               {submitting
-                ? lang === "ar"
-                  ? "جارٍ التنفيذ..."
-                  : "Working..."
+                ? t("liveTracking.working")
                 : action === "start"
-                  ? lang === "ar"
-                    ? "بدء"
-                    : "Start"
-                  : lang === "ar"
-                    ? "متابعة إلى التأكيد"
-                    : "Continue to confirmation"}
+                  ? t("liveTracking.start")
+                  : t("liveTracking.continueToConfirmation")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -961,21 +907,13 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
           <AlertDialogHeader>
             <AlertDialogTitle>
               {action === "complete"
-                ? lang === "ar"
-                  ? "تأكيد إكمال الطلب"
-                  : "Confirm completion"
-                : lang === "ar"
-                  ? "تأكيد إلغاء الطلب"
-                  : "Confirm cancellation"}
+                ? t("liveTracking.confirmCompletion")
+                : t("liveTracking.confirmCancellation")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {action === "complete"
-                ? lang === "ar"
-                  ? "سيُغلق الطلب بعد التحقق من الرمز. لا يمكن التراجع عن هذا الإجراء."
-                  : "This will close the request after PIN verification. This cannot be undone."
-                : lang === "ar"
-                  ? "سيُغلق الطلب ويوقف تدفق الموقع المباشر. لا يمكن التراجع عن هذا الإجراء."
-                  : "This will close the request and stop live location streaming. This cannot be undone."}
+                ? t("liveTracking.confirmCompletionDesc")
+                : t("liveTracking.confirmCancellationDesc")}
               {(reasonCode || note.trim()) && (
                 <span className="mt-2 block">
                   {reasonCode ? reasonLabel(reasonCode, lang) : ""}
@@ -986,7 +924,7 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={submitting}>{lang === "ar" ? "رجوع" : "Back"}</AlertDialogCancel>
+            <AlertDialogCancel disabled={submitting}>{t("liveTracking.back")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={submitting}
               onClick={(event) => {
@@ -995,12 +933,8 @@ export function LiveTrackingPanel({ entityId, role, onClose, onReordered }: Live
               }}
             >
               {submitting
-                ? lang === "ar"
-                  ? "جارٍ التنفيذ..."
-                  : "Working..."
-                : lang === "ar"
-                  ? "تأكيد"
-                  : "Confirm"}
+                ? t("liveTracking.working")
+                : t("liveTracking.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

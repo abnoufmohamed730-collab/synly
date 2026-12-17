@@ -9,6 +9,10 @@ interface ImportMetaEnv {
   readonly VITE_MAP_VIEW_URL?: string;
   readonly VITE_OTP_CAPTCHA_PROVIDER?: "turnstile" | "hcaptcha" | "recaptcha";
   readonly VITE_OTP_CAPTCHA_SITE_KEY?: string;
+  /** Optional Sentry DSN. When unset/invalid, Sentry stays disabled. */
+  readonly VITE_SENTRY_DSN?: string;
+  /** Optional explicit release sent with events. */
+  readonly VITE_SENTRY_RELEASE?: string;
 }
 
 interface ImportMeta {
