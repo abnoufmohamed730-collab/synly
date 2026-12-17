@@ -31,15 +31,15 @@ export function ProtectedRoute({ allowedRoles, requiredMode }: ProtectedRoutePro
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#090A0F] text-white flex flex-col items-center justify-center relative overflow-hidden">
-        <div className="ambient-glow float-slow -top-20 -start-20 h-80 w-80 bg-blue-600/20" />
+        <div className="ambient-glow float-slow -top-20 -start-20 h-80 w-80 bg-lime-600/20" />
         <div className="ambient-glow float-slower -bottom-20 -end-20 h-80 w-80 bg-lime-500/15" />
 
         <div className="z-10 flex flex-col items-center space-y-4">
           <div className="relative">
-            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center p-3 shadow-xl shadow-blue-600/30 border border-white/10 animate-pulse">
+            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-lime-600 to-indigo-600 flex items-center justify-center p-3 shadow-xl shadow-lime-600/30 border border-white/10 animate-pulse">
               <img src="/logo.png" alt="Synly" className="h-full w-full object-cover rounded-xl" />
             </div>
-            <div className="absolute -inset-2 rounded-3xl border border-blue-500/20 animate-ping pointer-events-none" />
+            <div className="absolute -inset-2 rounded-3xl border border-lime-500/20 animate-ping pointer-events-none" />
           </div>
 
           <div className="text-center space-y-1">

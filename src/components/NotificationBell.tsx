@@ -94,7 +94,7 @@ export function NotificationBell() {
                 <p className="font-semibold text-white">{t("ops.notifications")}</p>
                                 <p className="text-xs text-slate-400">{t("ops.liveUpdates")}</p>
               </div>
-              <CheckCheck className="h-4 w-4 text-blue-300" />
+              <CheckCheck className="h-4 w-4 text-lime-300" />
             </div>
             <div className="max-h-96 overflow-y-auto">
               {items.length === 0 ? (
@@ -104,7 +104,7 @@ export function NotificationBell() {
                   <button
                     key={item.id}
                     onClick={() => void markRead(item)}
-                    className={`block w-full border-b border-white/5 px-4 py-3 text-start transition-colors hover:bg-white/5 ${item.read_at ? "opacity-70" : "bg-blue-500/[0.06]"}`}
+                    className={`block w-full border-b border-white/5 px-4 py-3 text-start transition-colors hover:bg-white/5 ${item.read_at ? "opacity-70" : "bg-lime-500/[0.06]"}`}
                   >
                     <span className="flex items-start justify-between gap-3">
                       <span className="text-sm font-semibold text-white">{item.title}</span>

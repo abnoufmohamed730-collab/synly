@@ -65,7 +65,7 @@ export function FileUpload({
               className="h-14 w-14 rounded-lg object-cover border border-white/10"
             />
           ) : (
-            <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400">
+            <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-lime-500/10 border border-lime-500/30 text-lime-400">
               <FileText className="h-6 w-6" />
             </div>
           )}
@@ -91,11 +91,11 @@ export function FileUpload({
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
           className={cn(
-            "w-full rounded-xl border-2 border-dashed border-white/10 bg-white/5 p-4 flex flex-col items-center justify-center gap-2 text-center transition-all hover:border-blue-500/40 hover:bg-white/10 interactive-scale",
+            "w-full rounded-xl border-2 border-dashed border-white/10 bg-white/5 p-4 flex flex-col items-center justify-center gap-2 text-center transition-all hover:border-lime-500/40 hover:bg-white/10 interactive-scale",
             error && "border-red-500/50 hover:border-red-500/60"
           )}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-500/10 text-lime-400">
             <Upload className="h-5 w-5" />
           </div>
           <span className="text-sm font-medium text-slate-200">{label}</span>

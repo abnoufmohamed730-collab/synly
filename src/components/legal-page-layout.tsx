@@ -10,7 +10,7 @@ export function LegalPageLayout({ title, lead, children }: { title: string; lead
   return (
     <div className="min-h-screen bg-[#090A0F] px-4 py-5 text-white sm:px-6 sm:py-8">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+        <Link to="/" className="flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">
           <img src="/logo.png" alt="Synly" className="h-10 w-10 rounded-xl object-cover" />
           <span className="text-xl font-black tracking-wider">SYNLY</span>
         </Link>
@@ -25,14 +25,14 @@ export function LegalPageLayout({ title, lead, children }: { title: string; lead
       <main className="mx-auto w-full max-w-5xl py-8 sm:py-12">
         <nav aria-label={t("legal.nav.ariaLabel")} className="mb-8 flex flex-wrap gap-2">
           {(["privacy", "terms", "support"] as const).map((page) => (
-            <Link key={page} to={`/${page}`} className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-300 transition hover:border-blue-400/40 hover:bg-blue-500/10 hover:text-white">
+            <Link key={page} to={`/${page}`} className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-300 transition hover:border-lime-400/40 hover:bg-lime-500/10 hover:text-white">
               {t(`legal.nav.${page}`)}
             </Link>
           ))}
         </nav>
 
         <section className="mb-8 overflow-hidden rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/20 sm:p-10">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/15 text-blue-300">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-lime-400/20 bg-lime-500/15 text-lime-300">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h1>

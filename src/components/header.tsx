@@ -64,7 +64,7 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
             "hidden md:inline-flex gap-1.5 px-3 py-1 text-xs font-semibold rounded-full border backdrop-blur-xl",
             isVendor
               ? "bg-[#D8F338]/15 text-[#D8F338] border-[#D8F338]/30"
-              : "bg-blue-500/15 text-blue-400 border-blue-500/30"
+              : "bg-lime-500/15 text-lime-400 border-lime-500/30"
           )}
         >
           {isVendor ? <Store className="h-3 w-3" /> : <Car className="h-3 w-3" />}
@@ -115,7 +115,7 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
             onClick={() => setMenuOpen(!menuOpen)}
             className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-white/10 transition-colors border border-white/5"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500/20 to-indigo-500/20 border border-blue-500/30 text-blue-300">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-lime-500/20 to-indigo-500/20 border border-lime-500/30 text-lime-300">
               <User className="h-4 w-4" />
             </div>
             <span className="text-sm font-medium text-slate-200 hidden sm:block max-w-[120px] truncate">

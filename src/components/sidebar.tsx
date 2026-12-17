@@ -96,7 +96,7 @@ export function Sidebar({ open, onClose, forceDrawer = false }: { open: boolean;
             "flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold border backdrop-blur-xl transition-all shadow-md",
             isVendor
               ? "bg-[#D8F338]/15 text-[#D8F338] border-[#D8F338]/30 shadow-[#D8F338]/10"
-              : "bg-blue-500/15 text-blue-400 border-blue-500/30 shadow-blue-500/10"
+              : "bg-lime-500/15 text-lime-400 border-lime-500/30 shadow-lime-500/10"
           )}
         >
           {isVendor ? <Store className="h-4 w-4" /> : <Car className="h-4 w-4" />}
@@ -134,14 +134,14 @@ export function Sidebar({ open, onClose, forceDrawer = false }: { open: boolean;
           className={cn(
             "w-full flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-all duration-200 border shadow-lg group",
             isVendor
-              ? "bg-blue-500/10 text-blue-400 border-blue-500/30 hover:bg-blue-500/20 shadow-blue-500/10"
+              ? "bg-lime-500/10 text-lime-400 border-lime-500/30 hover:bg-lime-500/20 shadow-lime-500/10"
               : "bg-[#D8F338]/10 text-[#D8F338] border-[#D8F338]/30 hover:bg-[#D8F338]/20 shadow-lime-500/10"
           )}
         >
           <div
             className={cn(
               "flex h-9 w-9 items-center justify-center rounded-lg transition-transform group-hover:scale-110",
-              isVendor ? "bg-blue-500/20 text-blue-400" : "bg-[#D8F338]/20 text-[#D8F338]"
+              isVendor ? "bg-lime-500/20 text-lime-400" : "bg-[#D8F338]/20 text-[#D8F338]"
             )}
           >
             {isVendor ? <Car className="h-5 w-5" /> : <Store className="h-5 w-5" />}
@@ -156,7 +156,7 @@ export function Sidebar({ open, onClose, forceDrawer = false }: { open: boolean;
 
         {/* User Card */}
         <div className="flex items-center gap-3 rounded-xl bg-white/5 border border-white/10 p-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500/30 to-indigo-500/30 border border-blue-500/30 text-blue-300">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-lime-500/30 to-indigo-500/30 border border-lime-500/30 text-lime-300">
             <span className="text-sm font-bold">
               {user?.businessName?.charAt(0).toUpperCase() || "A"}
             </span>
